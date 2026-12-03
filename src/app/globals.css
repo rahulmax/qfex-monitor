@@ -153,7 +153,7 @@
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
   --ease-hover: ease;
 
-  --animate-enter: enter 320ms var(--ease-out) both;
+  --animate-enter: enter 280ms var(--ease-out) both;
   --animate-fade: fade 240ms var(--ease-out) both;
   --animate-shimmer: shimmer 1.4s linear infinite;
 
@@ -601,4 +601,15 @@ dialog.sheet[open]::backdrop {
 
 @utility grid-rows-7 {
   grid-template-rows: repeat(7, minmax(0, 1fr));
+}
+
+/* Table hover states. Compound hover variants cannot carry the pointer media query, so these are plain CSS. */
+@media (hover: hover) and (pointer: fine) {
+  .t-row:hover > td {
+    background-color: var(--color-grey-750);
+  }
+
+  .t-sort:hover .t-sort-icon {
+    opacity: 1;
+  }
 }

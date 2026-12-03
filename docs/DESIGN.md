@@ -1,0 +1,87 @@
+# Design system
+
+Dark only. One typeface. Tokens live in `src/app/globals.css` under `@theme`; Tailwind's default colours, type sizes, radii, shadows and easings are switched off, so only the values below exist as utilities.
+
+## Colour
+
+Greys are tinted cool (hue 210) so they sit with the accent. Surfaces step lighter as they come forward.
+
+| Role | Token | Value | Use |
+| --- | --- | --- | --- |
+| `sunken` | grey-950 | `#0c0e10` | Sidebar, sheet |
+| `page` | grey-900 | `#121417` | Page background |
+| `well` | grey-850 | `#181b1e` | Inset areas: inputs, segmented track, formula blocks |
+| `card` | grey-800 | `#1e2124` | Cards and tiles |
+| `raised` | grey-750 | `#25292c` | Selected control, nav marker, row hover |
+| `line` / `line-strong` | | `hsl(210 9% 18%)` / `hsl(210 8% 25%)` | Gridlines, dividers / axis baselines |
+| `ink` | grey-100 | `#e9edf1` | Figures, titles (13.8:1 on card) |
+| `ink-2` | grey-300 | `#acb5be` | Body text (7.8:1) |
+| `ink-3` | grey-400 | `#8a949e` | Labels, notes, axis ticks (5.3:1) |
+| `ink-4` | grey-500 | `#646b73` | Decoration and placeholders only. Fails AA; never for content. |
+
+| Series | Token | Value | Use |
+| --- | --- | --- | --- |
+| Accent | accent-400 | `#31edc4` | QFEX, the primary series, "up". Ramp 50 to 900. |
+| Periwinkle | peri-400 | `#909cea` | Second series, trade.xyz |
+| Amber, sky, rose | 400 steps | `#f3bc5e`, `#5ec1f3`, `#f288af` | Asset classes 3 to 5 |
+| Coral | coral-400 | `#f7806e` | "Down" and losses, always with an arrow or sign |
+
+Rules:
+
+- Colour follows the entity. Asset classes are always US stocks accent, world stocks periwinkle, commodities amber, indices sky, currencies rose, in that order (`src/lib/series.ts`). Venues: QFEX accent, trade.xyz periwinkle, the rest grey.
+- Text never wears a series colour. A dot beside the label carries identity. The one exception is signed profit and loss.
+- The class palette passes the dataviz validator for adjacent pairs (stacks, donut) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
+- No gradients on text, no glow, no purple.
+
+## Type
+
+Inter variable (`next/font`, optical-size axis on). Features on everywhere: `ss01` open digits, `ss03`, `calt`. Every figure uses `.num` (tabular lining figures).
+
+| Token | Size / line | Tracking | Use |
+| --- | --- | --- | --- |
+| `2xs` | 11 / 16 | +0.01em | Axis units, `.label-caps` (uppercase, +0.06em) |
+| `xs` | 12 / 16 | +0.005em | Notes, legends, ticks |
+| `sm` | 13 / 20 | 0 | Table cells, ledes |
+| `base` | 14 / 22 | −0.003em | Body, nav |
+| `md` | 16 / 24 | −0.011em | Card titles, page description |
+| `lg` | 20 / 28 | −0.017em | In-card stats |
+| `xl` | 24 / 30 | −0.021em | Page title |
+| `2xl` | 32 / 36 | −0.028em | KPI figures |
+| `3xl` | 44 / 48 | −0.035em | Hero figure |
+
+Hierarchy comes from weight (500, 600) and ink colour before size. In large figures the currency sign, decimals and unit are smaller and `ink-3` (`Figure`).
+
+## Space, radius, depth
+
+- Spacing uses the 4px scale at steps 1, 2, 3, 4, 6, 8, 12, 16, 24. Grid gap 16px, 24px from `xl`. Card padding 16px, 24px from `sm`.
+- Radius: 2 (bars), 6, 8, 12 (controls), 16, 22 (cards).
+- Light comes from above. `e0` is a well (inset). `e1` card, `e2` raised control, `e3` popover, `e4` sheet: each is a 1px top highlight plus a soft shadow that deepens with height. Utilities: `surface-well`, `surface-card`, `surface-raised`, `surface-pop`.
+
+## Charts
+
+- Tremor Raw on recharts 2, in `src/components/charts/tremor`, restyled to the tokens. `TimeChart` and `CategoryBars` wrap them.
+- Bars are capped: a body at 30% with a 2px full-colour cap, at most 24px wide. Lines are 2px. Stacked segments keep a 1.5px gap.
+- One y-axis per chart. Dollar axes show bare numbers under a "Unit: $M" label. Axis maxima are rounded so gridlines land on round numbers.
+- Two or more series get a legend. Every chart has a text name (`role="img"`), and a hover tooltip.
+- Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, bullet, histogram, gauge, sparkline.
+
+## Motion
+
+CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out` (0.77, 0, 0.175, 1) for things that move on screen, `--ease-drawer` for the sheet.
+
+| What | How |
+| --- | --- |
+| Cards on page load | Fade and 8px rise, 280ms, staggered 45ms by `--i` |
+| KPI figures | Characters settle in turn (`settle`) |
+| Chart series | Draw in once when first scrolled into view (`Draw`, 900ms). Never again: range changes and refreshes are instant. |
+| Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard and on first paint |
+| Pressables | `scale(0.97)` on `:active`, 140ms |
+| Hover | Only under `(hover: hover) and (pointer: fine)` |
+| Tooltips | 160ms from their origin; instant once one is open |
+| Mobile sheet | 280ms slide, native `<dialog>` |
+
+Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-motion` everything becomes a short fade.
+
+## Copy
+
+All visible text is in `src/content/copy.ts` and `src/content/method.ts`, under stable keys. Labels sit next to their values.

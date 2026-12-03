@@ -120,7 +120,7 @@ export function DataTable<T>({
                         onClick={() => toggle(column)}
                         title={column.hint ? undefined : common.sort.hint.replace('{column}', column.header)}
                         className={cn(
-                          'group/sort hover:text-ink -mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 transition-colors duration-150',
+                          'group/sort t-sort hover:text-ink -mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 transition-colors duration-150',
                           right && 'flex-row-reverse',
                           active && 'text-ink',
                         )}
@@ -128,7 +128,7 @@ export function DataTable<T>({
                         {label}
                         <Icon
                           aria-hidden="true"
-                          className={cn('size-3 shrink-0', active ? 'text-accent-400' : 'text-ink-4 opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100')}
+                          className={cn('size-3 shrink-0', active ? 'text-accent-400' : 't-sort-icon text-ink-4 opacity-0 group-focus-visible/sort:opacity-100')}
                         />
                       </button>
                     ) : column.hint ? (
@@ -147,12 +147,12 @@ export function DataTable<T>({
         </thead>
         <tbody>
           {sorted.map((row, index) => (
-            <tr key={rowKey(row)} className="group/row">
+            <tr key={rowKey(row)} className="group/row t-row">
               {columns.map((column, k) => (
                 <td
                   key={column.key}
                   className={cn(
-                    'border-line group-hover/row:bg-grey-750 border-b whitespace-nowrap transition-colors duration-100 group-last/row:border-b-0',
+                    'border-line border-b whitespace-nowrap transition-colors duration-100 group-last/row:border-b-0',
                     dense ? 'h-10' : 'h-12',
                     column.align === 'right' ? 'num text-ink text-right' : 'text-left',
                     k === 0 && 'bg-card sticky left-0 z-[1]',

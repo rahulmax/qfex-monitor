@@ -31,6 +31,10 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   return (
     <html lang="en" className={inter.variable}>
       <body>
+        {/* Charts wait for a script before drawing in. Without scripts, show them at once. */}
+        <noscript>
+          <style>{`[data-draw] * { opacity: 1 !important; clip-path: none !important; transform: none !important; }`}</style>
+        </noscript>
         <AppShell asOf={snapshot.asOf}>{children}</AppShell>
       </body>
     </html>

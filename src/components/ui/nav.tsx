@@ -16,7 +16,7 @@ import {
 } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { Brand } from './brand'
@@ -44,17 +44,40 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const ref = useRef<HTMLElement>(null)
   const [y, setY] = useState<number | null>(null)
-  const [ready, setReady] = useState(false)
+  const [slide, setSlide] = useState(false)
+  const measured = useRef(false)
 
-  useIsoLayoutEffect(() => {
-    const current = ref.current?.querySelector<HTMLElement>('[aria-current="page"]')
+  const measure = useCallback((animate: boolean) => {
+    const el = ref.current
+    if (!el) return
+    if (el.offsetParent === null) {
+      measured.current = false
+      return
+    }
+    const current = el.querySelector<HTMLElement>('[aria-current="page"]')
+    setSlide(animate && measured.current)
     setY(current ? current.offsetTop : null)
-  }, [pathname])
-
-  useEffect(() => {
-    const id = requestAnimationFrame(() => setReady(true))
-    return () => cancelAnimationFrame(id)
+    measured.current = true
   }, [])
+
+  // Slide only when the page changes while the list is on screen.
+  useIsoLayoutEffect(() => {
+    measure(true)
+  }, [pathname, measure])
+
+  // A resize, or the mobile sheet opening, places the marker at once.
+  useEffect(() => {
+    const el = ref.current
+    if (!el) return
+    let width = el.offsetWidth
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width && measured.current) return
+      width = el.offsetWidth
+      measure(false)
+    })
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [measure])
 
   return (
     <nav ref={ref} aria-label={site.menuTitle} data-ready={y != null} className="group/nav relative flex flex-col gap-6">
@@ -62,7 +85,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
         aria-hidden="true"
         className={cn(
           'surface-raised pointer-events-none absolute inset-x-0 top-0 h-9 rounded-lg',
-          ready && 'transition-transform duration-200 ease-out',
+          slide && 'transition-transform duration-200 ease-out',
           y == null && 'hidden',
         )}
         style={y == null ? undefined : { transform: `translateY(${y}px)` }}
