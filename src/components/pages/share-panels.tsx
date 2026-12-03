@@ -69,7 +69,7 @@ export function SharePctCard({ history, keys, i, className }: { history: ShareDa
         </StatRow>
       }
     >
-      <TimeChart rows={rows} series={[{ key: 'share', label: t.sharePct.series, color: 'accent' }]} format="pct" kind="area" height="lg" ariaLabel={t.sharePct.title} className="mt-6" />
+      <TimeChart rows={rows} series={[{ key: 'share', label: t.sharePct.series, color: 'accent' }]} format="pct" kind="area" height="xl" ariaLabel={t.sharePct.title} className="mt-6" />
     </Card>
   )
 }

@@ -27,9 +27,9 @@ export function Kpi({ label, value, delta, deltaLabel, note, hint, children, siz
       style={{ '--i': i } as CSSProperties}
       className={cn('surface-card enter flex min-w-0 flex-col p-4 sm:p-6', className)}
     >
-      <p className="text-ink-2 flex items-center gap-2 text-sm font-medium">
+      <p className="text-ink-2 text-sm font-medium text-balance">
         {label}
-        {hint ? <Hint text={hint} /> : null}
+        {hint ? <Hint text={hint} className="ml-2 align-[-3px]" /> : null}
       </p>
       <Figure value={value} size={size} settle i={i} className="mt-2" />
       {delta != null || note ? (

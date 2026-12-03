@@ -22,6 +22,10 @@ const TONE = {
  */
 export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps) {
   const max = Math.max(...bins.map((b) => b.count), 1)
+  // On a phone, many edges collide: keep every other one, counted out from zero.
+  const crowded = edges.length > 6
+  const zero = edges.findIndex((e) => /^0(\D|$)/.test(e))
+  const anchor = zero === -1 ? 0 : zero
   return (
     <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', className)}>
       <div className="border-line-strong grid h-56 auto-cols-fr grid-flow-col items-end gap-1 border-b sm:gap-2">
@@ -43,7 +47,11 @@ export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps)
       </div>
       <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-xs">
         {edges.map((edge, k) => (
-          <span key={`${k}-${edge}`} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${((k + 1) / bins.length) * 100}%` }}>
+          <span
+            key={`${k}-${edge}`}
+            className={cn('absolute -translate-x-1/2 whitespace-nowrap', crowded && Math.abs(k - anchor) % 2 === 1 && 'max-sm:hidden')}
+            style={{ left: `${((k + 1) / bins.length) * 100}%` }}
+          >
             {edge}
           </span>
         ))}

@@ -18,7 +18,7 @@ export type SeriesDef = { key: string; label: string; color: AvailableChartColor
 
 type Row = { d: string } & Record<string, number | string | null | undefined>
 
-const HEIGHTS = { xs: 'h-32', sm: 'h-48', md: 'h-64', lg: 'h-72' } as const
+const HEIGHTS = { xs: 'h-32', sm: 'h-48', md: 'h-64', lg: 'h-72', xl: 'h-72 xl:h-104' } as const
 
 type TimeChartProps = {
   rows: Row[]
@@ -81,7 +81,7 @@ export function TimeChart({
   const dollars = format === 'usd' && kind !== 'percent'
   const scale = axisScale(max)
   const fmt = FORMATTERS[format]
-  const tick = dollars ? (n: number) => axisTick(n, scale.div) : kind === 'percent' ? (n: number) => pct(n * 100, 0) : fmt
+  const tick = dollars ? (n: number) => axisTick(n, scale.div) : kind === 'percent' ? (n: number) => pct(n * 100, 0) : format === 'pct' ? (n: number) => pct(n, Number.isInteger(n) ? 0 : 1) : fmt
   const unit = dollars ? common.unitOf.replace('{unit}', `$${scale.unit}`) : null
   const categories = series.map((s) => s.label)
   const colors = series.map((s) => s.color)

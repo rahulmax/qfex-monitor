@@ -13,14 +13,14 @@ type PageHeaderProps = {
 
 export function PageHeader({ title, description, asOf, actions, meta }: PageHeaderProps) {
   return (
-    <header className="enter mb-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between lg:mb-8">
-      <div className="flex flex-col gap-2">
+    <header className="enter mb-6 flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between lg:mb-8">
+      <div className="flex min-w-0 flex-col gap-2">
         <h1 className="text-xl text-ink font-semibold">{title}</h1>
         <p className="text-ink-2 text-md max-w-xl">{description}</p>
         {meta ? <p className="text-ink-3 text-sm">{meta}</p> : null}
       </div>
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3 md:justify-end">
-        <AsOf at={asOf} />
+      <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3 xl:justify-end">
+        <AsOf at={asOf} className="whitespace-nowrap" />
         {actions}
       </div>
     </header>

@@ -145,7 +145,7 @@ export default async function HoursPage() {
             format="usd"
             kind="stacked"
             ranged={false}
-            height="lg"
+            height="xl"
             totalLabel={common.total}
             ariaLabel={t.daily.title}
           />

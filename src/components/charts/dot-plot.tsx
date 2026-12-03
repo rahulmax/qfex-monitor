@@ -21,14 +21,14 @@ type DotPlotProps = {
 export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlotProps) {
   const pos = (v: number) => `${Math.min(100, Math.max(0, (v / (max || 1)) * 100))}%`
   return (
-    <div className={cn('grid grid-cols-[3.5rem_1fr_auto] gap-x-4', className)}>
+    <div className={cn('grid grid-cols-[auto_1fr_auto] gap-x-3 sm:gap-x-4', className)}>
       <span />
       <span />
-      <span aria-hidden="true" className="mb-1 flex items-center gap-3">
-        <span className="flex w-12 justify-end">
+      <span aria-hidden="true" className="mb-1 flex items-center gap-2 sm:gap-3">
+        <span className="flex w-9 justify-end sm:w-12">
           <span className="bg-accent-400 size-2 rounded-full" />
         </span>
-        <span className="flex w-12 justify-end">
+        <span className="flex w-9 justify-end sm:w-12">
           <span className="bg-peri-400 size-2 rounded-full" />
         </span>
       </span>
@@ -57,11 +57,11 @@ export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlo
                   ) : null}
                 </div>
               </div>
-              <span className="num flex items-center gap-3 text-xs">
+              <span className="num flex items-center gap-2 text-xs sm:gap-3">
                 <span className="sr-only">{a.label}</span>
-                <span className={cn('w-12 text-right', aWins ? 'text-ink font-semibold' : 'text-ink-3')}>{row.aText}</span>
+                <span className={cn('w-9 text-right sm:w-12', aWins ? 'text-ink font-semibold' : 'text-ink-3')}>{row.aText}</span>
                 <span className="sr-only">{b.label}</span>
-                <span className={cn('w-12 text-right', bWins ? 'text-ink font-semibold' : 'text-ink-3')}>{row.bText}</span>
+                <span className={cn('w-9 text-right sm:w-12', bWins ? 'text-ink font-semibold' : 'text-ink-3')}>{row.bText}</span>
               </span>
             </li>
           )
@@ -69,8 +69,16 @@ export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlo
       </ul>
       <span />
       <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-2xs">
-        {ticks.map((t) => (
-          <span key={t.at} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: pos(t.at) }}>
+        {ticks.map((t, k) => (
+          <span
+            key={t.at}
+            className={cn(
+              'absolute whitespace-nowrap',
+              k === ticks.length - 1 ? '-translate-x-full sm:-translate-x-1/2' : '-translate-x-1/2',
+              (ticks.length - 1 - k) % 2 === 1 && 'max-sm:hidden',
+            )}
+            style={{ left: pos(t.at) }}
+          >
             {t.label}
           </span>
         ))}
