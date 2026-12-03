@@ -1,0 +1,76 @@
+import type { CSSProperties, ReactNode } from 'react'
+import { cn } from '@/lib/cn'
+
+type CardProps = {
+  title?: string
+  lede?: ReactNode
+  /** Small unit label above the plot, e.g. "Unit: $M". */
+  unit?: string
+  /** Controls on the right of the header. */
+  actions?: ReactNode
+  /** Legend or summary figures between the header and the body. */
+  summary?: ReactNode
+  footnote?: ReactNode
+  /** Position in the page's entrance stagger. */
+  i?: number
+  className?: string
+  bodyClassName?: string
+  flush?: boolean
+  children?: ReactNode
+  as?: 'section' | 'article' | 'div'
+  id?: string
+}
+
+/** A panel. One step lighter than the page, lit from above. */
+export function Card({
+  title,
+  lede,
+  unit,
+  actions,
+  summary,
+  footnote,
+  i = 0,
+  className,
+  bodyClassName,
+  flush = false,
+  children,
+  as: Tag = 'section',
+  id,
+}: CardProps) {
+  const headingId = id ? `${id}-title` : undefined
+  return (
+    <Tag
+      id={id}
+      aria-labelledby={title && headingId ? headingId : undefined}
+      style={{ '--i': i } as CSSProperties}
+      className={cn('surface-card enter flex min-w-0 flex-col', !flush && 'p-4 sm:p-6', className)}
+    >
+      {title || actions ? (
+        <header className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', flush && 'p-4 pb-0 sm:p-6 sm:pb-0')}>
+          <div className="flex min-w-0 flex-col gap-1">
+            {title ? (
+              <h2 id={headingId} className="text-md text-ink font-semibold">
+                {title}
+              </h2>
+            ) : null}
+            {lede ? <p className="text-ink-3 max-w-md text-sm">{lede}</p> : null}
+          </div>
+          {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
+        </header>
+      ) : null}
+      {summary ? <div className={cn('mt-4', flush && 'px-4 sm:px-6')}>{summary}</div> : null}
+      {unit ? <p className={cn('text-ink-3 num mt-6 mb-2 text-2xs', flush && 'px-4 sm:px-6')}>{unit}</p> : null}
+      <div className={cn('flex min-w-0 flex-1 flex-col', !unit && (title || summary) ? 'mt-6' : null, bodyClassName)}>
+        {children}
+      </div>
+      {footnote ? (
+        <p className={cn('text-ink-3 mt-4 max-w-2xl text-xs', flush && 'px-4 pb-4 sm:px-6 sm:pb-6')}>{footnote}</p>
+      ) : null}
+    </Tag>
+  )
+}
+
+/** The 12-column page grid. Gaps come from the spacing scale: 16px, then 24px on wide screens. */
+export function Grid({ children, className }: { children: ReactNode; className?: string }) {
+  return <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-12 xl:gap-6', className)}>{children}</div>
+}

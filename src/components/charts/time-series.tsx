@@ -1,0 +1,149 @@
+'use client'
+
+import { useMemo } from 'react'
+import { common, empty } from '@/content/copy'
+import { cn } from '@/lib/cn'
+import { FORMATTERS, axisScale, axisTick, dateDay, dateShort, niceMax, pct, type FormatKey } from '@/lib/format'
+import { DOT } from '@/lib/series'
+import { Draw } from '@/components/ui/draw'
+import { Empty } from '@/components/ui/empty'
+import { sliceRange, useRange } from '@/components/ui/range'
+import { ChartTip } from './chart-tip'
+import { AreaChart } from './tremor/AreaChart'
+import { BarChart, type TooltipProps } from './tremor/BarChart'
+import type { AvailableChartColorsKeys } from './tremor/chartColors'
+import { LineChart } from './tremor/LineChart'
+
+export type SeriesDef = { key: string; label: string; color: AvailableChartColorsKeys }
+
+type Row = { d: string } & Record<string, number | string | null | undefined>
+
+const HEIGHTS = { xs: 'h-32', sm: 'h-48', md: 'h-64', lg: 'h-72' } as const
+
+type TimeChartProps = {
+  rows: Row[]
+  series: SeriesDef[]
+  /** How values read in the tooltip. Dollar axes use bare ticks under a unit label. */
+  format: FormatKey
+  kind: 'capped' | 'stacked' | 'percent' | 'line' | 'area'
+  /** Follow the page's range selector. */
+  ranged?: boolean
+  height?: keyof typeof HEIGHTS
+  ariaLabel: string
+  /** Label for a total row in the tooltip of a stack. */
+  totalLabel?: string
+  showXAxis?: boolean
+  /** Start the y axis at the lowest value instead of zero. Lines only. */
+  autoMin?: boolean
+  className?: string
+}
+
+/**
+ * Every time series on the site. Slices to the page range, formats the axis,
+ * and draws in once when it first scrolls into view.
+ */
+export function TimeChart({
+  rows,
+  series,
+  format,
+  kind,
+  ranged = true,
+  height = 'md',
+  ariaLabel,
+  totalLabel,
+  showXAxis = true,
+  autoMin = false,
+  className,
+}: TimeChartProps) {
+  const { range } = useRange()
+  const visible = useMemo(() => (ranged ? sliceRange(rows, range) : rows), [rows, ranged, range])
+
+  const { data, max } = useMemo(() => {
+    let top = 0
+    const stacked = kind === 'stacked' || kind === 'percent'
+    const out = visible.map((row) => {
+      const point: Record<string, number | string | null | undefined> = { date: dateShort(row.d), _d: row.d }
+      let sum = 0
+      for (const s of series) {
+        const v = row[s.key]
+        point[s.label] = typeof v === 'number' ? v : undefined
+        if (typeof v === 'number') {
+          sum += v
+          if (!stacked) top = Math.max(top, v)
+        }
+      }
+      if (stacked) top = Math.max(top, sum)
+      return point
+    })
+    return { data: out, max: top }
+  }, [visible, series, kind])
+
+  const dollars = format === 'usd' && kind !== 'percent'
+  const scale = axisScale(max)
+  const fmt = FORMATTERS[format]
+  const tick = dollars ? (n: number) => axisTick(n, scale.div) : kind === 'percent' ? (n: number) => pct(n * 100, 0) : fmt
+  const unit = dollars ? common.unitOf.replace('{unit}', `$${scale.unit}`) : null
+  const categories = series.map((s) => s.label)
+  const colors = series.map((s) => s.color)
+  const colorOf = new Map(series.map((s) => [s.label, s.color]))
+
+  const Tip = ({ active, payload }: TooltipProps) => {
+    if (!active || !payload?.length) return null
+    const items = payload.filter((p) => typeof p.value === 'number')
+    const sum = items.reduce((a, p) => a + p.value, 0)
+    const shown = kind === 'stacked' || kind === 'percent' ? [...items].reverse() : items
+    return (
+      <ChartTip
+        title={dateDay(String(payload[0].payload._d))}
+        rows={shown.map((p) => ({
+          key: p.category,
+          label: p.category,
+          value: fmt(p.value),
+          dot: DOT[colorOf.get(p.category) ?? 'steel'],
+          aside: kind === 'percent' && sum > 0 ? pct((p.value / sum) * 100, 0) : undefined,
+        }))}
+        total={totalLabel && items.length > 1 ? { label: totalLabel, value: fmt(sum) } : undefined}
+      />
+    )
+  }
+
+  if (data.length === 0 || max === 0) {
+    return <Empty title={empty.chart.title} body={empty.chart.body} className={HEIGHTS[height]} />
+  }
+
+  const shared = {
+    data,
+    index: 'date',
+    categories,
+    colors,
+    valueFormatter: tick,
+    showLegend: false,
+    showXAxis,
+    yAxisWidth: 44,
+    tickGap: 28,
+    intervalType: 'preserveStartEnd' as const,
+    maxValue: kind === 'percent' || autoMin ? undefined : niceMax(max),
+    customTooltip: Tip,
+    className: cn('w-full', HEIGHTS[height]),
+  }
+
+  return (
+    <Draw className={className}>
+      {unit ? <p className="num text-ink-3 mb-2 text-2xs">{unit}</p> : null}
+      <div role="img" aria-label={ariaLabel}>
+        {kind === 'line' ? (
+          <LineChart {...shared} autoMinValue={autoMin} connectNulls={false} />
+        ) : kind === 'area' ? (
+          <AreaChart {...shared} autoMinValue={autoMin} fill="gradient" />
+        ) : (
+          <BarChart
+            {...shared}
+            capped={kind === 'capped'}
+            type={kind === 'capped' ? 'default' : kind}
+            barCategoryGap={data.length > 60 ? '18%' : '28%'}
+          />
+        )}
+      </div>
+    </Draw>
+  )
+}

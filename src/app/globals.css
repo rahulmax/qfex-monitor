@@ -1,0 +1,596 @@
+@import 'tailwindcss';
+
+/*
+ * QFEX Monitor design system. Dark only. Documented in docs/DESIGN.md.
+ * Every colour, size, radius, shadow and curve used in the UI is a token here.
+ */
+
+/* Hover styles only where there is a real pointer. Touch devices fire hover on tap. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+@theme {
+  /* ---- Colour: ramps (authored in HSL, greys tinted cool towards the accent) ---- */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-black: hsl(210 20% 3%);
+  --color-white: hsl(210 40% 98%);
+
+  --color-grey-50: hsl(210 40% 98%);
+  --color-grey-100: hsl(210 24% 93%);
+  --color-grey-200: hsl(210 16% 84%);
+  --color-grey-300: hsl(210 12% 71%);
+  --color-grey-400: hsl(210 9% 58%);
+  --color-grey-500: hsl(210 7% 42%);
+  --color-grey-600: hsl(210 7% 28%);
+  --color-grey-700: hsl(210 8% 20%);
+  --color-grey-750: hsl(210 9% 16%);
+  --color-grey-800: hsl(210 10% 13%);
+  --color-grey-850: hsl(210 11% 10.5%);
+  --color-grey-900: hsl(210 12% 8%);
+  --color-grey-950: hsl(210 14% 5.5%);
+
+  --color-accent-50: hsl(163 95% 95%);
+  --color-accent-100: hsl(164 92% 89%);
+  --color-accent-200: hsl(165 90% 79%);
+  --color-accent-300: hsl(166 88% 68%);
+  --color-accent-400: hsl(167 84% 56%);
+  --color-accent-500: hsl(168 78% 46%);
+  --color-accent-600: hsl(169 72% 36%);
+  --color-accent-700: hsl(170 66% 26%);
+  --color-accent-800: hsl(171 62% 17%);
+  --color-accent-900: hsl(172 60% 10%);
+
+  --color-peri-200: hsl(232 84% 89%);
+  --color-peri-300: hsl(232 78% 82%);
+  --color-peri-400: hsl(232 68% 74%);
+  --color-peri-500: hsl(232 56% 64%);
+  --color-peri-600: hsl(232 46% 52%);
+  --color-peri-700: hsl(232 40% 36%);
+  --color-peri-800: hsl(232 36% 22%);
+  --color-peri-900: hsl(232 36% 14%);
+
+  --color-amber-400: hsl(38 86% 66%);
+  --color-amber-900: hsl(38 50% 13%);
+  --color-sky-400: hsl(200 86% 66%);
+  --color-sky-900: hsl(200 50% 13%);
+  --color-rose-400: hsl(338 80% 74%);
+  --color-rose-900: hsl(338 40% 14%);
+  --color-coral-300: hsl(8 92% 78%);
+  --color-coral-400: hsl(8 90% 70%);
+  --color-coral-900: hsl(8 45% 14%);
+
+  /* ---- Colour: roles ---- */
+  --color-page: var(--color-grey-900);
+  --color-sunken: var(--color-grey-950);
+  --color-well: var(--color-grey-850);
+  --color-card: var(--color-grey-800);
+  --color-raised: var(--color-grey-750);
+  --color-control: var(--color-grey-700);
+  --color-pop: hsl(210 10% 17.5%);
+  --color-line: hsl(210 9% 18%);
+  --color-line-strong: hsl(210 8% 25%);
+  --color-ink: var(--color-grey-100);
+  --color-ink-2: var(--color-grey-300);
+  --color-ink-3: var(--color-grey-400);
+  --color-ink-4: var(--color-grey-500);
+  --color-accent: var(--color-accent-400);
+  --color-peri: var(--color-peri-400);
+  --color-amber: var(--color-amber-400);
+  --color-sky: var(--color-sky-400);
+  --color-rose: var(--color-rose-400);
+  --color-up: var(--color-accent-400);
+  --color-down: var(--color-coral-400);
+
+  /* ---- Type: Inter only. Nine sizes, each with its own leading and tracking. ---- */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
+  --text-*: initial;
+  --text-2xs: 0.6875rem;
+  --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: 0.01em;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-xs--letter-spacing: 0.005em;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: 0;
+  --text-base: 0.875rem;
+  --text-base--line-height: 1.375rem;
+  --text-base--letter-spacing: -0.003em;
+  --text-md: 1rem;
+  --text-md--line-height: 1.5rem;
+  --text-md--letter-spacing: -0.011em;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-lg--letter-spacing: -0.017em;
+  --text-xl: 1.5rem;
+  --text-xl--line-height: 1.875rem;
+  --text-xl--letter-spacing: -0.021em;
+  --text-2xl: 2rem;
+  --text-2xl--line-height: 2.25rem;
+  --text-2xl--letter-spacing: -0.028em;
+  --text-3xl: 2.75rem;
+  --text-3xl--line-height: 3rem;
+  --text-3xl--letter-spacing: -0.035em;
+
+  --tracking-label: 0.06em;
+
+  /* ---- Radius ---- */
+  --radius-*: initial;
+  --radius-xs: 2px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+
+  /* ---- Elevation: light from above. A light top edge plus a soft, deep shadow. ---- */
+  --shadow-*: initial;
+  --shadow-e0: inset 0 1px 2px hsl(210 30% 2% / 0.5), inset 0 -1px 0 hsl(210 30% 96% / 0.035);
+  --shadow-e1:
+    inset 0 1px 0 hsl(210 30% 96% / 0.065), inset 0 0 0 1px hsl(210 30% 96% / 0.02),
+    0 1px 2px hsl(210 30% 2% / 0.4), 0 18px 40px -16px hsl(210 30% 2% / 0.55);
+  --shadow-e2:
+    inset 0 1px 0 hsl(210 30% 96% / 0.09), inset 0 0 0 1px hsl(210 30% 96% / 0.025),
+    0 1px 2px hsl(210 30% 2% / 0.45), 0 6px 14px -4px hsl(210 30% 2% / 0.5);
+  --shadow-e3:
+    inset 0 1px 0 hsl(210 30% 96% / 0.1), inset 0 0 0 1px hsl(210 30% 96% / 0.04),
+    0 2px 4px hsl(210 30% 2% / 0.4), 0 16px 32px -8px hsl(210 30% 2% / 0.7);
+  --shadow-e4: inset 0 1px 0 hsl(210 30% 96% / 0.08), 0 32px 64px -12px hsl(210 30% 2% / 0.85);
+
+  /* ---- Motion ---- */
+  --ease-*: initial;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-hover: ease;
+
+  --animate-enter: enter 320ms var(--ease-out) both;
+  --animate-fade: fade 240ms var(--ease-out) both;
+  --animate-shimmer: shimmer 1.4s linear infinite;
+
+  --breakpoint-3xl: 1760px;
+}
+
+:root {
+  --dur-press: 140ms;
+  --dur-fast: 160ms;
+  --dur-base: 220ms;
+  --dur-slow: 280ms;
+  --dur-draw: 900ms;
+  --stagger: 45ms;
+  color-scheme: dark;
+}
+
+@layer base {
+  html {
+    background: var(--color-page);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    /* ss01: open digits (4, 6, 9). ss03: round quotes and commas. calt: contextual forms. */
+    font-feature-settings:
+      'ss01' 1,
+      'ss03' 1,
+      'calt' 1;
+    font-optical-sizing: auto;
+    font-synthesis: none;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: var(--color-grey-600) transparent;
+  }
+
+  body {
+    min-height: 100dvh;
+    font-size: var(--text-base);
+    line-height: var(--text-base--line-height);
+    letter-spacing: var(--text-base--letter-spacing);
+  }
+
+  ::selection {
+    background: hsl(167 84% 56% / 0.28);
+    color: var(--color-grey-50);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent-400);
+    outline-offset: 2px;
+    border-radius: var(--radius-sm);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  button {
+    cursor: pointer;
+  }
+
+  [hidden] {
+    display: none !important;
+  }
+}
+
+/* ---- Type utilities ---- */
+
+/* Every figure: tabular, lining, open digits. */
+@utility num {
+  font-variant-numeric: tabular-nums lining-nums;
+  font-feature-settings:
+    'ss01' 1,
+    'tnum' 1,
+    'calt' 1;
+}
+
+/* Small uppercase label: loosened, with case-sensitive punctuation. */
+@utility label-caps {
+  font-size: var(--text-2xs);
+  line-height: var(--text-2xs--line-height);
+  font-weight: 500;
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+  font-feature-settings:
+    'case' 1,
+    'ss01' 1,
+    'tnum' 1;
+}
+
+/* ---- Surfaces ---- */
+
+/* Card: one step lighter than the page, lit from above. */
+@utility surface-card {
+  background: linear-gradient(180deg, hsl(210 10% 14.5%) 0%, hsl(210 10% 12.5%) 100%);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-e1);
+}
+
+/* Raised: controls and the active nav item sit one step above their container. */
+@utility surface-raised {
+  background: linear-gradient(180deg, hsl(210 9% 21%) 0%, hsl(210 9% 18%) 100%);
+  box-shadow: var(--shadow-e2);
+}
+
+/* Well: an inset track for segmented controls, inputs and meters. */
+@utility surface-well {
+  background: var(--color-grey-900);
+  box-shadow: var(--shadow-e0);
+}
+
+/* Popover: tooltips and menus. Lighter means closer. */
+@utility surface-pop {
+  background: linear-gradient(180deg, hsl(210 10% 19.5%) 0%, hsl(210 10% 16.5%) 100%);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-e3);
+}
+
+/* ---- Motion ---- */
+
+/* Anything that can be pressed gives a little under the pointer. */
+@utility pressable {
+  transition: transform var(--dur-press) var(--ease-out);
+  &:active {
+    transform: scale(0.97);
+  }
+}
+
+/* One-shot entrance. Set --i on siblings to stagger them. */
+@utility enter {
+  animation: var(--animate-enter);
+  animation-delay: calc(var(--i, 0) * var(--stagger));
+}
+
+@keyframes enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* Figures settle: each character rises into place, one after another. */
+@utility settle {
+  & > span {
+    display: inline-block;
+    animation: settle 420ms var(--ease-out) both;
+    animation-delay: calc(var(--i, 0) * var(--stagger) + 80ms + var(--c, 0) * 24ms);
+  }
+}
+
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(0.32em);
+    filter: blur(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+/* Charts draw once, when they first scroll into view. */
+[data-draw='pending'] .draw-x,
+[data-draw='pending'] .draw-y,
+[data-draw='pending'] .draw-fade,
+[data-draw='pending'] .draw-ring {
+  opacity: 0;
+}
+
+[data-draw='run'] .draw-x {
+  animation: draw-x var(--dur-draw) var(--ease-out) both;
+}
+
+[data-draw='run'] .draw-y {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: draw-y 520ms var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 1ms);
+}
+
+[data-draw='run'] .draw-w {
+  transform-origin: 0 50%;
+  animation: draw-w 560ms var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 1ms);
+}
+
+[data-draw='run'] .draw-fade {
+  animation: fade 360ms var(--ease-out) both;
+  animation-delay: calc(var(--n, 0) * 1ms);
+}
+
+[data-draw='run'] .draw-ring {
+  animation: draw-ring var(--dur-draw) var(--ease-out) both;
+}
+
+@keyframes draw-x {
+  from {
+    opacity: 0;
+    clip-path: inset(0 100% 0 0);
+  }
+  20% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    clip-path: inset(0 -8px 0 0);
+  }
+}
+
+@keyframes draw-y {
+  from {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw-w {
+  from {
+    opacity: 0;
+    transform: scaleX(0.1);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes draw-ring {
+  from {
+    opacity: 0;
+    stroke-dashoffset: var(--ring-from);
+  }
+  15% {
+    opacity: 1;
+  }
+  to {
+    opacity: 1;
+    stroke-dashoffset: var(--ring-to);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* The mobile nav sheet: native dialog, CSS-only enter and exit. */
+dialog.sheet {
+  transform: translateX(-100%);
+  transition:
+    transform 260ms var(--ease-drawer),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+dialog.sheet[open] {
+  transform: none;
+}
+
+@starting-style {
+  dialog.sheet[open] {
+    transform: translateX(-100%);
+  }
+}
+
+dialog.sheet::backdrop {
+  background: hsl(210 30% 3% / 0);
+  transition:
+    background-color 260ms var(--ease-out),
+    overlay 260ms allow-discrete,
+    display 260ms allow-discrete;
+}
+
+dialog.sheet[open]::backdrop {
+  background: hsl(210 30% 3% / 0.6);
+}
+
+@starting-style {
+  dialog.sheet[open]::backdrop {
+    background: hsl(210 30% 3% / 0);
+  }
+}
+
+/* Floating tooltip: scales from its anchor, quick out. */
+.tip {
+  opacity: 0;
+  transform: translateY(2px) scale(0.97);
+  transition:
+    opacity 100ms var(--ease-out),
+    transform 100ms var(--ease-out);
+  pointer-events: none;
+}
+
+.tip[data-open='true'] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 140ms;
+}
+
+/* Recharts: no focus outline on the plot surface, crisp hairlines. */
+.recharts-wrapper,
+.recharts-surface {
+  outline: none;
+}
+
+.recharts-cartesian-grid line {
+  shape-rendering: crispEdges;
+}
+
+/* Reduced motion: keep fades, drop movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+  }
+
+  .enter,
+  .settle > span {
+    animation: fade 200ms ease both;
+    animation-delay: 0ms;
+  }
+
+  [data-draw='run'] .draw-x,
+  [data-draw='run'] .draw-y,
+  [data-draw='run'] .draw-w,
+  [data-draw='run'] .draw-ring,
+  [data-draw='run'] .draw-fade {
+    animation: fade 200ms ease both;
+    animation-delay: 0ms;
+  }
+
+  .pressable:active {
+    transform: none;
+  }
+
+  dialog.sheet,
+  .tip {
+    transform: none;
+    transition-property: opacity, overlay, display;
+  }
+
+  dialog.sheet:not([open]) {
+    opacity: 0;
+  }
+
+  .animate-shimmer {
+    animation: none;
+  }
+}
+
+/* ---- Figures: the unit and decimals step back so the whole number leads. ---- */
+@utility fig-prefix {
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: 0;
+  color: var(--color-ink-3);
+  margin-right: 0.12em;
+}
+
+@utility fig-minor {
+  font-size: 0.6em;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  color: var(--color-ink-2);
+}
+
+/* Recharts series draw with the chart's wrapper. */
+[data-draw='pending'] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
+  opacity: 0;
+}
+
+[data-draw='run'] :is(.recharts-line, .recharts-area) {
+  animation: draw-x var(--dur-draw) var(--ease-out) both;
+}
+
+[data-draw='run'] :is(.recharts-scatter, .recharts-pie) {
+  animation: fade 480ms var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-draw='run'] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
+    animation: fade 200ms ease both;
+  }
+}
+
+/* Hints: scale from the trigger on first open, appear instantly when moving between neighbours. */
+.hint {
+  transform-origin: var(--radix-tooltip-content-transform-origin);
+}
+
+.hint[data-state='delayed-open'] {
+  animation: pop-in 140ms var(--ease-out);
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hint[data-state='delayed-open'] {
+    animation: fade 120ms ease;
+  }
+}
