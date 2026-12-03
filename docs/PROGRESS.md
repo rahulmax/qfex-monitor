@@ -29,4 +29,4 @@ Newest last. Each entry: date, who, what changed, what's open.
 - Final screenshots are in `docs/shots/` (desktop 1440 and phone 390 for each page), taken on the live snapshot.
 - Open, needs the data layer: `data/snapshot.json` and `scripts/build-snapshot.ts` do not exist, so `src/data/index.ts` fails typecheck and the build. Pages still read `src/lib/snapshot.ts` (fixture). Swap to `@/data` and delete `src/lib/dev-fixture.ts` and `src/lib/snapshot.ts` once the fallback file lands.
 - Data questions passed to the data agent: class 30-day volumes sum to $12.3B against $13.8B overall; DefiLlama's QFEX open interest is about half the QFEX API figure and has gaps, so share over time (4.15%) and the headline share (7.33%) disagree; LITS funding reads -1226%.
-
+- Checked in a scratch copy outside the repo: with a `data/snapshot.json` present, `pnpm typecheck`, `pnpm lint` and `pnpm build` pass on the fixture indirection. After the swap to `@/data`, typecheck and lint pass but the build times out: each build worker runs `buildSnapshot()` itself and four pages exceed the 60-second limit. The data layer should serve the committed snapshot during the production build.
