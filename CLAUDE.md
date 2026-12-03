@@ -1,0 +1,11 @@
+# QFEX Monitor
+
+Independent analytics site for QFEX (24/7 perps on stocks, indices, commodities, FX). Not affiliated with QFEX. Plan: `docs/PLAN.md`. Log: `docs/PROGRESS.md` (append an entry after each meaningful chunk).
+
+- pnpm only. Dev server: `pnpm dev` (port 4030). Lint: `pnpm lint`. Types: `pnpm typecheck`.
+- Data contract: `src/data/types.ts`. UI reads only `getSnapshot()` from `@/data`.
+- Ownership: data layer owns `src/data/**`, `scripts/**`, `data/**`. UI owns `src/app/**`, `src/components/**`, `src/content/**`, `src/lib/**`, `src/styles/**`.
+- All visible copy lives in `src/content/`. Style: MDN/MSDN reference + Basecamp microcopy. Plain, specific, short. No hype.
+- Named exports only (except pages/layouts). 2-space indent, single quotes, no semicolons. Lucide icons. Inter is the only typeface.
+- Dark theme only. Accent is teal-green. Green/red are reserved for up/down deltas only where they can't be confused with the accent.
+- Branching: commit straight to `main`; no remote yet.
