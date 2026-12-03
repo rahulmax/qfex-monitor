@@ -133,7 +133,7 @@ export const overview = {
   volume: {
     title: 'Daily volume',
     lede: 'Notional traded each UTC day.',
-    footnote: 'The last bar is the current day so far.',
+    footnote: 'Complete UTC days. Today is left out until it ends.',
     series: 'Volume',
     stat: { total: 'Total in range', avg: 'Daily average', peak: 'Busiest day' },
   },
@@ -176,6 +176,7 @@ export const markets = {
     filterLabel: 'Asset class',
     all: 'All',
     count: '{n} of {total} markets',
+    leverage: '{n}×',
     cols: {
       market: 'Market',
       price: 'Price',
@@ -196,6 +197,7 @@ export const markets = {
     footnote: 'Markets quoted in another currency are converted to dollars. Sparklines show the last 30 complete UTC days.',
   },
   summary: {
+    title: 'Listed now',
     markets: 'Markets',
     volume: 'Volume 24h',
     oi: 'Open interest',
@@ -207,10 +209,11 @@ export const share = {
   title: 'Market share',
   description: 'QFEX next to other venues that list perpetuals on stocks, indices, commodities and currencies.',
   kpi: {
-    share: { label: 'QFEX share of tracked open interest', note: 'QFEX ÷ all venues below, non-crypto markets only.' },
+    share: { label: 'QFEX share of tracked open interest', note: 'QFEX ÷ all venues listed here, non-crypto markets only.', bar: 'Open interest by venue' },
     qfexOi: { label: 'QFEX open interest' },
     total: { label: 'Tracked open interest', note: '{n} venues' },
-    rank: { label: 'Rank by open interest', of: 'of {n}' },
+    rank: { label: 'Rank by open interest', of: 'of {n} venues' },
+    gauge: 'of tracked open interest',
   },
   history: {
     title: 'Open interest by venue',
@@ -221,11 +224,12 @@ export const share = {
     title: 'QFEX share over time',
     lede: 'QFEX open interest as a share of the venues charted.',
     series: 'QFEX share',
+    stat: { now: 'Now', high: 'High in range', low: 'Low in range' },
   },
   now: {
     title: 'Non-crypto open interest now',
     lede: 'Includes venues that also list crypto, counting only their non-crypto markets.',
-    footnote: 'Variational and Ostium list crypto too; only their non-crypto open interest is counted.',
+    footnote: 'Where a venue also lists crypto, only its non-crypto open interest is counted.',
     mixed: 'Also lists crypto',
   },
   overlap: {
@@ -234,6 +238,7 @@ export const share = {
     metric: { label: 'Measure', oi: 'Open interest', vol: 'Volume 24h' },
     footnote: 'Bars share one scale per measure. trade.xyz figures come from the Hyperliquid API.',
     ratio: 'QFEX is {x} of trade.xyz',
+    shown: 'Top {n} by QFEX figure.',
   },
 }
 
@@ -254,12 +259,15 @@ export const hours = {
     perHour: 'average per hour',
     peak: 'Busiest hour',
     quiet: 'Quietest hour',
+    ratio: 'Busiest ÷ quietest',
     footnote: 'Each cell is the average of that hour across the weeks measured.',
   },
   closed: {
     title: 'Traded while the market was closed',
     lede: 'Share of volume outside the regular session of the reference market.',
     gauge: 'off-hours',
+    volume: 'Off-hours volume',
+    of: 'of {total} measured',
     note: 'Everything except the Open session: extended hours, overnight, weekends and holidays.',
   },
   sessions: {
@@ -269,7 +277,6 @@ export const hours = {
   byClass: {
     title: 'Off-hours share by asset class',
     lede: 'Currencies trade nearly all week, so little of their volume counts as off-hours.',
-    volume: 'off-hours volume',
   },
   daily: {
     title: 'Open and closed, day by day',
@@ -288,7 +295,9 @@ export const hours = {
       err: { label: 'Median gap', note: 'Absolute difference between the two moves, in percentage points.' },
       n: { label: 'Weekends measured', note: 'Market-weekends in the sample.' },
     },
-    tooltip: { weekend: 'Weekend', monday: 'Monday', week: 'Friday {date}' },
+    tooltip: { weekend: 'Weekend', monday: 'Monday', week: 'weekend of {date}' },
+    aria: 'Scatter of weekend move against Monday move, {n} points.',
+    points: '{n} pts',
     footnote: 'A dot on the line means the weekend price on QFEX matched where the market opened on Monday.',
   },
 }
@@ -312,6 +321,7 @@ export const execution = {
     cost10k: 'Cost, $10k',
     cost100k: 'Cost, $100k',
   },
+  venueNote: '{venue}: {value}',
   dots: {
     title: 'Cost by ticker',
     lede: 'Lower is cheaper. Each row shows both venues on one scale.',
@@ -354,16 +364,24 @@ export const funding = {
     tbill: 'T-bill',
     median: 'Median market',
     range: 'Middle half of markets',
+    aria: 'Average funding {avg}, T-bill {tbill}, median market {median}.',
+    zero: '0%',
   },
   hist: {
     title: 'Distribution of funding rates',
     lede: 'Number of markets in each band of annualised funding.',
-    series: 'Markets',
+    series: { longs: 'Longs pay', shorts: 'Shorts pay' },
+    tip: '{label} a year',
+    unit: 'markets',
+    axis: 'Annualised funding, by band',
+    band: { below: 'Under {to}', between: '{from} to {to}', above: 'Over {from}' },
     footnote: 'Negative funding means shorts pay longs.',
   },
   highest: { title: 'Highest funding', lede: 'Longs pay the most here.' },
   lowest: { title: 'Lowest funding', lede: 'Longs pay the least, or get paid.' },
   cols: { market: 'Market', funding: 'Funding', oi: 'Open interest', daily: 'Per day' },
+  points: '{n} pts',
+  perDay: '{value} a day',
   paused: 'Funding is paused on {n} markets; they are left out.',
 }
 
@@ -381,7 +399,8 @@ export const traders = {
     title: 'Profit and loss by rank',
     lede: 'Each bar is one account, ordered by rank.',
     footnote: 'The leaderboard lists the top accounts only, so losses are under-represented.',
-    series: 'Profit and loss',
+    series: { profit: 'Profit', loss: 'Loss' },
+    tip: 'Rank {rank}',
   },
   conc: {
     title: 'Where the profit sits',
@@ -389,7 +408,10 @@ export const traders = {
     top1: 'Top account',
     top5: 'Top 5',
     top10: 'Top 10',
+    next4: 'Ranks 2 to 5',
+    next5: 'Ranks 6 to 10',
     rest: 'Everyone else',
+    footnote: 'Profit only: accounts that lost money are left out of the total.',
   },
   table: {
     title: 'Leaderboard',
@@ -422,6 +444,8 @@ export const calendar = {
     oiAtRisk: { label: 'Open interest in reporting markets', note: 'Markets with earnings on this list.' },
   },
   footnote: 'Times are UTC. Earnings dates can move; check the company’s own announcement.',
+  list: 'Next 14 days',
+  listLede: 'Earnings show the market’s volume and open interest on QFEX right now.',
   empty: { title: 'Nothing scheduled', body: 'No earnings or releases are on the calendar yet.' },
 }
 

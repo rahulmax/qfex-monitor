@@ -1,0 +1,112 @@
+'use client'
+
+import { useMemo, useState, type CSSProperties } from 'react'
+import { hours as copy } from '@/content/copy'
+import type { HourCell } from '@/data/types'
+import { usd } from '@/lib/format'
+import { Draw } from '@/components/ui/draw'
+import { ChartTip } from './chart-tip'
+
+const HOURS = Array.from({ length: 24 }, (_, h) => h)
+const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
+
+/** Seven steps of one hue. Low values stay near the surface; the top step is the full accent. */
+const STEPS = [0.06, 0.14, 0.26, 0.42, 0.6, 0.8, 1]
+
+function level(v: number, max: number) {
+  if (max <= 0 || v <= 0) return 0
+  return Math.min(STEPS.length - 1, Math.floor(Math.sqrt(v / max) * STEPS.length))
+}
+
+const tint = (step: number) => `color-mix(in oklab, var(--color-accent-400) ${STEPS[step] * 100}%, var(--color-grey-750))`
+
+/**
+ * Hour-of-week heatmap: seven rows (Monday first), 24 columns, New York time.
+ * A frame marks the US cash session so everything outside it reads as off-hours.
+ */
+export function Heatmap({ cells }: { cells: HourCell[] }) {
+  const [hover, setHover] = useState<HourCell | null>(null)
+  const { grid, max, peak, quiet } = useMemo(() => {
+    const g: (HourCell | null)[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => null))
+    for (const c of cells) if (g[c.dow]?.[c.hour] !== undefined) g[c.dow][c.hour] = c
+    const sorted = [...cells].sort((a, b) => b.vol - a.vol)
+    return { grid: g, max: sorted[0]?.vol ?? 0, peak: sorted[0] ?? null, quiet: sorted.at(-1) ?? null }
+  }, [cells])
+
+  const name = (c: HourCell) => `${copy.heatmap.daysLong[c.dow]} ${hh(c.hour)}`
+  const summary = peak && quiet ? `${copy.heatmap.peak}: ${name(peak)}, ${usd(peak.vol)}. ${copy.heatmap.quiet}: ${name(quiet)}, ${usd(quiet.vol)}.` : ''
+
+  return (
+    <Draw>
+      <div className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2.5rem_1fr]">
+        <div />
+        <div className="num text-ink-3 mb-2 grid grid-cols-24 text-2xs">
+          {HOURS.map((h) => (
+            <span key={h} className={h % 3 === 0 ? '' : 'invisible'}>
+              {String(h).padStart(2, '0')}
+            </span>
+          ))}
+        </div>
+        <div className="text-ink-3 grid grid-rows-7 text-xs">
+          {copy.heatmap.days.map((d) => (
+            <span key={d} className="flex items-center">
+              {d}
+            </span>
+          ))}
+        </div>
+        <div className="relative" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
+          <div className="grid grid-cols-24">
+            {grid.flatMap((row, dow) =>
+              row.map((cell, hour) => (
+                <div
+                  key={`${dow}-${hour}`}
+                  className="aspect-square p-px sm:p-0.5"
+                  onMouseEnter={() => setHover(cell)}
+                >
+                  <div
+                    className="draw-fade size-full rounded-xs sm:rounded-sm"
+                    style={{ background: tint(level(cell?.vol ?? 0, max)), '--n': (dow + hour) * 14 } as CSSProperties}
+                  />
+                </div>
+              )),
+            )}
+          </div>
+          {/* The US cash session: 09:30 to 16:00, Monday to Friday. */}
+          <div
+            aria-hidden="true"
+            className="draw-fade border-grey-50/70 pointer-events-none absolute top-0 rounded-sm border sm:rounded-md"
+            style={{ left: `${(9.5 / 24) * 100}%`, width: `${(6.5 / 24) * 100}%`, height: `${(5 / 7) * 100}%`, '--n': 520 } as CSSProperties}
+          />
+          {hover ? (
+            <div
+              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full pb-2"
+              style={{ left: `${((hover.hour + 0.5) / 24) * 100}%`, top: `${(hover.dow / 7) * 100}%` }}
+            >
+              <ChartTip
+                title={`${copy.heatmap.daysLong[hover.dow]}, ${hh(hover.hour)}${'–'}${hh((hover.hour + 1) % 24)}`}
+                rows={[{ key: 'v', label: copy.heatmap.perHour, value: usd(hover.vol) }]}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-8 gap-y-3 pl-10 sm:pl-12">
+        <div className="text-ink-3 flex items-center gap-2 text-xs">
+          <span aria-hidden="true" className="border-grey-50/70 h-3 w-5 rounded-xs border" />
+          <span>
+            <span className="text-ink-2">{copy.heatmap.cash}</span>, {copy.heatmap.cashNote}
+          </span>
+        </div>
+        <div className="text-ink-3 flex items-center gap-2 text-xs">
+          {copy.heatmap.legendLow}
+          <span aria-hidden="true" className="flex gap-0.5">
+            {STEPS.map((_, k) => (
+              <span key={k} className="size-3 rounded-xs" style={{ background: tint(k) }} />
+            ))}
+          </span>
+          {copy.heatmap.legendHigh}
+        </div>
+      </div>
+    </Draw>
+  )
+}

@@ -1,0 +1,53 @@
+import type { CSSProperties } from 'react'
+import { cn } from '@/lib/cn'
+
+export type Bin = { key: string; count: number; tone: 'accent' | 'peri'; label: string }
+
+type HistogramProps = {
+  bins: Bin[]
+  /** Labels for the edges between bins: one fewer than the bins. */
+  edges: string[]
+  ariaLabel: string
+  className?: string
+}
+
+const TONE = {
+  accent: { body: 'bg-accent-400/30', cap: 'bg-accent-400' },
+  peri: { body: 'bg-peri-400/30', cap: 'bg-peri-400' },
+} as const
+
+/**
+ * A histogram with the count on every bar and the band edges labelled between
+ * bars, so the axis reads as a number line and nothing needs a y-axis.
+ */
+export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps) {
+  const max = Math.max(...bins.map((b) => b.count), 1)
+  return (
+    <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', className)}>
+      <div className="border-line-strong grid h-56 auto-cols-fr grid-flow-col items-end gap-1 border-b sm:gap-2">
+        {bins.map((bin, k) => (
+          <div key={bin.key} title={`${bin.label}: ${bin.count}`} className="flex h-full min-w-0 flex-col items-center justify-end gap-2">
+            <span className={cn('num draw-fade text-sm font-semibold', bin.count ? 'text-ink' : 'text-ink-4')} style={{ '--n': 200 + k * 50 } as CSSProperties}>
+              {bin.count}
+            </span>
+            <div className="draw-y relative w-full max-w-16" style={{ height: `${(bin.count / max) * 82}%`, '--n': k * 50 } as CSSProperties}>
+              {bin.count ? (
+                <>
+                  <span className={cn('absolute inset-0 rounded-t-xs', TONE[bin.tone].body)} />
+                  <span className={cn('absolute inset-x-0 top-0 h-0.5', TONE[bin.tone].cap)} />
+                </>
+              ) : null}
+            </div>
+          </div>
+        ))}
+      </div>
+      <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-xs">
+        {edges.map((edge, k) => (
+          <span key={`${k}-${edge}`} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${((k + 1) / bins.length) * 100}%` }}>
+            {edge}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}

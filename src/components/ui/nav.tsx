@@ -111,7 +111,8 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
 export function MobileNav() {
   const dialog = useRef<HTMLDialogElement>(null)
   const pathname = usePathname()
-  const current = nav.groups.flatMap((g) => g.items).find((item) => isActive(pathname, item.href))
+  const items: readonly { key: string; href: string; label: string }[] = nav.groups.flatMap((g) => [...g.items])
+  const current = items.find((item) => isActive(pathname, item.href))
 
   useEffect(() => {
     dialog.current?.close()

@@ -183,6 +183,12 @@ export function timeUtc(d: string | Date): string {
   return p.valid ? `${p.hh}:${p.mm} UTC` : DASH
 }
 
+/** 13:30, for lists that already say the times are UTC. */
+export function clock(d: string | Date): string {
+  const p = parts(d)
+  return p.valid ? `${p.hh}:${p.mm}` : DASH
+}
+
 /** 3 Dec 2026, 13:30 UTC */
 export function asOf(d: string | Date): string {
   const p = parts(d)

@@ -5,7 +5,7 @@ import type { FigureParts } from '@/lib/format'
 const SIZES = {
   sm: 'text-lg font-semibold',
   md: 'text-xl font-semibold',
-  lg: 'text-2xl font-semibold',
+  lg: 'text-xl font-semibold sm:text-2xl',
   xl: 'text-3xl font-semibold',
 } as const
 
@@ -31,7 +31,8 @@ function chars(text: string, from: number, className?: string) {
 export function Figure({ value, size = 'lg', settle = false, i = 0, className }: FigureProps) {
   const parts: FigureParts = typeof value === 'string' ? { prefix: '', int: value, frac: '', unit: '' } : value
   const text = `${parts.prefix}${parts.int}${parts.frac}${parts.unit}`
-  const minor = `${parts.frac}${parts.unit}`
+  const word = parts.unit.trim().length > 1
+  const minor = word ? parts.frac : `${parts.frac}${parts.unit}`
   const lead = parts.prefix.replace('$', '')
   const dollar = parts.prefix.includes('$')
   let n = 0
@@ -49,6 +50,7 @@ export function Figure({ value, size = 'lg', settle = false, i = 0, className }:
         {dollar ? chars('$', next('$'), 'fig-prefix') : null}
         {chars(parts.int, next(parts.int))}
         {minor ? chars(minor, next(minor), 'fig-minor') : null}
+        {word ? <span style={{ '--c': n } as CSSProperties} className="fig-minor ml-[0.2em]">{parts.unit.trim()}</span> : null}
       </span>
     </span>
   )

@@ -58,10 +58,10 @@ type StatProps = {
 export function Stat({ label, value, note, hint, dot, className, size = 'md' }: StatProps) {
   return (
     <div className={cn('flex min-w-0 flex-col gap-0.5', className)}>
-      <p className="text-ink-3 flex items-center gap-2 text-xs">
-        {dot ? <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', dot)} /> : null}
+      <p className="text-ink-3 text-xs">
+        {dot ? <span aria-hidden="true" className={cn('mr-2 inline-block size-2 rounded-full', dot)} /> : null}
         {label}
-        {hint ? <Hint text={hint} /> : null}
+        {hint ? <Hint text={hint} className="ml-1 align-[-3px]" /> : null}
       </p>
       <p className={cn('num text-ink font-semibold', size === 'md' ? 'text-lg' : 'text-md')}>{value}</p>
       {note ? <p className="text-ink-3 text-xs">{note}</p> : null}

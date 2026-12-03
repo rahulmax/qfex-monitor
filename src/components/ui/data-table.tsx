@@ -108,29 +108,38 @@ export function DataTable<T>({
                     column.className,
                   )}
                 >
-                  <span className={cn('inline-flex items-center gap-1', right && 'flex-row-reverse')}>
-                    {column.sort ? (
+                  {(() => {
+                    const label = column.hint ? (
+                      <span className="decoration-grey-500 underline decoration-dotted underline-offset-4">{column.header}</span>
+                    ) : (
+                      column.header
+                    )
+                    const inner = column.sort ? (
                       <button
                         type="button"
                         onClick={() => toggle(column)}
-                        title={common.sort.hint.replace('{column}', column.header)}
+                        title={column.hint ? undefined : common.sort.hint.replace('{column}', column.header)}
                         className={cn(
                           'group/sort hover:text-ink -mx-1 inline-flex h-7 items-center gap-1 rounded-sm px-1 transition-colors duration-150',
                           right && 'flex-row-reverse',
                           active && 'text-ink',
                         )}
                       >
-                        {column.header}
+                        {label}
                         <Icon
                           aria-hidden="true"
                           className={cn('size-3 shrink-0', active ? 'text-accent-400' : 'text-ink-4 opacity-0 group-hover/sort:opacity-100 group-focus-visible/sort:opacity-100')}
                         />
                       </button>
+                    ) : column.hint ? (
+                      <span tabIndex={0} className="rounded-sm">
+                        {label}
+                      </span>
                     ) : (
-                      column.header
-                    )}
-                    {column.hint ? <Hint text={column.hint} /> : null}
-                  </span>
+                      label
+                    )
+                    return column.hint ? <Hint text={column.hint}>{inner}</Hint> : inner
+                  })()}
                 </th>
               )
             })}
