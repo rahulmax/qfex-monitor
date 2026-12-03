@@ -44,6 +44,9 @@ export function CategoryBars({
   className,
 }: CategoryBarsProps) {
   const fmt = FORMATTERS[format]
+  // Axis ticks are round numbers, so drop the padding zeros a value would keep ($90.0K reads as $90K).
+  const tickFmt = FORMATTERS[tickFormat ?? format]
+  const tick = (n: number) => tickFmt(n).replace(/\.0+(?=\D*$)/, '')
   const colorOf = new Map(series.map((s) => [s.label, s.color]))
   const data = rows.map((row) => {
     const out: Record<string, number | string | null | undefined> = { [index]: row[index], _row: undefined }
@@ -72,7 +75,7 @@ export function CategoryBars({
           index={index}
           categories={series.map((s) => s.label)}
           colors={series.map((s) => s.color)}
-          valueFormatter={FORMATTERS[tickFormat ?? format]}
+          valueFormatter={tick}
           showLegend={false}
           yAxisWidth={yAxisWidth}
           tickGap={12}

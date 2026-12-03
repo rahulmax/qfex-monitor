@@ -108,7 +108,7 @@ export function MarketsTable({ markets }: { markets: Market[] }) {
           onChange={setFilter}
           options={[
             { value: 'all' as Filter, label: t.table.all, count: markets.length },
-            ...CLASS_ORDER.map((c) => ({ value: c as Filter, label: classes[c].label, dot: CLASS_DOT[c], count: markets.filter((m) => m.class === c).length })),
+            ...CLASS_ORDER.map((c) => ({ value: c as Filter, label: classes[c].label, dot: CLASS_DOT[c], count: markets.filter((m) => m.class === c).length })).filter((o) => o.count > 0),
           ]}
         />
         <div className="order-first flex items-center justify-between gap-4 2xl:order-none">

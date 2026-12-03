@@ -26,6 +26,7 @@ export function Bullet({ value, target, median, range, ticks, min, max, ariaLabe
   const pos = (v: number) => `${Math.min(100, Math.max(0, ((v - min) / span) * 100))}%`
   const lo = Math.min(0, value)
   const hi = Math.max(0, value)
+  const zero = Math.max(0, ticks.findIndex((t) => t.at === 0))
   return (
     <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', className)}>
       <div className="relative h-16">
@@ -58,7 +59,12 @@ export function Bullet({ value, target, median, range, ticks, min, max, ariaLabe
         {ticks.map((t, k) => (
           <span
             key={t.at}
-            className={cn('absolute whitespace-nowrap', k === 0 ? '' : k === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2')}
+            className={cn(
+              'absolute whitespace-nowrap',
+              k === 0 ? '' : k === ticks.length - 1 ? '-translate-x-full' : '-translate-x-1/2',
+              // On a phone every other label goes, counted from zero so zero always stays.
+              ticks.length > 6 && Math.abs(k - zero) % 2 === 1 && 'max-sm:hidden',
+            )}
             style={{ left: pos(t.at) }}
           >
             {t.label}

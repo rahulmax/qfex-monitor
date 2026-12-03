@@ -151,7 +151,6 @@ export const overview = {
   mix: {
     title: 'Class mix',
     lede: 'Share of volume, last 30 days.',
-    center: '30-day volume',
     cols: { class: 'Asset class', share: 'Share', markets: 'markets' },
   },
   topVolume: { title: 'Busiest markets', lede: 'By volume, last 24 hours.' },
@@ -218,13 +217,15 @@ export const share = {
   history: {
     title: 'Open interest by venue',
     lede: 'Daily, one-sided. Venues that list only non-crypto markets.',
-    footnote: 'Source: DefiLlama. A venue appears from its first day of data.',
+    footnote: 'Source: DefiLlama. A venue appears from its first day of data. Days it did not report are left blank.',
+    scope: { label: 'Venues shown', all: 'All venues', rest: 'Without {venue}' },
   },
   sharePct: {
     title: 'QFEX share over time',
     lede: 'QFEX open interest as a share of the venues charted.',
     series: 'QFEX share',
-    stat: { now: 'Now', high: 'High in range', low: 'Low in range' },
+    stat: { now: 'Latest', high: 'High in range', low: 'Low in range' },
+    footnote: 'Every venue here is read from DefiLlama, so the level can differ from the figure at the top of the page, which uses the QFEX API.',
   },
   now: {
     title: 'Non-crypto open interest now',
@@ -276,7 +277,7 @@ export const hours = {
   },
   byClass: {
     title: 'Off-hours share by asset class',
-    lede: 'Currencies trade nearly all week, so little of their volume counts as off-hours.',
+    lede: 'Share of each class’s volume traded while its own reference market was closed.',
   },
   daily: {
     title: 'Open and closed, day by day',
@@ -293,11 +294,12 @@ export const hours = {
       hit: { label: 'Direction matched', note: 'Weekend and Monday moved the same way. Moves under 0.1% are left out.' },
       corr: { label: 'Correlation', note: 'Pearson, weekend move against Monday move.' },
       err: { label: 'Median gap', note: 'Absolute difference between the two moves, in percentage points.' },
-      n: { label: 'Weekends measured', note: 'Market-weekends in the sample.' },
+      n: { label: 'Market-weekends', note: 'One market over one weekend counts once.' },
     },
     tooltip: { weekend: 'Weekend', monday: 'Monday', week: 'weekend of {date}' },
     aria: 'Scatter of weekend move against Monday move, {n} points.',
     points: '{n} pts',
+    beyond: { one: '{n} move beyond ±{limit}% sits on the edge', many: '{n} moves beyond ±{limit}% sit on the edge' },
     footnote: 'A dot on the line means the weekend price on QFEX matched where the market opened on Monday.',
   },
 }
@@ -354,7 +356,11 @@ export const funding = {
   kpi: {
     avg: { label: 'Average funding', note: 'Weighted by open interest.' },
     tbill: { label: '3-month T-bill', note: 'US Treasury yield, for comparison.' },
-    spread: { label: 'Funding minus T-bill', note: 'What a long pays above the risk-free rate.' },
+    spread: {
+      label: 'Funding minus T-bill',
+      note: 'What a long pays above the risk-free rate.',
+      noteBelow: 'A long pays this much less than the risk-free rate.',
+    },
     positive: { label: 'Markets where longs pay', of: 'of {n} with funding' },
   },
   bullet: {
@@ -401,6 +407,7 @@ export const traders = {
     footnote: 'The leaderboard lists the top accounts only, so losses are under-represented.',
     series: { profit: 'Profit', loss: 'Loss' },
     tip: 'Rank {rank}',
+    outlier: 'Rank {rank} made {pnl} and is left off the chart, so the other accounts can be read.',
   },
   conc: {
     title: 'Where the profit sits',

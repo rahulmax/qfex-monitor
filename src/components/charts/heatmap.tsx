@@ -47,14 +47,17 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
             </span>
           ))}
         </div>
-        <div className="text-ink-3 grid grid-rows-7 text-xs">
-          {copy.heatmap.days.map((d) => (
-            <span key={d} className="flex items-center">
-              {d}
-            </span>
-          ))}
+        {/* The labels take their height from the cells, never the other way round: on a phone a row is shorter than a line of text. */}
+        <div className="relative">
+          <div className="text-ink-3 absolute inset-0 grid grid-rows-7 text-2xs leading-none sm:text-xs">
+            {copy.heatmap.days.map((d) => (
+              <span key={d} className="flex items-center">
+                {d}
+              </span>
+            ))}
+          </div>
         </div>
-        <div className="relative" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
+        <div className="relative self-start" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
           <div className="grid grid-cols-24">
             {grid.flatMap((row, dow) =>
               row.map((cell, hour) => (

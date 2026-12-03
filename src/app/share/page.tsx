@@ -40,8 +40,6 @@ export default async function SharePage() {
   const qfexShare = qfex?.rwaOi != null && total > 0 ? qfex.rwaOi / total : null
   const rank = now.findIndex((v) => v.key === 'qfex') + 1
   const keys = VENUE_ORDER.filter((k) => data.history.some((day) => day[k] != null))
-  const then = data.history.at(-31)?.qfex ?? null
-  const latest = data.history.at(-1)?.qfex ?? null
 
   return (
     <RangeProvider>
@@ -63,7 +61,7 @@ export default async function SharePage() {
           </div>
         </Card>
         <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
-          <Kpi i={2} label={t.kpi.qfexOi.label} value={usdParts(qfex?.rwaOi)} delta={change(latest, then)} deltaLabel={common.vs.d30} />
+          <Kpi i={2} label={t.kpi.qfexOi.label} value={usdParts(qfex?.rwaOi)} delta={change(snapshot.overview.oi, snapshot.overview.oi30dAgo)} deltaLabel={common.vs.d30} />
           <Kpi i={3} label={t.kpi.total.label} value={usdParts(total)} note={t.kpi.total.note.replace('{n}', String(now.length))} />
           <Kpi i={4} label={t.kpi.rank.label} value={rank ? { prefix: '', int: int(rank), frac: '', unit: '' } : '–'} note={t.kpi.rank.of.replace('{n}', String(now.length))} className="col-span-2 md:col-span-1" />
         </div>

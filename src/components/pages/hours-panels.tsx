@@ -12,8 +12,14 @@ import { Stat } from '@/components/ui/kpi'
 /** Weekend move against Monday's move. Dots on the dashed line mean the weekend price was right. */
 export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: number; className?: string }) {
   const w = t.weekend
-  const worst = Math.max(...weekend.points.flatMap((p) => [Math.abs(p.weekendMove), Math.abs(p.mondayMove)]), 1)
-  const limit = Math.ceil(worst)
+  // One wild move would flatten every other dot, so the frame covers 97% of the
+  // moves and the few beyond it sit on the edge. The tooltip keeps the true value.
+  const sizes = weekend.points.flatMap((p) => [Math.abs(p.weekendMove), Math.abs(p.mondayMove)]).sort((x, y) => x - y)
+  const typical = sizes.length ? sizes[Math.min(sizes.length - 1, Math.floor(sizes.length * 0.97))] : 1
+  const limit = [1, 2, 4, 6, 8, 10, 16, 20, 30, 40, 60, 100].find((step) => step >= typical) ?? Math.ceil(typical)
+  const clamp = (v: number) => Math.max(-limit, Math.min(limit, v))
+  const points = weekend.points.map((p) => ({ ...p, px: clamp(p.weekendMove), py: clamp(p.mondayMove) }))
+  const beyond = points.filter((p) => p.px !== p.weekendMove || p.py !== p.mondayMove).length
 
   const Tip = ({ active, payload }: ScatterTooltipProps) => {
     if (!active || !payload) return null
@@ -48,9 +54,9 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
         <div className="grid grid-cols-[1rem_1fr] items-center gap-x-1">
           <p className="text-ink-3 text-2xs [writing-mode:vertical-rl] rotate-180 text-center whitespace-nowrap">{w.y}</p>
           <ScatterChart
-            data={weekend.points}
-            x="weekendMove"
-            y="mondayMove"
+            data={points}
+            x="px"
+            y="py"
             limit={limit}
             valueFormatter={(v) => pct(v, 0, true)}
             customTooltip={Tip}
@@ -61,10 +67,13 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
           <span />
           <p className="text-ink-3 mt-2 pl-11 text-center text-2xs">{w.x}</p>
         </div>
-        <p className="text-ink-3 mt-3 flex items-center gap-2 text-xs">
-          <span aria-hidden="true" className="border-grey-300 w-5 border-t border-dashed" />
-          {w.line}
-        </p>
+        <div className="text-ink-3 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
+          <p className="flex items-center gap-2">
+            <span aria-hidden="true" className="border-grey-300 w-5 border-t border-dashed" />
+            {w.line}
+          </p>
+          {beyond ? <p className="num">{(beyond === 1 ? w.beyond.one : w.beyond.many).replace('{n}', String(beyond)).replace('{limit}', String(limit))}</p> : null}
+        </div>
       </Draw>
     </Card>
   )

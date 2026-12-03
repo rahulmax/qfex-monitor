@@ -65,6 +65,17 @@ Hierarchy comes from weight (500, 600) and ink colour before size. In large figu
 - Two or more series get a legend. Every chart has a text name (`role="img"`), and a hover tooltip.
 - Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, bullet, histogram, gauge, sparkline.
 
+### When the data is lopsided
+
+Real data has empty groups and outliers. The rules, so every chart handles them the same way:
+
+- An asset class with no markets, or no volume in the range shown, is left out of the chart, its legend and its filter chip. The other classes keep their colours.
+- A share that is real but rounds to zero reads `<0.1%`, never `0.0%`.
+- One outlier must not flatten the rest. The weekend scatter frames about 97% of the moves and pins the few beyond it to the edge, with a count under the plot. The profit chart leaves off a top account that earned more than three times the next one and says so above the plot. Tooltips and tables always keep the true value.
+- When one venue dwarfs the others, a control sets it aside. The scale never goes logarithmic and never gets a second axis.
+- A total is only printed where its parts add up to it. The class donut shows the leading class's share in the centre, not a dollar total.
+- On a phone, axis labels thin to every other one, counted from zero so zero stays. A column that is derived from its neighbour (funding per day) is dropped before the table scrolls.
+
 ## Motion
 
 CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out` (0.77, 0, 0.175, 1) for things that move on screen, `--ease-drawer` for the sheet.

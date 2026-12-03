@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { share as t, venues } from '@/content/copy'
 import type { Overlap, ShareDay, Venue } from '@/data/types'
-import { pct, times, usd } from '@/lib/format'
+import { dateShort, pct, times, usd } from '@/lib/format'
 import { VENUE_COLOR, VENUE_DOT } from '@/lib/series'
 import { PairedBars } from '@/components/charts/paired'
 import { TimeChart } from '@/components/charts/time-series'
@@ -16,8 +16,23 @@ import { Segmented } from '@/components/ui/segmented'
 
 type Key = Venue['key']
 
-/** Open interest by venue over time. QFEX wears the accent; the rest step back. */
+type Scope = 'all' | 'rest'
+
+/**
+ * Open interest by venue over time. QFEX wears the accent; the rest step back.
+ * The largest venue can be several times the others, so it can be set aside
+ * to read the rest on their own scale.
+ */
 export function VenueHistoryCard({ history, keys, i, className }: { history: ShareDay[]; keys: Key[]; i?: number; className?: string }) {
+  const [scope, setScope] = useState<Scope>('all')
+  // The venue to set aside: the largest at the latest reading, when it is not QFEX.
+  const largest = useMemo(() => {
+    const latest = (k: Key) => history.findLast((day) => day[k] != null)?.[k] ?? 0
+    const top = [...keys].sort((x, y) => latest(y) - latest(x))[0]
+    return top && top !== 'qfex' ? top : null
+  }, [history, keys])
+  const shown = scope === 'rest' && largest ? keys.filter((k) => k !== largest) : keys
+
   return (
     <Card
       title={t.history.title}
@@ -25,11 +40,25 @@ export function VenueHistoryCard({ history, keys, i, className }: { history: Sha
       footnote={t.history.footnote}
       i={i}
       className={className}
-      summary={<Legend items={keys.map((k) => ({ key: k, label: venues[k].label, dot: VENUE_DOT[k], line: true }))} />}
+      actions={
+        largest ? (
+          <Segmented
+            size="sm"
+            label={t.history.scope.label}
+            value={scope}
+            onChange={setScope}
+            options={[
+              { value: 'all', label: t.history.scope.all },
+              { value: 'rest', label: t.history.scope.rest.replace('{venue}', venues[largest].label) },
+            ]}
+          />
+        ) : undefined
+      }
+      summary={<Legend items={shown.map((k) => ({ key: k, label: venues[k].label, dot: VENUE_DOT[k], line: true }))} />}
     >
       <TimeChart
         rows={history}
-        series={keys.map((k) => ({ key: k, label: venues[k].label, color: VENUE_COLOR[k] }))}
+        series={shown.map((k) => ({ key: k, label: venues[k].label, color: VENUE_COLOR[k] }))}
         format="usd"
         kind="line"
         height="lg"
@@ -52,6 +81,7 @@ export function SharePctCard({ history, keys, i, className }: { history: ShareDa
   )
   const visible = sliceRange(rows, range).filter((r) => r.share != null) as { d: string; share: number }[]
   const now = visible.at(-1)?.share ?? null
+  const latest = visible.at(-1)?.d ?? null
   const high = visible.length ? Math.max(...visible.map((r) => r.share)) : null
   const low = visible.length ? Math.min(...visible.map((r) => r.share)) : null
 
@@ -59,11 +89,12 @@ export function SharePctCard({ history, keys, i, className }: { history: ShareDa
     <Card
       title={t.sharePct.title}
       lede={t.sharePct.lede}
+      footnote={t.sharePct.footnote}
       i={i}
       className={className}
       summary={
         <StatRow>
-          <Stat label={t.sharePct.stat.now} value={pct(now, 2)} note={<RangeLabel />} />
+          <Stat label={t.sharePct.stat.now} value={pct(now, 2)} note={latest ? dateShort(latest) : <RangeLabel />} />
           <Stat label={t.sharePct.stat.high} value={pct(high, 2)} />
           <Stat label={t.sharePct.stat.low} value={pct(low, 2)} />
         </StatRow>

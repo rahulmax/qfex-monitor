@@ -119,7 +119,11 @@ export function pct(n: number | null | undefined, digits = 1, signed = false): s
 
 /** Percent from a 0–1 share: 0.425 gives 42.5%. */
 export function share(n: number | null | undefined, digits = 1): string {
-  return n == null ? DASH : pct(n * 100, digits)
+  if (n == null) return DASH
+  // A real but tiny share must not read as zero.
+  const floor = 10 ** -digits
+  if (n > 0 && n * 100 < floor / 2) return `<${floor.toFixed(digits)}%`
+  return pct(n * 100, digits)
 }
 
 export function pctParts(n: number | null | undefined, digits = 1, signed = false): FigureParts {
@@ -137,7 +141,8 @@ export function bps(n: number | null | undefined, digits = 1): string {
 /** A multiple: 3.4×. */
 export function times(n: number | null | undefined, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return DASH
-  return `${n.toFixed(digits)}×`
+  // Past 20 the decimal is noise: 107.9× reads as 108×.
+  return `${n.toFixed(Math.abs(n) >= 20 ? 0 : digits)}×`
 }
 
 /** Change between two values, in percent. Null when there is no base. */

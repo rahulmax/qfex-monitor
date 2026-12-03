@@ -106,7 +106,7 @@ export default async function HoursPage() {
 
         <Card title={t.byClass.title} lede={t.byClass.lede} i={4} className="md:col-span-12 xl:col-span-7">
           <Draw className="flex flex-1 items-center">
-            <ul className="flex w-full flex-wrap justify-center gap-x-2 gap-y-8 sm:justify-between">
+            <ul className="flex w-full flex-wrap justify-around gap-x-2 gap-y-8">
               {byClass.map((row) => (
                 <li key={row.class} className="flex w-28 flex-col items-center gap-3 text-center">
                   <Gauge value={row.share} size="sm" color={CLASS_GAUGE[row.class]} label={`${classes[row.class].label}: ${share(row.share)}`}>

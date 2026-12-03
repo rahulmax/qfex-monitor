@@ -11,24 +11,39 @@ import { SearchInput } from '@/components/ui/controls'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { Button, Empty } from '@/components/ui/empty'
 
-/** Profit and loss for every listed account, in rank order. Losses are a second series. */
+/**
+ * Profit and loss for every listed account, in rank order. Losses are a second
+ * series. When the top account earned several times the next one, it is left
+ * off and named above the chart, so the other bars keep a readable scale.
+ */
 export function PnlByRank({ rows }: { rows: Trader[] }) {
-  const data = rows.map((r) => ({ rank: String(r.rank), profit: r.pnl >= 0 ? r.pnl : null, loss: r.pnl < 0 ? r.pnl : null }))
+  const [first, second] = rows
+  const outlier = first && second && first.pnl > 0 && first.pnl > second.pnl * 3 ? first : null
+  const charted = outlier ? rows.slice(1) : rows
+  const hasLoss = charted.some((r) => r.pnl < 0)
+  const data = charted.map((r) => ({ rank: String(r.rank), profit: r.pnl >= 0 ? r.pnl : null, loss: r.pnl < 0 ? r.pnl : null }))
   return (
-    <CategoryBars
-      rows={data}
-      index="rank"
-      series={[
-        { key: 'profit', label: t.dist.series.profit, color: 'accent' },
-        { key: 'loss', label: t.dist.series.loss, color: 'down' },
-      ]}
-      format="usd"
-      stacked
-      height="lg"
-      yAxisWidth={60}
-      ariaLabel={t.dist.title}
-      tipTitle={(label) => t.dist.tip.replace('{rank}', label)}
-    />
+    <div className="flex flex-col gap-4">
+      {outlier ? (
+        <p className="surface-well text-ink-2 w-fit rounded-lg px-3 py-2 text-xs">
+          {t.dist.outlier.replace('{rank}', String(outlier.rank)).replace('{pnl}', usd(outlier.pnl, true))}
+        </p>
+      ) : null}
+      <CategoryBars
+        rows={data}
+        index="rank"
+        series={[
+          { key: 'profit', label: t.dist.series.profit, color: 'accent' },
+          ...(hasLoss ? [{ key: 'loss', label: t.dist.series.loss, color: 'down' as const }] : []),
+        ]}
+        format="usd"
+        stacked
+        height="lg"
+        yAxisWidth={60}
+        ariaLabel={t.dist.title}
+        tipTitle={(label) => t.dist.tip.replace('{rank}', label)}
+      />
+    </div>
   )
 }
 

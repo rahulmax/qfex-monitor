@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { classes, common, overview } from '@/content/copy'
 import type { ClassDay, ClassTotal, DayPoint } from '@/data/types'
-import { change, dateShort, share, usd } from '@/lib/format'
+import { change, dateShort, pctParts, share, usd } from '@/lib/format'
 import { CLASS_COLOR, CLASS_DOT, CLASS_ORDER, DOT } from '@/lib/series'
 import { ChartTip } from '@/components/charts/chart-tip'
 import { TimeChart } from '@/components/charts/time-series'
@@ -16,7 +16,6 @@ import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { RangeLabel, sliceRange, useRange } from '@/components/ui/range'
 import { Segmented } from '@/components/ui/segmented'
-import { usdParts } from '@/lib/format'
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
@@ -105,7 +104,14 @@ type Mode = 'stacked' | 'percent'
 export function ClassStackCard({ classDaily, i, className }: { classDaily: ClassDay[]; i?: number; className?: string }) {
   const [mode, setMode] = useState<Mode>('stacked')
   const t = overview.classStack
-  const series = CLASS_ORDER.map((c) => ({ key: c, label: classes[c].label, color: CLASS_COLOR[c] }))
+  const { range } = useRange()
+  // A class with no volume in the range shown stays out of the chart and its legend.
+  // Colour belongs to the class, so the others keep theirs.
+  const present = useMemo(() => {
+    const rows = sliceRange(classDaily, range)
+    return CLASS_ORDER.filter((c) => rows.some((row) => row[c] > 0))
+  }, [classDaily, range])
+  const series = present.map((c) => ({ key: c, label: classes[c].label, color: CLASS_COLOR[c] }))
 
   return (
     <Card
@@ -125,7 +131,7 @@ export function ClassStackCard({ classDaily, i, className }: { classDaily: Class
           ]}
         />
       }
-      summary={<Legend items={CLASS_ORDER.map((c) => ({ key: c, label: classes[c].label, dot: CLASS_DOT[c] }))} />}
+      summary={<Legend items={present.map((c) => ({ key: c, label: classes[c].label, dot: CLASS_DOT[c] }))} />}
     >
       <TimeChart
         rows={classDaily}
@@ -143,10 +149,10 @@ export function ClassStackCard({ classDaily, i, className }: { classDaily: Class
 
 /** The 30-day class mix as a ring, with each class's share and volume listed beside it. */
 export function ClassMix({ totals }: { totals: ClassTotal[] }) {
-  const t = overview.mix
-  const ordered = CLASS_ORDER.map((c) => totals.find((row) => row.class === c)).filter((row): row is ClassTotal => !!row)
+  const ordered = CLASS_ORDER.map((c) => totals.find((row) => row.class === c)).filter((row): row is ClassTotal => !!row && row.vol30d > 0)
   const total = sum(ordered.map((row) => row.vol30d))
   const data = ordered.map((row) => ({ name: classes[row.class].label, value: row.vol30d }))
+  const top = ordered.reduce<ClassTotal | null>((best, row) => (!best || row.vol30d > best.vol30d ? row : best), null)
 
   const Tip = ({ active, payload }: DonutTooltipProps) => {
     if (!active || !payload?.length) return null
@@ -173,8 +179,8 @@ export function ClassMix({ totals }: { totals: ClassTotal[] }) {
           aria-label={`${overview.mix.title}. ${data.map((d) => `${d.name} ${share(total ? d.value / total : null, 0)}`).join(', ')}.`}
         />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <Figure value={usdParts(total)} size="md" />
-          <p className="text-ink-3 text-2xs">{t.center}</p>
+          <Figure value={pctParts(top && total ? (top.vol30d / total) * 100 : null, 0)} size="md" />
+          <p className="text-ink-3 text-2xs">{top ? classes[top.class].label : null}</p>
         </div>
       </Draw>
       <ul className="flex w-fit min-w-0 flex-col gap-3">

@@ -75,7 +75,8 @@ export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlo
             className={cn(
               'absolute whitespace-nowrap',
               k === ticks.length - 1 ? '-translate-x-full sm:-translate-x-1/2' : '-translate-x-1/2',
-              (ticks.length - 1 - k) % 2 === 1 && 'max-sm:hidden',
+              // Four labels fit a phone. Past that, every other one goes, counted from the end that carries the unit.
+              ticks.length > 4 && (ticks.length - 1 - k) % 2 === 1 && 'max-sm:hidden',
             )}
             style={{ left: pos(t.at) }}
           >

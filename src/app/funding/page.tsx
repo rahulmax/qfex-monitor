@@ -63,7 +63,7 @@ export default async function FundingPage() {
         <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
           <Kpi i={1} label={t.kpi.avg.label} value={pctParts(avg, 2, true)} note={t.kpi.avg.note} />
           <Kpi i={2} label={t.kpi.tbill.label} value={pctParts(data.tbill, 2)} note={t.kpi.tbill.note} />
-          <Kpi i={3} label={t.kpi.spread.label} value={gap == null ? '–' : { ...pctParts(gap, 2, true), unit: 'pts' }} note={t.kpi.spread.note} />
+          <Kpi i={3} label={t.kpi.spread.label} value={gap == null ? '–' : { ...pctParts(gap, 2, true), unit: 'pts' }} note={gap != null && gap < 0 ? t.kpi.spread.noteBelow : t.kpi.spread.note} />
           <Kpi i={4} label={t.kpi.positive.label} value={int(positive)} note={t.kpi.positive.of.replace('{n}', String(rates.length))} />
         </div>
 

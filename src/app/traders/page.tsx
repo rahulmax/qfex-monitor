@@ -62,7 +62,7 @@ export default async function TradersPage() {
             <Legend
               items={[
                 { key: 'profit', label: t.dist.series.profit, dot: 'bg-accent-400' },
-                { key: 'loss', label: t.dist.series.loss, dot: 'bg-coral-400' },
+                ...(ranked.some((r) => r.pnl < 0) ? [{ key: 'loss', label: t.dist.series.loss, dot: 'bg-coral-400' }] : []),
               ]}
             />
           }

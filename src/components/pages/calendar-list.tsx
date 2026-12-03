@@ -74,7 +74,7 @@ export function CalendarList({ events, today }: { events: CalendarEvent[]; today
                     </span>
                     <div className="flex min-w-0 flex-col gap-1 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-x-6">
                       <p className="flex min-w-0 items-baseline gap-2">
-                        <span aria-hidden="true" className={cn('size-2 shrink-0 self-center rounded-full', KIND_DOT[e.kind])} />
+                        <span aria-hidden="true" className={cn('mt-1.5 size-2 shrink-0 self-start rounded-full', KIND_DOT[e.kind])} />
                         <span className="text-ink text-sm font-medium">{e.title}</span>
                         <span className="sr-only">{t.kind[e.kind]}</span>
                       </p>

@@ -76,7 +76,6 @@ const UNIVERSE: [string, AssetClass, string, number][] = [
   ['EURUSD', 'fx', 'USD', 1.1642], ['USDJPY', 'fx', 'JPY', 155.82], ['GBPUSD', 'fx', 'USD', 1.3311], ['USDKRW', 'fx', 'KRW', 1468.4],
   ['AUDUSD', 'fx', 'USD', 0.6588], ['USDCHF', 'fx', 'CHF', 0.8012],
 ]
-const SESSIONS: Session[] = ['open', 'extended', 'overnight', 'weekend', 'holiday']
 
 const last = daily[daily.length - 1]
 const weights = UNIVERSE.map((_, i) => 1 / (i * 0.55 + 1) ** 1.05 + r() * 0.03)

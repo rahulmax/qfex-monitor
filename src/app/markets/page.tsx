@@ -17,7 +17,8 @@ export default async function MarketsPage() {
   const { markets, classes: totals } = snapshot
   const vol = markets.reduce((a, m) => a + m.vol24h, 0)
   const oi = markets.reduce((a, m) => a + m.oi, 0)
-  const ordered = CLASS_ORDER.map((c) => totals.find((row) => row.class === c)).filter((row) => !!row)
+  // A class with no markets listed is left out rather than shown as a row of zeros.
+  const ordered = CLASS_ORDER.flatMap((c) => totals.filter((row) => row.class === c && row.markets > 0))
 
   return (
     <>

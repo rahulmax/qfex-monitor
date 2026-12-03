@@ -64,7 +64,7 @@ export default async function OverviewPage() {
             <Draw>
               <CategoryBar
                 ariaLabel={t.kpi.markets.label}
-                segments={CLASS_ORDER.map((c) => ({
+                segments={CLASS_ORDER.filter((c) => classTotals.some((row) => row.class === c && row.markets > 0)).map((c) => ({
                   key: c,
                   label: classes[c].label,
                   value: classTotals.find((row) => row.class === c)?.markets ?? 0,
