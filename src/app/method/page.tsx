@@ -59,10 +59,10 @@ export default async function MethodPage() {
         <nav aria-label={t.toc} className="xl:order-2">
           <div className="xl:sticky xl:top-10">
             <p className="label-caps text-ink-3 mb-3">{t.toc}</p>
-            <ul className="flex flex-wrap gap-x-6 gap-y-2 xl:flex-col xl:gap-2">
+            <ul className="pointer-coarse:gap-y-0 flex flex-wrap gap-x-6 gap-y-2 xl:flex-col xl:gap-2">
               {sections.map((s) => (
                 <li key={s.id}>
-                  <a href={`#${s.id}`} className="text-ink-2 hover:text-ink text-sm transition-colors duration-150">
+                  <a href={`#${s.id}`} className="text-ink-2 hover:text-ink pointer-coarse:inline-flex pointer-coarse:h-11 pointer-coarse:items-center text-sm transition-colors duration-150">
                     {s.title}
                   </a>
                 </li>
@@ -80,7 +80,7 @@ export default async function MethodPage() {
                     href={row.url}
                     target="_blank"
                     rel="noreferrer"
-                    className="group/link text-ink text-md hover:text-accent-300 inline-flex h-fit items-start gap-1 font-semibold transition-colors duration-150"
+                    className="group/link hit text-ink text-md hover:text-accent-300 inline-flex h-fit items-start gap-1 font-semibold transition-colors duration-150"
                   >
                     {row.name}
                     <ArrowUpRight aria-hidden="true" className="text-ink-3 mt-1 size-4 shrink-0" />

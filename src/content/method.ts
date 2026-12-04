@@ -30,28 +30,35 @@ export const method = {
         name: 'DefiLlama',
         url: 'https://defillama.com',
         provides: 'Daily open interest by venue.',
-        used: 'Market share: historical series for other venues, and current figures for Ostium and Lighter.',
+        used: 'Compare: the daily history for trade.xyz and Ostium, and Ostium’s current figure.',
       },
       {
         key: 'hyperliquid',
         name: 'Hyperliquid API',
         url: 'https://hyperliquid.xyz',
-        provides: 'trade.xyz markets, open interest, 24-hour volume, order books, and fee settings.',
-        used: 'Market share and Execution.',
+        provides: 'trade.xyz markets, open interest, 24-hour volume, daily and hourly candles, order books, and fee settings.',
+        used: 'Compare and Around the clock.',
       },
       {
         key: 'variational',
         name: 'Variational API',
         url: 'https://variational.io',
         provides: 'Open interest and volume per listing.',
-        used: 'Market share.',
+        used: 'Compare.',
+      },
+      {
+        key: 'lighter',
+        name: 'Lighter API',
+        url: 'https://lighter.xyz',
+        provides: 'Open interest per market.',
+        used: 'Compare: Lighter’s non-crypto markets.',
       },
       {
         key: 'fred',
         name: 'FRED, Federal Reserve Bank of St. Louis',
         url: 'https://fred.stlouisfed.org/series/DGS3MO',
         provides: '3-month US Treasury bill yield (series DGS3MO).',
-        used: 'Funding.',
+        used: 'Markets, funding view.',
       },
       {
         key: 'fx',
@@ -75,6 +82,12 @@ export const method = {
         formula: ['volume = Σ price × size, per trade'],
       },
       {
+        key: 'growth',
+        term: 'Growth and averages',
+        body: 'A change compares two equal windows. For volume and estimated fees it is the last 30 complete UTC days against the 30 before. For open interest it is the latest day-end close against the close 30 days earlier. The 7-day average on the volume chart is the mean of a day and the six before it. An indexed chart sets every line to 100 on its first day in the range, so venues of very different size can be read on one scale.',
+        formula: ['change = (this window ÷ previous window − 1) × 100', 'index = value ÷ value on the first day × 100'],
+      },
+      {
         key: 'oi',
         term: 'Open interest',
         body: 'One-sided US dollar value of open positions. Because longs equal shorts on a perpetual futures exchange, one side represents total open exposure. QFEX’s API reports two-sided open interest, so this site uses the long side (half the reported total) to match DefiLlama and other venues.',
@@ -95,8 +108,8 @@ export const method = {
       {
         key: 'funding',
         term: 'Funding, annualized',
-        body: 'Rate paid by longs to shorts, scaled to an annual rate so markets with different intervals can be compared. Funding accrues only during each market’s funding hours (about 120 a week for US stocks, 168 for markets with no schedule), so the rate is scaled over those hours, not over every hour of the year. When funding is paused at the moment of the snapshot, the last rate from while it was running is shown. A negative rate means shorts pay longs.',
-        formula: ['annual rate = hourly rate × funding hours per week × 52.18', 'average = Σ (annual rate × open interest) ÷ Σ open interest'],
+        body: 'Rate paid by longs to shorts, scaled to an annual rate so markets with different intervals can be compared. Funding accrues only during each market’s funding hours (about 120 a week for US stocks, 168 for markets with no schedule), so the rate is scaled over those hours, not over every hour of the year. When funding is paused at the moment of the snapshot, the last rate from while it was running is shown. A negative rate means shorts pay longs. The median leads because the average is weighted by open interest, so one large market with an extreme rate can carry it. The highest and lowest lists leave out markets with under $500K of open interest and markets where funding is paused.',
+        formula: ['annual rate = hourly rate × funding hours per week × 52.18', 'median = the middle market by annual rate', 'average = Σ (annual rate × open interest) ÷ Σ open interest'],
       },
       {
         key: 'sessions',
@@ -107,7 +120,7 @@ export const method = {
       {
         key: 'closedShare',
         term: 'Off-hours share',
-        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the top 40 markets by 30-day volume over the last 28 complete UTC days. An hour that straddles an open or close is split in proportion to the minutes in each session. Markets open around the clock with no reference market (pre-IPO names such as OPENAI and ANTHROPIC) are left out. Early-close days are not in the exchange calendar and are not adjusted for.',
+        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the top 40 markets by 30-day volume over the last 28 complete UTC days. An hour that straddles an open or close is split in proportion to the minutes in each session. Markets open around the clock with no reference market (pre-IPO names such as OPENAI and ANTHROPIC) are left out. Early-close days are not in the exchange calendar and are not adjusted for. The trade.xyz figure applies the same rules to trade.xyz’s hourly candles, on the tickers both venues list. The chart over time uses a trailing 7 days, because a single weekend day is 100% off-hours.',
         formula: ['share while closed = volume outside regular hours ÷ all volume'],
       },
       {
@@ -130,8 +143,14 @@ export const method = {
       {
         key: 'share',
         term: 'Share of open interest',
-        body: 'QFEX open interest divided by total open interest across the tracked venues, all on one side: QFEX long side, trade.xyz contracts × mark price, Ostium and Lighter at half their reported two-sided figures, Variational at the average of long and short. Lighter and Variational list crypto too; only stocks, ETFs, indices, commodities and FX are counted, and gold-backed tokens (PAXG, XAUT) count as non-crypto, like the crypto-linked stocks QFEX lists. The history chart covers QFEX, trade.xyz and Ostium only; its latest point is the last complete day, while the headline uses live open interest.',
+        body: 'QFEX open interest divided by total open interest across the tracked venues, all on one side: QFEX long side; trade.xyz contracts × mark price; Ostium at half the DefiLlama figure, which adds long and short; Lighter at half the open interest its own API reports; Variational at the average of long and short, which are not matched. Lighter and Variational list crypto too; only stocks, ETFs, indices, commodities and FX are counted, and gold-backed tokens (PAXG, XAUT) count as non-crypto, like the crypto-linked stocks QFEX lists. The history chart covers QFEX, trade.xyz and Ostium only; its latest point is the last complete day, while the headline uses live open interest.',
         formula: ['share = QFEX open interest ÷ Σ open interest of tracked venues'],
+      },
+      {
+        key: 'volumeShare',
+        term: 'Volume next to trade.xyz',
+        body: 'QFEX volume as a share of QFEX and trade.xyz volume together, over the same days. trade.xyz daily volume is base volume × close from Hyperliquid daily candles, summed across its markets. Other venues do not publish a daily volume history that separates non-crypto markets, so the comparison is between these two.',
+        formula: ['volume share = QFEX volume ÷ (QFEX volume + trade.xyz volume)'],
       },
     ],
   },
@@ -202,13 +221,14 @@ export const method = {
     lede: 'Known gaps and constraints in the underlying data.',
     items: [
       { key: 'independent', body: 'This site is independent and not affiliated with or reviewed by QFEX. Figures come from public APIs and are not audited.' },
-      { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed.' },
+      { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots: three reads, one second apart, of ten tickers. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed. Compare shows when the books were read and how many of the tickers were closed at that moment.' },
       { key: 'history', body: 'Per-market history for open interest and funding is not available from the public API. Open interest history is exchange-wide; funding shows current rates only.' },
       { key: 'longShort', body: 'No long/short breakdown is available. QFEX reports matched positions where longs equal shorts.' },
       { key: 'leaderboard', body: 'The public leaderboard lists only profitable accounts (the top 100 by 30-day profit and loss), so every row is a winner and losing accounts are absent. The return column is the figure QFEX’s API reports, not profit divided by starting equity.' },
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
+      { key: 'candles', body: 'From 16 April to 24 July 2026 (67 days), per-market candles report about 10 times the volume of the exchange’s own daily series. The series is treated as right and is used for every total. Volume by asset class in that period is the candle split scaled down to the series total, so the class mix is sound but rests on that correction.' },
       { key: 'today', body: 'Daily charts exclude the current partial UTC day and end at the last complete UTC day.' },
-      { key: 'calendar', body: 'Calendar dates come from QFEX’s public API (upcoming earnings and high-impact economic releases) and may change. Confirm dates with official announcements.' },
+      { key: 'calendar', body: 'Earnings and economic release dates come from QFEX’s public API and may change. The economic list is cut to US jobs, inflation and Fed decisions plus other central banks’ rate decisions. Confirm dates with official announcements.' },
     ],
   },
 } as const
