@@ -604,6 +604,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>((props, ref) 
     <div ref={ref} className={cx('h-80 w-full', className)} tremor-id="tremor-raw" {...other}>
       <ResponsiveContainer>
         <RechartsAreaChart
+          accessibilityLayer
           data={data}
           onClick={
             hasOnValueChange && (activeLegend || activeDot)

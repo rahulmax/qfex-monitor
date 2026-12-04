@@ -9,7 +9,8 @@ import {
   Bar,
   CartesianGrid,
   Label,
-  BarChart as RechartsBarChart,
+  ComposedChart as RechartsBarChart,
+  Line,
   Legend as RechartsLegend,
   ResponsiveContainer,
   Tooltip,
@@ -558,6 +559,8 @@ interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   maxBarSize?: number
   /** Gap in px between touching segments of a stack. */
   segmentGap?: number
+  /** Categories drawn as a line over the bars, on the same axis: a moving average of the bars. */
+  lines?: string[]
 }
 
 const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forwardedRef) => {
@@ -594,6 +597,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
     capped = false,
     maxBarSize = 24,
     segmentGap,
+    lines = [],
     ...other
   } = props
   const CustomTooltip = customTooltip
@@ -601,6 +605,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
   const [legendHeight, setLegendHeight] = React.useState(60)
   const [activeLegend, setActiveLegend] = React.useState<string | undefined>(undefined)
   const categoryColors = constructCategoryColors(categories, colors)
+  const bars = categories.filter((category) => !lines.includes(category))
   const [activeBar, setActiveBar] = React.useState<any | undefined>(undefined)
   const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
   const hasOnValueChange = !!onValueChange
@@ -654,6 +659,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
     <div ref={forwardedRef} className={cx('h-80 w-full', className)} tremor-id="tremor-raw" {...other}>
       <ResponsiveContainer>
         <RechartsBarChart
+          accessibilityLayer
           data={data}
           onClick={
             hasOnValueChange && (activeLegend || activeBar)
@@ -845,7 +851,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
               }
             />
           ) : null}
-          {categories.map((category) => (
+          {bars.map((category) => (
             <Bar
               className={cx(
                 getColorClassName(categoryColors.get(category) as AvailableChartColorsKeys, 'fill'),
@@ -871,6 +877,23 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
                 )
               }
               onClick={onBarClick}
+            />
+          ))}
+          {lines.map((category) => (
+            <Line
+              key={category}
+              className={getColorClassName(categoryColors.get(category) as AvailableChartColorsKeys, 'stroke')}
+              name={category}
+              type="monotone"
+              dataKey={category}
+              stroke=""
+              strokeWidth={2}
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              dot={false}
+              activeDot={false}
+              connectNulls={false}
+              isAnimationActive={false}
             />
           ))}
         </RechartsBarChart>

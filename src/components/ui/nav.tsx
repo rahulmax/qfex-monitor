@@ -104,7 +104,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     aria-current={active ? 'page' : undefined}
                     onClick={onNavigate}
                     className={cn(
-                      'pressable relative flex h-9 items-center gap-3 rounded-lg px-3',
+                      'pressable hit flex h-9 items-center gap-3 rounded-lg px-3',
                       'text-base font-medium transition-colors duration-150',
                       active
                         ? 'text-ink group-data-[ready=false]/nav:bg-raised'
@@ -151,7 +151,7 @@ export function MobileNav() {
             type="button"
             aria-label={site.openMenu}
             onClick={() => dialog.current?.showModal()}
-            className="surface-raised pressable text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
+            className="surface-raised pressable hit text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
           >
             <Menu aria-hidden="true" className="size-4" />
           </button>
@@ -172,7 +172,7 @@ export function MobileNav() {
               type="button"
               aria-label={site.closeMenu}
               onClick={() => dialog.current?.close()}
-              className="pressable text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
+              className="pressable hit text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
             >
               <X aria-hidden="true" className="size-4" />
             </button>

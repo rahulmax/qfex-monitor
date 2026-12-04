@@ -42,7 +42,7 @@ export function FundingTable({ caption, rows }: { caption: string; rows: Market[
     },
     { key: 'funding', header: t.cols.funding, align: 'right', cell: (m) => <span className="text-ink font-medium">{pct(m.fundingApr, 1, true)}</span> },
     // Per day is the same rate divided by 365, so it is the column a phone can do without.
-    { key: 'daily', header: t.cols.daily, align: 'right', className: 'max-sm:hidden', cell: (m) => <span className="text-ink-2">{pct(m.fundingApr == null ? null : m.fundingApr / 365, 3, true)}</span> },
+    { key: 'daily', header: t.cols.daily, align: 'right', cell: (m) => <span className="text-ink-2">{pct(m.fundingApr == null ? null : m.fundingApr / 365, 3, true)}</span> },
     { key: 'oi', header: t.cols.oi, align: 'right', cell: (m) => usd(m.oi) },
   ]
   return <DataTable caption={caption} columns={columns} rows={rows} rowKey={(m) => m.ticker} dense />

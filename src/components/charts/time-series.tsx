@@ -36,6 +36,8 @@ type TimeChartProps = {
   /** Label for a total row in the tooltip of a stack. */
   totalLabel?: string
   showXAxis?: boolean
+  /** Series drawn as a line over capped bars, on the same axis: the bars' moving average. */
+  overlay?: SeriesDef[]
   /** Start the y axis at the lowest value instead of zero. Lines only. */
   autoMin?: boolean
   className?: string
@@ -56,11 +58,14 @@ export function TimeChart({
   ariaLabel,
   totalLabel,
   showXAxis = true,
+  overlay,
   autoMin = false,
   className,
 }: TimeChartProps) {
   const { range } = useRange()
   const visible = useMemo(() => (ranged ? sliceRange(rows, range) : rows), [rows, ranged, range])
+
+  const all = useMemo(() => (overlay?.length ? [...series, ...overlay] : series), [series, overlay])
 
   const { data, max } = useMemo(() => {
     let top = 0
@@ -68,7 +73,7 @@ export function TimeChart({
     const out = visible.map((row) => {
       const point: Record<string, number | string | null | undefined> = { date: dateShort(row.d), _d: row.d }
       let sum = 0
-      for (const s of series) {
+      for (const s of all) {
         const v = row[s.key]
         point[s.label] = typeof v === 'number' ? v : undefined
         if (typeof v === 'number') {
@@ -80,16 +85,16 @@ export function TimeChart({
       return point
     })
     return { data: out, max: top }
-  }, [visible, series, kind])
+  }, [visible, all, kind])
 
   const dollars = format === 'usd' && kind !== 'percent'
   const scale = axisScale(max)
   const fmt = FORMATTERS[format]
   const tick = dollars ? (n: number) => axisTick(n, scale.div) : kind === 'percent' ? (n: number) => pct(n * 100, 0) : format === 'pct' ? (n: number) => pct(n, Number.isInteger(n) ? 0 : 1) : fmt
   const unit = dollars ? common.unitOf.replace('{unit}', `$${scale.unit}`) : null
-  const categories = series.map((s) => s.label)
-  const colors = series.map((s) => s.color)
-  const colorOf = new Map(series.map((s) => [s.label, s.color]))
+  const categories = all.map((s) => s.label)
+  const colors = all.map((s) => s.color)
+  const colorOf = new Map(all.map((s) => [s.label, s.color]))
 
   const Tip = ({ active, payload }: TooltipProps) => {
     if (!active || !payload?.length) return null
@@ -136,7 +141,7 @@ export function TimeChart({
       {unit ? <p className="num text-ink-3 mb-2 text-xs">{unit}</p> : null}
       {/* A lone line or area gets a faint halo. The ghost holds the gridlines until the chart has measured itself. */}
       <div
-        role="img"
+        role="group"
         aria-label={ariaLabel}
         className={cn('plot', fill && 'xl:min-h-0 xl:flex-1', series.length === 1 && (kind === 'line' || kind === 'area') && 'halo-line')}
       >
@@ -149,6 +154,7 @@ export function TimeChart({
           <BarChart
             {...shared}
             capped={kind === 'capped'}
+            lines={overlay?.map((s) => s.label)}
             type={kind === 'capped' ? 'default' : kind}
             barCategoryGap={data.length > 60 ? '18%' : '28%'}
           />

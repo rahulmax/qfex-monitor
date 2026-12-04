@@ -53,7 +53,7 @@ export default async function MarketsPage() {
             </div>
           </div>
         </Card>
-        <Card i={2} flush className="overflow-hidden md:col-span-12" footnote={t.table.footnote} bodyClassName="mt-0">
+        <Card i={2} flush className="md:col-span-12" footnote={t.table.footnote} bodyClassName="mt-0">
           <MarketsTable markets={markets} />
         </Card>
       </Grid>

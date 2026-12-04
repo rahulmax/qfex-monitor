@@ -101,7 +101,7 @@ export default async function TradersPage() {
           </div>
         </Card>
 
-        <Leaderboard rows={ranked} i={7} className="overflow-hidden md:col-span-12" />
+        <Leaderboard rows={ranked} i={7} className="md:col-span-12" />
       </Grid>
     </>
   )

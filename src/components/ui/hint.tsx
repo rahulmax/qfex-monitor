@@ -14,7 +14,7 @@ export function Hint({ text, children, className }: { text: string; children?: R
           <button
             type="button"
             aria-label={text}
-            className={cn('text-ink-3 hover:text-ink inline-flex size-4 items-center justify-center rounded-full transition-colors duration-150', className)}
+            className={cn('hit text-ink-3 hover:text-ink inline-flex size-4 items-center justify-center rounded-full transition-colors duration-150', className)}
           >
             <Info aria-hidden="true" className="size-3.5" />
           </button>

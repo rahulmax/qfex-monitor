@@ -62,7 +62,7 @@ export function Leaderboard({ rows, i, className }: { rows: Trader[]; i?: number
   }, [rows, query])
 
   const columns: Column<Trader>[] = [
-    { key: 'rank', header: c.rank, firstDir: 'asc', sort: (r) => r.rank, cell: (r) => <span className="num text-ink-3">{int(r.rank)}</span>, className: 'w-16' },
+    { key: 'rank', header: c.rank, firstDir: 'asc', sort: (r) => r.rank, cell: (r) => <span className="num text-ink-3">{int(r.rank)}</span>, w: 72 },
     {
       key: 'name',
       header: c.name,
@@ -91,7 +91,6 @@ export function Leaderboard({ rows, i, className }: { rows: Trader[]; i?: number
         rows={visible}
         rowKey={(r) => String(r.rank)}
         initialSort={{ key: 'rank', dir: 'asc' }}
-        scroll
         empty={<Empty title={empty.table.title} body={empty.table.body} action={<Button onClick={() => setQuery('')}>{empty.table.action}</Button>} />}
       />
     </Card>

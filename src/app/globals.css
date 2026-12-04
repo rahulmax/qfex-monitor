@@ -339,6 +339,25 @@
 }
 
 /*
+ * A 44px target under a finger, without changing what is drawn. The pad is an
+ * invisible layer centred on the control; it only exists for coarse pointers.
+ */
+@utility hit {
+  position: relative;
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/*
  * One elevation step under the pointer. The lift is a layer that fades in, so only
  * opacity animates and the transition can be interrupted halfway. Nothing moves:
  * a tile that rose would look like a button.
@@ -656,10 +675,16 @@ dialog.sheet[open]::backdrop {
   transition-duration: 140ms;
 }
 
-/* Recharts: no focus outline on the plot surface, crisp hairlines. */
+/* Recharts: the focus ring goes on the plot's frame, not on the svg inside it. Crisp hairlines. */
 .recharts-wrapper,
 .recharts-surface {
   outline: none;
+}
+
+.plot:has(.recharts-surface:focus-visible) {
+  outline: 2px solid var(--color-accent-400);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
 }
 
 .recharts-cartesian-grid line {
@@ -798,6 +823,22 @@ dialog.sheet[open]::backdrop {
 
 @utility grid-rows-7 {
   grid-template-rows: repeat(7, minmax(0, 1fr));
+}
+
+/* The sorted column carries a faint tint down its length, so the eye finds it without reading the header. */
+.t-sorted {
+  background-color: hsl(210 30% 96% / 0.022);
+}
+
+/* A table wider than its card fades at the edge it scrolls toward. */
+.t-fade {
+  background: linear-gradient(90deg, transparent, hsl(210 10% 12.5%) 85%);
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+[data-more='true'] > .t-fade {
+  opacity: 1;
 }
 
 /* Table hover states. Compound hover variants cannot carry the pointer media query, so these are plain CSS. */

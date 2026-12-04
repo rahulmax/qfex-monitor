@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/cn'
 
-export type Bin = { key: string; count: number; tone: 'accent' | 'peri'; label: string }
+export type Bin = { key: string; count: number; tone: 'accent' | 'peri' | 'coral'; label: string }
 
 type HistogramProps = {
   bins: Bin[]
@@ -14,6 +14,7 @@ type HistogramProps = {
 const TONE = {
   accent: { body: 'bg-linear-to-t from-accent-400/28 to-accent-400/70', cap: 'bg-accent-400' },
   peri: { body: 'bg-linear-to-t from-peri-400/28 to-peri-400/70', cap: 'bg-peri-400' },
+  coral: { body: 'bg-linear-to-t from-coral-400/28 to-coral-400/70', cap: 'bg-coral-400' },
 } as const
 
 /**

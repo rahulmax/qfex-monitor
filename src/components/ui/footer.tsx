@@ -9,21 +9,21 @@ export function Footer() {
         <p>{site.notAdvice}</p>
         <Link
           href="/method"
-          className="text-ink-2 hover:text-ink decoration-accent-400 w-fit underline decoration-2 underline-offset-4 transition-colors duration-150"
+          className="hit text-ink-2 hover:text-ink decoration-accent-400 w-fit underline decoration-2 underline-offset-4 transition-colors duration-150"
         >
           {site.methodLink}
         </Link>
       </div>
       <div className="flex flex-col gap-2">
         <p className="label-caps">{site.sourcesLabel}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 md:max-w-xs">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 pointer-coarse:gap-y-0 md:max-w-xs">
           {site.sources.map((source) => (
             <li key={source.name}>
               <a
                 href={source.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-ink-2 hover:text-ink transition-colors duration-150"
+                className="text-ink-2 hover:text-ink pointer-coarse:inline-flex pointer-coarse:h-11 pointer-coarse:items-center transition-colors duration-150"
               >
                 {source.name}
               </a>

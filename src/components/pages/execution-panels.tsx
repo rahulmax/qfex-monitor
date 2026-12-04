@@ -152,7 +152,7 @@ export function ExecutionBoard({ rows, reads, asOf }: { rows: ExecutionRow[]; re
         </Draw>
       </Card>
 
-      <Card title={t.table.title} i={9} flush className="overflow-hidden md:col-span-12" bodyClassName="mt-4">
+      <Card title={t.table.title} i={9} flush className="md:col-span-12" bodyClassName="mt-4">
         <ExecutionTable rows={rows} />
       </Card>
     </Grid>

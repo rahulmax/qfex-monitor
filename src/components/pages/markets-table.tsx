@@ -124,7 +124,6 @@ export function MarketsTable({ markets }: { markets: Market[] }) {
         rows={rows}
         rowKey={(m) => m.ticker}
         initialSort={{ key: 'volume', dir: 'desc' }}
-        scroll
         empty={<Empty title={empty.table.title} body={empty.table.body} action={<Button onClick={reset}>{empty.table.action}</Button>} />}
       />
     </>

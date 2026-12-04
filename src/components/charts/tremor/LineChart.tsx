@@ -562,6 +562,7 @@ const LineChart = React.forwardRef<HTMLDivElement, LineChartProps>((props, ref) 
     <div ref={ref} className={cx('h-80 w-full', className)} tremor-id="tremor-raw" {...other}>
       <ResponsiveContainer>
         <RechartsLineChart
+          accessibilityLayer
           data={data}
           onClick={
             hasOnValueChange && (activeLegend || activeDot)

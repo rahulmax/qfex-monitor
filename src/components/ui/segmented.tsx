@@ -60,7 +60,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
           value={option.value}
           disabled={option.disabled}
           className={cn(
-            'pressable num relative z-10 flex items-center justify-center rounded-md whitespace-nowrap',
+            'pressable hit num z-10 flex items-center justify-center rounded-md whitespace-nowrap',
             'text-sm font-medium transition-colors duration-150',
             size === 'md' ? 'px-3' : 'px-2.5',
             'text-ink-3 hover:text-ink-2 data-[state=on]:text-ink disabled:text-ink-4 disabled:pointer-events-none',

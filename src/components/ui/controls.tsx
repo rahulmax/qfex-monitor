@@ -32,7 +32,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
           key={option.value}
           value={option.value}
           className={cn(
-            'pressable flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
+            'pressable hit flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
             'transition-colors duration-150',
             'text-ink-2 bg-grey-750 hover:text-ink',
             'data-[state=on]:surface-raised data-[state=on]:text-ink',
@@ -74,7 +74,7 @@ export function SearchInput({ label, placeholder, value, onChange, className }: 
           type="button"
           aria-label={common.search.clear}
           onClick={() => onChange('')}
-          className="pressable text-ink-3 hover:text-ink absolute right-1.5 flex size-6 items-center justify-center rounded-md transition-colors duration-150"
+          className="pressable hit text-ink-3 hover:text-ink !absolute right-1.5 flex size-6 items-center justify-center rounded-md transition-colors duration-150"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>

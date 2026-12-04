@@ -130,10 +130,10 @@ export default async function FundingPage() {
           <FundingHistogram buckets={data.buckets} />
         </Card>
 
-        <Card title={t.highest.title} lede={t.highest.lede} i={7} flush className="overflow-hidden md:col-span-12 xl:col-span-6" bodyClassName="mt-4">
+        <Card title={t.highest.title} lede={t.highest.lede} i={7} flush className="md:col-span-12 xl:col-span-6" bodyClassName="mt-4">
           <FundingTable caption={t.highest.title} rows={byRate.slice(0, 8)} />
         </Card>
-        <Card title={t.lowest.title} lede={t.lowest.lede} i={8} flush className="overflow-hidden md:col-span-12 xl:col-span-6" bodyClassName="mt-4">
+        <Card title={t.lowest.title} lede={t.lowest.lede} i={8} flush className="md:col-span-12 xl:col-span-6" bodyClassName="mt-4">
           <FundingTable caption={t.lowest.title} rows={byRate.slice(-8).reverse()} />
         </Card>
       </Grid>
