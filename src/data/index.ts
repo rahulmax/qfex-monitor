@@ -17,7 +17,18 @@ const withBudget = <T>(work: Promise<T>): Promise<T> =>
     new Promise<never>((_, reject) => setTimeout(() => reject(new Error('live build over budget')), BUILD_BUDGET_MS)),
   ])
 
-const cached = unstable_cache(() => withBudget(buildSnapshot()), ['snapshot-v1'], { revalidate: 3600 })
+/**
+ * FRED refuses some cloud hosts, so a live build on Vercel can come back without the T-bill
+ * yield. It moves slowly; keep the last value from the committed file rather than drop it.
+ */
+const keepTbill = (snap: Snapshot): Snapshot =>
+  snap.funding && snap.funding.tbill === null && committed.funding?.tbill != null
+    ? { ...snap, funding: { ...snap.funding, tbill: committed.funding.tbill } }
+    : snap
+
+const cached = unstable_cache(async () => keepTbill(await withBudget(buildSnapshot())), ['snapshot-v2'], {
+  revalidate: 3600,
+})
 
 let failedAt = 0
 let inFlight: Promise<Snapshot> | null = null
