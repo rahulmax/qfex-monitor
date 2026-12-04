@@ -187,23 +187,23 @@ IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawi
 
 **Engraving**
 
-A card or tile mark looks cut into the surface, and is easy to see. The line is a mid grey, lighter than the card and under every label and figure. A filter shapes the cut inside the line, lit from above like the card's own top edge.
+A card or tile mark looks cut into the surface, and is easy to see. The line is a mid grey, lighter than the card and under every label and figure. A filter adds a hard shadow over the line and a faint light under it, lit from above like the card's own top edge. Nothing is blurred.
 
 | Part | Where | Token | Value |
 | --- | --- | --- | --- |
 | The floor of the cut: the line itself | the whole line | `--engrave-groove` | `grey-400`, `hsl(210 9% 58%)` |
-| The upper wall, in shadow | inside the line, along its top edges: 0.6px deep, 0.35px blur | `--engrave-shade` | `hsl(210 30% 2% / 0.6)` |
-| The lower wall, lit | inside the line, along its bottom edges: 0.6px deep, 0.35px blur | `--engrave-glint` | `hsl(210 30% 96% / 0.36)` |
-| The lip of the card's surface, lit | outside the line, 1px under it, no blur | `--engrave-light` | `hsl(210 30% 96% / 0.18)` |
+| The shadow of the cut's upper edge | outside the line, 1px over it, no blur | `--engrave-shade` | `hsl(210 30% 2%)`, solid |
+| The lip of the card's surface, lit | outside the line, 1px under it, no blur | `--engrave-light` | `hsl(210 30% 96% / 0.1)` |
 
-- One SVG filter, `#engrave`, defined once in the root layout (`src/app/layout.tsx`). Each part is a sliver cut from the line's own shape: the shape moved down or up (`feOffset`, `feGaussianBlur`), taken out of or kept inside the line (`feComposite`), and coloured from a token (`feFlood`). Lengths are screen pixels whatever the size of the drawing.
+- One SVG filter, `#engrave`, defined once in the root layout (`src/app/layout.tsx`). Each part is a copy of the line's own shape moved one pixel up or down (`feOffset`), kept only where the line does not cover it (`feComposite`), and coloured from a token (`feFlood`). Lengths are screen pixels whatever the size of the drawing.
 - `CardMark` names the filter in a `filter` attribute, not in the stylesheet: a `url(#engrave)` in an external stylesheet is not read as this document's in every browser. The `engraved` utility sets the colour and turns the filter off where a plain line is wanted.
-- Two walls inside a 1.6px line are 0.6px each. On a standard screen that reads as a line a little darker above and brighter below, with the lip under it; on a 2x screen the walls are seen. A deeper shade (1px) took the horizontal lines out of the drawing and left the vertical ones, so it stays at 0.6px.
-- Why not a dark groove: tried first, with a lit edge under it. Dark on a dark card was not seen at 28px, and at 36px with a doubled line it still did not read well. A cut is seen by its walls, not by being darker.
+- No blur, and nothing drawn on the line. An earlier version shaded the upper wall and lit the lower wall inside the line (0.6px each, 0.35px blur, shade at 0.6). On a 1.6px line that left no clean edge and the marks read as out of focus. The line now keeps its full width and colour, and the shadow is a solid near-black pixel beside it.
+- The shadow is near-black because it has to read as a shadow, not as a soft edge: a part-transparent grey next to a thin grey line looks like blur. The light under the line is kept faint (0.1) for the same reason.
+- Why not a dark groove: tried first, with a lit edge under it. Dark on a dark card was not seen at 28px, and at 36px with a doubled line it still did not read well. A cut is seen by the shadow at its edge, not by being darker.
 - It is for a card surface only: a card, a KPI tile, the off-hours band, a lead tile with the accent wash.
 - No accent, no glow. Never on a figure, never in a table row, never animated. The mark sits under `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
 - With `forced-colors: active` or `prefers-contrast: more` the filter is off and the mark is a plain line (`CanvasText`, `grey-300`).
-- The line was `grey-500` at first and read too dark: a 1.6px line shows darker than its colour, and the upper wall takes more off. `grey-400` is one step under `ink-3` in the ramp and, drawn this thin, sits behind a lede.
+- The line was `grey-500` at first and read too dark: a 1.6px line shows darker than its colour. `grey-400` is one step under `ink-3` in the ramp and, drawn this thin, sits behind a lede.
 - State marks are not engraved. They stand where the content would be and are the first thing read in an empty card, and some sit on the page background. They stay a plain `grey-500` line through `Pictogram`.
 
 **In code**

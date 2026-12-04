@@ -339,3 +339,9 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - Checked in Chromium only; WebKit and Firefox are not installed on this machine.
 - Later the same day: the line went from `grey-500` to `grey-400` and the upper wall from 0.7 to 0.6, because the marks still read too dark. The high-contrast fallback moved to `grey-300` to stay a step above.
 
+## 2026-12-05 · ui, pictograms: a hard shadow, no blur
+
+- The marks read as blurred. The cause was the shading drawn inside the line: two 0.6px walls, each blurred 0.35px, on a line 1.6px thick, with the shade at 0.6 opacity. Nothing of the line was left with a clean edge.
+- The `#engrave` filter now draws nothing on the line and blurs nothing. It adds a solid near-black shadow one pixel over the line (`--engrave-shade`, `hsl(210 30% 2%)`, was 0.6 opacity) and a faint light one pixel under it (`--engrave-light`, 0.18 to 0.1). `--engrave-glint` is gone. The line colour (`grey-400`), size, stroke and inset are unchanged.
+- Six variants were compared on the live Overview at 1x and 2x (KPI tile, chart card, lead tile, phone). A brighter light under the line (0.18 and up) brought the soft look back, so it stays at 0.1.
+- Checks: typecheck, lint and a clean build pass; no overflow or console errors on any page at 1440 and 390; gaps 24.00px (16.00px on a phone) on whole-pixel cards; forced colours and `prefers-contrast: more` still give a plain line. Chromium only. Shots refreshed. Not deployed.

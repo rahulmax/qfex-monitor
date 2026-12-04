@@ -49,37 +49,30 @@ const WAIT_FOR_SCRIPTS = `(function(r){r.dataset.js='';setTimeout(function(){if(
 
 /**
  * The engraving of a card's pictogram (`engraved` in globals.css), defined once for every page.
- * Lengths are screen pixels. Three slivers are cut from the line's own shape and coloured:
- * the upper wall of the cut, in shadow, inside the line along its top edges;
- * the lower wall, lit, inside the line along its bottom edges;
- * the lip of the card's surface, lit, one pixel under the line.
+ * Lengths are screen pixels. Two copies of the line's own shape are moved one pixel and coloured,
+ * and only the part of each that the line does not cover is kept:
+ * the shadow of the cut's upper edge, one pixel over the line;
+ * the lip of the card's surface, lit, one pixel under it.
+ * Nothing is blurred and nothing is drawn on the line, so the line keeps a hard edge.
  */
 const ENGRAVE_FILTER = (
   <svg aria-hidden="true" width="0" height="0" className="absolute">
     <defs>
       <filter id="engrave" x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
+        <feOffset in="SourceAlpha" dy={-1} result="above" />
+        <feComposite in="above" in2="SourceAlpha" operator="out" result="shade-shape" />
+        <feFlood className="[flood-color:var(--engrave-shade)]" />
+        <feComposite in2="shade-shape" operator="in" result="shade" />
+
         <feOffset in="SourceAlpha" dy={1} result="below" />
         <feComposite in="below" in2="SourceAlpha" operator="out" result="lip-shape" />
         <feFlood className="[flood-color:var(--engrave-light)]" />
         <feComposite in2="lip-shape" operator="in" result="lip" />
 
-        <feOffset in="SourceAlpha" dy={0.6} />
-        <feGaussianBlur stdDeviation={0.35} result="lowered" />
-        <feComposite in="SourceAlpha" in2="lowered" operator="out" result="shade-shape" />
-        <feFlood className="[flood-color:var(--engrave-shade)]" />
-        <feComposite in2="shade-shape" operator="in" result="shade" />
-
-        <feOffset in="SourceAlpha" dy={-0.6} />
-        <feGaussianBlur stdDeviation={0.35} result="raised" />
-        <feComposite in="SourceAlpha" in2="raised" operator="out" result="glint-shape" />
-        <feFlood className="[flood-color:var(--engrave-glint)]" />
-        <feComposite in2="glint-shape" operator="in" result="glint" />
-
         <feMerge>
+          <feMergeNode in="shade" />
           <feMergeNode in="lip" />
           <feMergeNode in="SourceGraphic" />
-          <feMergeNode in="shade" />
-          <feMergeNode in="glint" />
         </feMerge>
       </filter>
     </defs>

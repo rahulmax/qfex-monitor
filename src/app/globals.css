@@ -175,13 +175,13 @@
 
 :root {
   /*
-   * Engraving: a line cut into a card, lit from above. The floor of the cut is a mid grey; its upper
-   * wall is in shadow, its lower wall is lit, and the card's surface catches the light just under it.
+   * Engraving: a line cut into a card, lit from above. The floor of the cut is a mid grey. The cut's
+   * upper edge throws a hard shadow one pixel over the line, and the card's surface catches a little
+   * light one pixel under it.
    */
   --engrave-groove: var(--color-grey-400);
-  --engrave-shade: hsl(210 30% 2% / 0.6);
-  --engrave-glint: hsl(210 30% 96% / 0.36);
-  --engrave-light: hsl(210 30% 96% / 0.18);
+  --engrave-shade: hsl(210 30% 2%);
+  --engrave-light: hsl(210 30% 96% / 0.1);
   --dur-press: 140ms;
   --dur-fast: 160ms;
   --dur-draw: 900ms;
@@ -366,8 +366,8 @@
 
 /*
  * Engraved: a pictogram cut into the surface under it. The colour is the floor of the cut. The
- * `#engrave` filter (root layout) shades the upper wall inside the line, and lights the lower wall
- * and the lip of the surface under it; `CardMark` names it in a `filter` attribute, because a
+ * `#engrave` filter (root layout) draws a hard shadow one pixel over the line and a faint light one
+ * pixel under it, with no blur; `CardMark` names it in a `filter` attribute, because a
  * `url(#...)` in a stylesheet is not read as this document's in every browser. For a line drawing
  * on a card surface. Where colours are forced or more contrast is asked for, it is a plain line.
  */
