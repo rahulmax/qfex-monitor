@@ -1,6 +1,7 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { empty } from '@/content/copy'
 import { cn } from '@/lib/cn'
+import { buttonClass } from './button-class'
 import { Pictogram, statePictograms } from './pictogram'
 
 /*
@@ -60,17 +61,14 @@ export function Empty({ kind = 'unavailable', title, body, action, size = 'card'
   )
 }
 
-const BUTTON =
-  'surface-raised pressable hit text-ink hover:text-grey-50 inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150'
-
 /** The action of a state, as a button. */
 export function Button({ children, className, type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
-    <button type={type} className={cn(BUTTON, className)} {...rest}>
+    <button type={type} className={cn(buttonClass, className)} {...rest}>
       {children}
     </button>
   )
 }
 
-/** The same shape for a link, e.g. `<Link className={buttonClass}>`. */
-export const buttonClass = BUTTON
+/** The same shape for a link. Lives in button-class.ts; a client component imports it from there. */
+export { buttonClass }

@@ -8,7 +8,7 @@ import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { AsOf } from './as-of'
 import { Brand } from './brand'
-import { buttonClass } from './empty'
+import { buttonClass } from './button-class'
 
 const ICONS: Record<NavKey, LucideIcon> = {
   overview: LayoutGrid,

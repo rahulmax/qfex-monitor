@@ -104,7 +104,7 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 ## Sidebar foot
 
 - The sidebar and the phone menu end with the same foot (`SideFoot` in `src/components/ui/nav.tsx`): the Join QFEX button, then the data time, the disclaimer and the credit.
-- The button is the standard secondary button (`buttonClass`, the raised grey face), with the arrow in the accent. It is a referral link, so it carries `rel="sponsored"` and the disclaimer under it says so. Keep that note whenever the button is shown.
+- The button is the standard secondary button (`buttonClass` from `button-class.ts`, the raised grey face; the nav is a client component, so it does not import it from `empty.tsx`), with the arrow in the accent. It is a referral link, so it carries `rel="sponsored"` and the disclaimer under it says so. Keep that note whenever the button is shown.
 - Everything under the button is `text-2xs` (10px), the only use of that size.
 - The button and the credit link carry `hit`, so each is a 44px target under a finger: the button draws at 36px and the link is one line of 10px text.
 
