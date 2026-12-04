@@ -135,7 +135,7 @@ export default async function ComparePage() {
           <Kpi
             i={2}
             label={s.kpi.volShare.label}
-            hint={s.kpi.volShare.hint.replace('{n}', String(volume?.markets ?? 0))}
+            hint={s.kpi.volShare.hint.replace('{n}', String(volume?.markets ?? data.xyzMarkets ?? 0))}
             value={share(volume?.qfexShare30d)}
             note={
               <>
