@@ -292,3 +292,5 @@ Per-item detail is in docs/reviews/2026-12-04/08-ui-fixes.md.
 - Removed unreferenced code: SparkChart, `.tip` and `.draw-x` rules, five tokens.
 - Shots refreshed for all six pages at 1440 and 390. typecheck, lint and build pass. Not deployed.
 - Added after the round: the 30-day open interest growth on Compare (scorecard and venue table) picks its base point by date, with `changeOver` in `src/lib/format.ts`. The first version of this (337d3dc) called a client-module function from the server page and stopped the build on `/compare`; the helper now lives in `src/lib`. Figures unchanged today. `staleSections` is not shown.
+
+- 2026-12-04 (data): /design reference page (colour, chart colour, type, space, motion, 15 component specimens, states and pictograms), values read from globals.css at build time. See docs/reviews/2026-12-04/09-design-page.md.
