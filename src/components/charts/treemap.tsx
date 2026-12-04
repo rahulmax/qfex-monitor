@@ -183,6 +183,8 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
             <div
               key={p.data.key}
               onMouseEnter={() => setHover(p.data.key)}
+              // A tap shows the tile's tooltip; a second tap hides it.
+              onClick={() => setHover((h) => (h === p.data.key ? null : p.data.key))}
               className={cn(
                 'absolute overflow-hidden rounded-sm ring-1 transition-colors duration-150 ring-inset',
                 CLASS_TILE[p.data.cls],
@@ -223,6 +225,16 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
           </div>
         ) : null}
       </div>
+      {/* Every tile's figure, for screen readers: the picture's label names only the largest. */}
+      <ul className="sr-only">
+        {groups.flatMap((g) =>
+          g.tiles.map((tile) => (
+            <li key={tile.key}>
+              {`${tile.others ? t.othersTip.replace('{n}', String(tile.others)) : tile.label}, ${classes[tile.cls].label}: ${usd(tile.value)}, ${share(tile.value / total, 1)}`}
+            </li>
+          )),
+        )}
+      </ul>
     </Draw>
   )
 }

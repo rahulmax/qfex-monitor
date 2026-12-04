@@ -206,7 +206,7 @@ export const method = {
       {
         key: 'milestones',
         term: 'Chart markers',
-        body: 'Dashed lines on the time charts mark dates taken from the data: the first trade in a new asset class, and the day the number of markets that had traded reached 50, 100, 150 or 200. The first week after launch has none.',
+        body: 'Dashed lines on the time charts mark dates taken from the data: the first trade in a new asset class, and the day the number of markets that had traded reached 50, 100, 150, 200, 250 or 300. The first week after launch has none.',
         formula: null,
       },
     ],
@@ -279,8 +279,8 @@ export const method = {
     items: [
       { key: 'independent', body: 'This site is independent and not affiliated with or reviewed by QFEX. Figures come from public APIs and are not audited.' },
       { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots: {reads} reads, {gap} apart, of {tickers} tickers. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed. Compare shows when the books were read and how many of the tickers were closed at that moment.' },
-      { key: 'history', body: 'Per-market history for open interest and funding rate is not available from the public API. Open interest history is exchange-wide; funding shows current rates only.' },
-      { key: 'longShort', body: 'No long/short breakdown is available. QFEX reports matched positions where longs equal shorts.' },
+      { key: 'history', body: 'Funding shows current rates only; no per-market funding history is available from the public API. Open interest history is available per market from QFEX, and the exchange-wide series is used for headline totals.' },
+      { key: 'longShort', body: 'Open interest has no long/short split in dollars: QFEX reports matched positions where longs equal shorts. Only the number of accounts long and short is reported, so the long share on Markets counts accounts, not money.' },
       { key: 'leaderboard', body: 'The public leaderboard lists only the top 100 profitable accounts by 30-day profit and loss; losing accounts are excluded. The return column uses the value reported by QFEX’s API rather than profit divided by starting equity.' },
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
       { key: 'candles', body: 'From {from} to {to} ({days} days), per-market candles report about 10 times the volume of the exchange’s own daily series. The daily series is treated as authoritative and used for all totals. Asset-class volume in that period scales the candle breakdown down to the daily series total, so the class mix depends on that correction.' },

@@ -349,7 +349,7 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 ## 2026-12-05 · data, positioning, order flow and the index gap
 
 - Ideas taken from varmonitor.xyz, checked against what QFEX's API serves. New per-market history, read for every market that ever traded (246 of 338): open interest (`/open-interest/{sym}`, `intervalMinutes=1440`), taker buy and sell notional (`/taker-volume/{sym}`) and accounts long and short (`/symbol-long-short/{sym}`, `interval=1d`). A wrong parameter name returns an empty 404.
-- Snapshot sections `flows` (daily long and short counts, taker buys and sells, 7-day taker buy share by class, top-10 share of 7-day volume and of open interest, 7-day volume ÷ OI by class) and `premium` (gap between each hour's last trade and QFEX's index, by session, top 40 markets, 28 days). Markets gain `longs`, `shorts`, `net7d`. `milestones` marks the first trade in each class after launch week and the days 50, 100, 150 and 200 markets had traded.
+- Snapshot sections `flows` (daily long and short counts, taker buys and sells, 7-day taker buy share by class, top-10 share of 7-day volume and of open interest, 7-day volume ÷ OI by class) and `premium` (gap between each hour's last trade and QFEX's index, by session, top 40 markets, 28 days). Markets gain `longs`, `shorts`, `net7d`. `milestones` marks the first trade in each class after launch week and the days 50, 100, 150, 200, 250 and 300 markets had traded.
 - Checks: per-market OI summed matches the daily series within 0.1%; taker buys plus sells match daily volume over 30 days. Some index prints are 40 to 90% off (SNDK, ANTHROPIC); gaps over 10% are dropped and counted (337 market-hours).
 - varmonitor's "price vs reference" was not copied as-is: `/underlier` is QFEX's own index, which keeps moving while the reference market is shut, so the measure is the gap to QFEX's fair value, not drift from the last close.
 - Cold builds took past the 70s section deadline at first; fetching only markets that traded and 8 at a time brought it to 44 to 55s. Snapshot cache key `snapshot-v5`.
@@ -362,3 +362,11 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - Dashed markers from `milestones` on Daily volume, Open interest and the four Markets charts. Labels are laid out against the plot's measured width, two rows at most; a label with no room is left off and its line kept.
 - `Card` takes `method`, an ⓘ after the title linking to `/method#key`. On 18 cards. Six new Method definitions (positions, takerFlow, concentration, marketMap, indexGap, milestones); Turnover now covers the by-class chart. Class chips and search on the markets table already existed.
 - Checks: typecheck, lint and build pass; checked at 1440 and 390 in Chromium, no sideways overflow. Not deployed.
+
+## 2026-12-05 · review fixes
+
+- Method, Limitations: the history and long/short entries said per-market open interest and a long/short breakdown were not available, which the new cards contradict. Reworded: funding history is still current rates only; the long/short split exists only as account counts, never dollars.
+- Method, Chart markers: the thresholds are 50 to 300, not 50 to 200.
+- Chart markers keyed by position, so two unlabelled markers on one day no longer share a key.
+- Market map: a tap shows a tile's tooltip, and a screen-reader list gives every tile's figure and share.
+- Not changed: the 10% cut in the index gap. A real 10% move moves QFEX's index with the price in the same hour, so a gap that size between them is a bad print, not a move.

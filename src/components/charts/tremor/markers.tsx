@@ -22,9 +22,9 @@ function MarkerLabel({ viewBox, value, row = 0 }: LabelProps) {
  * chart's direct children, so this returns elements to place there, not a component.
  */
 export const renderMarkers = (markers?: ChartMarker[]) =>
-  markers?.map((m) => (
+  markers?.map((m, k) => (
     <ReferenceLine
-      key={`${m.x}-${m.label}`}
+      key={`${m.x}-${k}`}
       x={m.x}
       ifOverflow="hidden"
       stroke="var(--color-grey-500)"
