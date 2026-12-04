@@ -23,7 +23,7 @@ export function PnlByRank({ rows }: { rows: Trader[] }) {
   const hasLoss = charted.some((r) => r.pnl < 0)
   const data = charted.map((r) => ({ rank: String(r.rank), profit: r.pnl >= 0 ? r.pnl : null, loss: r.pnl < 0 ? r.pnl : null }))
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       {outlier ? (
         <p className="surface-well text-ink-2 w-fit rounded-lg px-3 py-2 text-xs">
           {t.dist.outlier.replace('{rank}', String(outlier.rank)).replace('{pnl}', usd(outlier.pnl, true))}
@@ -53,7 +53,7 @@ function Signed({ value, text }: { value: number | null; text: string }) {
 }
 
 /** The leaderboard, sortable, with a name search. */
-export function Leaderboard({ rows, i, className }: { rows: Trader[]; i?: number; className?: string }) {
+export function Leaderboard({ rows, returnHint, i, className }: { rows: Trader[]; returnHint?: string; i?: number; className?: string }) {
   const [query, setQuery] = useState('')
   const c = t.table.cols
   const visible = useMemo(() => {
@@ -62,16 +62,17 @@ export function Leaderboard({ rows, i, className }: { rows: Trader[]; i?: number
   }, [rows, query])
 
   const columns: Column<Trader>[] = [
-    { key: 'rank', header: c.rank, firstDir: 'asc', sort: (r) => r.rank, cell: (r) => <span className="num text-ink-3">{int(r.rank)}</span>, w: 72 },
+    { key: 'rank', header: c.rank, w: 88, firstDir: 'asc', sort: (r) => r.rank, cell: (r) => <span className="num text-ink-3">{int(r.rank)}</span> },
     {
       key: 'name',
       header: c.name,
+      w: 200,
       sort: (r) => r.name,
       cell: (r) => (r.name ? <span className="text-ink font-medium">{r.name}</span> : <span className="text-ink-3">{t.table.anonymous}</span>),
     },
-    { key: 'pnl', header: c.pnl, align: 'right', sort: (r) => r.pnl, cell: (r) => <Signed value={r.pnl} text={usd(r.pnl, true)} /> },
-    { key: 'ret', header: c.ret, hint: t.table.hints.ret, align: 'right', sort: (r) => r.returnPct, cell: (r) => <span className="text-ink-2">{pct(r.returnPct, 1, true)}</span> },
-    { key: 'start', header: c.start, align: 'right', sort: (r) => r.startEquity, cell: (r) => <span className="text-ink-2">{usd(r.startEquity)}</span> },
+    { key: 'pnl', header: c.pnl, align: 'right', w: 144, sort: (r) => r.pnl, cell: (r) => <Signed value={r.pnl} text={usd(r.pnl, true)} /> },
+    { key: 'ret', header: c.ret, hint: returnHint ?? t.table.hints.ret, align: 'right', sort: (r) => r.returnPct, cell: (r) => <span className="text-ink-2">{pct(r.returnPct, 1, true)}</span> },
+    { key: 'start', header: c.start, align: 'right', w: 128, sort: (r) => r.startEquity, cell: (r) => <span className="text-ink-2">{usd(r.startEquity)}</span> },
     { key: 'equity', header: c.equity, align: 'right', sort: (r) => r.endEquity, cell: (r) => usd(r.endEquity) },
   ]
 

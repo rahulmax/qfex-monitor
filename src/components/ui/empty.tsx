@@ -1,5 +1,5 @@
 import { CircleDashed } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode } from 'react'
 import { empty } from '@/content/copy'
 import { cn } from '@/lib/cn'
 
@@ -21,25 +21,15 @@ export function Empty({ title = empty.section.title, body = empty.section.body, 
   )
 }
 
-export function Button({
-  children,
-  onClick,
-  className,
-  type = 'button',
-}: {
-  children: ReactNode
-  onClick?: () => void
-  className?: string
-  type?: 'button' | 'submit'
-}) {
+export function Button({ children, className, type = 'button', ...rest }: ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type={type}
-      onClick={onClick}
       className={cn(
-        'surface-raised pressable text-ink hover:text-grey-50 inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150',
+        'surface-raised pressable hit text-ink hover:text-grey-50 inline-flex h-9 items-center gap-2 rounded-lg px-4 text-sm font-medium transition-colors duration-150',
         className,
       )}
+      {...rest}
     >
       {children}
     </button>

@@ -57,8 +57,9 @@ const REST_W = 112
  * A sortable table that runs at page height. The header is its own strip: it
  * sticks to the top of the viewport while the rows scroll under it, and follows
  * the rows sideways when the table is wider than its card. Columns have fixed
- * widths so the two always line up. The first column stays put on a sideways
- * scroll, and a fade on the right edge says there is more.
+ * widths so the two always line up. When the table is wider than its card the
+ * first column stays put on a sideways scroll, and a fade on the right edge
+ * says there is more.
  */
 export function DataTable<T>({
   caption,
@@ -73,6 +74,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<{ key: string; dir: Dir } | null>(initialSort ?? null)
   const [more, setMore] = useState(false)
+  const [wide, setWide] = useState(false)
   const head = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
 
@@ -97,6 +99,7 @@ export function DataTable<T>({
     const el = body.current
     if (!el) return
     setMore(el.scrollLeft + el.clientWidth < el.scrollWidth - 1)
+    setWide(el.scrollWidth > el.clientWidth + 1)
   }, [])
 
   // The rows scroll sideways; the header strip is moved to match, and the other way round when focus moves it.
@@ -128,12 +131,12 @@ export function DataTable<T>({
     sort?.key === column.key ? (sort.dir === 'asc' ? common.sort.asc : common.sort.desc) : common.sort.none
 
   return (
-    <div data-more={more} className={cn('relative min-w-0', className)}>
+    <div data-more={more} data-wide={wide} className={cn('relative min-w-0', className)}>
       {/* The visible header. Its cells are plain boxes; the real column headers sit in the table below, for screen readers. */}
       <div
         ref={head}
         onScroll={() => follow(head.current, body.current)}
-        className={cn('bg-card z-10 overflow-hidden', sticky && 'sticky top-14 lg:top-0')}
+        className={cn('bg-card z-10 overflow-hidden', sticky ? 'sticky top-14 lg:top-0' : 'relative')}
       >
         <table role="presentation" style={{ minWidth }} className="w-full table-fixed border-separate border-spacing-0 text-sm">
           {cols}
@@ -171,7 +174,7 @@ export function DataTable<T>({
                     />
                   </button>
                 ) : column.hint ? (
-                  <span tabIndex={0} className="rounded-sm">
+                  <span tabIndex={0} className="hit rounded-sm">
                     {label}
                   </span>
                 ) : (
@@ -183,7 +186,7 @@ export function DataTable<T>({
                     className={cn(
                       'border-line text-ink-3 h-10 border-b text-xs font-medium whitespace-nowrap',
                       right ? 'text-right' : 'text-left',
-                      k === 0 && 'bg-card sticky left-0 z-[1]',
+                      k === 0 && 't-pin sticky left-0 z-[1]',
                       pad(k),
                     )}
                   >
@@ -195,7 +198,8 @@ export function DataTable<T>({
           </tbody>
         </table>
       </div>
-      <div ref={body} onScroll={() => follow(body.current, head.current)} className="overflow-x-auto rounded-b-2xl">
+      {/* Positioned, so the screen-reader-only text inside is clipped with the rows and cannot widen the page. */}
+      <div ref={body} onScroll={() => follow(body.current, head.current)} className="relative overflow-x-auto rounded-b-2xl">
         <table style={{ minWidth }} className="w-full table-fixed border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{caption}</caption>
           {cols}
@@ -226,7 +230,7 @@ export function DataTable<T>({
                       'border-line truncate border-b whitespace-nowrap transition-colors duration-100 group-last/row:border-b-0',
                       dense ? 'h-10' : 'h-12',
                       column.align === 'right' ? 'num text-ink text-right' : 'text-left',
-                      k === 0 ? 'bg-card sticky left-0 z-[1]' : sort?.key === column.key && 't-sorted',
+                      k === 0 ? 't-pin sticky left-0 z-[1]' : sort?.key === column.key && 't-sorted',
                       pad(k),
                       column.className,
                     )}

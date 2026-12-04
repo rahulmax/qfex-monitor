@@ -1,19 +1,6 @@
 'use client'
 
-import {
-  BookOpen,
-  CalendarDays,
-  ChartCandlestick,
-  ChartPie,
-  Clock3,
-  Crosshair,
-  LayoutGrid,
-  Menu,
-  Percent,
-  Trophy,
-  X,
-  type LucideIcon,
-} from 'lucide-react'
+import { BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -23,13 +10,10 @@ import { Brand } from './brand'
 
 const ICONS: Record<NavKey, LucideIcon> = {
   overview: LayoutGrid,
-  markets: ChartCandlestick,
-  share: ChartPie,
   hours: Clock3,
-  execution: Crosshair,
-  funding: Percent,
-  traders: Trophy,
-  calendar: CalendarDays,
+  compare: Scale,
+  markets: ChartCandlestick,
+  leaderboard: Trophy,
   method: BookOpen,
 }
 
@@ -142,7 +126,7 @@ export function MobileNav() {
   return (
     <>
       <header className="bg-page/90 sticky top-0 z-30 flex h-14 items-center justify-between gap-4 px-4 backdrop-blur-md lg:hidden">
-        <Link href="/" className="pressable rounded-md">
+        <Link href="/" className="pressable hit rounded-md">
           <Brand />
         </Link>
         <div className="flex items-center gap-3">

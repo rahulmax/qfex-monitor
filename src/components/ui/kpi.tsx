@@ -16,16 +16,18 @@ type KpiProps = {
   /** A sparkline or small chart under the figure. */
   children?: ReactNode
   size?: 'md' | 'lg' | 'xl'
+  /** The lead tile of a row: the accent wash behind its figure. */
+  hero?: boolean
   i?: number
   className?: string
 }
 
 /** One headline figure with its label directly above and its context directly below. */
-export function Kpi({ label, value, delta, deltaLabel, note, hint, children, size = 'lg', i = 0, className }: KpiProps) {
+export function Kpi({ label, value, delta, deltaLabel, note, hint, children, size = 'lg', hero = false, i = 0, className }: KpiProps) {
   return (
     <div
       style={{ '--i': i } as CSSProperties}
-      className={cn('surface-card lift enter flex min-w-0 flex-col p-4 sm:p-6', className)}
+      className={cn(hero ? 'surface-hero' : 'surface-card', 'lift enter flex min-w-0 flex-col p-4 sm:p-6', className)}
     >
       <p className="text-ink-2 text-sm font-medium text-balance">
         {label}

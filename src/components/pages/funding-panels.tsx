@@ -14,9 +14,9 @@ function bandLong(b: Funding['buckets'][number]) {
   return t.hist.band.between.replace('{from}', pct(b.from, 0)).replace('{to}', pct(b.to, 0))
 }
 
-/** How many markets sit in each band of funding. Bands below zero wear the second colour: shorts pay there. */
+/** How many markets sit in each band of funding. Bands below zero are coral: shorts pay there. */
 export function FundingHistogram({ buckets }: { buckets: Funding['buckets'] }) {
-  const bins: Bin[] = buckets.map((b) => ({ key: b.label, count: b.count, tone: b.from < 0 ? 'peri' : 'accent', label: bandLong(b) }))
+  const bins: Bin[] = buckets.map((b) => ({ key: b.label, count: b.count, tone: b.from < 0 ? 'coral' : 'accent', label: bandLong(b) }))
   const edges = buckets.slice(0, -1).map((b) => pct(b.to, 0, b.to !== 0))
   return (
     <Draw>
@@ -32,6 +32,7 @@ export function FundingTable({ caption, rows }: { caption: string; rows: Market[
     {
       key: 'market',
       header: t.cols.market,
+      w: 132,
       cell: (m) => (
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${CLASS_DOT[m.class]}`} />
@@ -40,10 +41,8 @@ export function FundingTable({ caption, rows }: { caption: string; rows: Market[
         </span>
       ),
     },
-    { key: 'funding', header: t.cols.funding, align: 'right', cell: (m) => <span className="text-ink font-medium">{pct(m.fundingApr, 1, true)}</span> },
-    // Per day is the same rate divided by 365, so it is the column a phone can do without.
-    { key: 'daily', header: t.cols.daily, align: 'right', cell: (m) => <span className="text-ink-2">{pct(m.fundingApr == null ? null : m.fundingApr / 365, 3, true)}</span> },
-    { key: 'oi', header: t.cols.oi, align: 'right', cell: (m) => usd(m.oi) },
+    { key: 'funding', header: t.cols.funding, align: 'right', w: 96, cell: (m) => <span className="text-ink font-medium">{pct(m.fundingApr, 1, true)}</span> },
+    { key: 'oi', header: t.cols.oi, align: 'right', w: 112, cell: (m) => usd(m.oi) },
   ]
-  return <DataTable caption={caption} columns={columns} rows={rows} rowKey={(m) => m.ticker} dense />
+  return <DataTable caption={caption} columns={columns} rows={rows} rowKey={(m) => m.ticker} sticky={false} dense />
 }

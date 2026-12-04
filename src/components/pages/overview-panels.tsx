@@ -1,17 +1,19 @@
 'use client'
 
+import { ArrowRight } from 'lucide-react'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { classes, common, overview } from '@/content/copy'
-import type { ClassDay, ClassTotal, DayPoint } from '@/data/types'
-import { change, dateShort, pct, share, usd } from '@/lib/format'
-import { CLASS_COLOR, CLASS_DOT, CLASS_ORDER, DOT } from '@/lib/series'
-import { ChartTip } from '@/components/charts/chart-tip'
+import type { ClassDay, ClassTotal, DayPoint, Market } from '@/data/types'
+import { change, dateShort, pct, sharesOf, usd } from '@/lib/format'
+import { CLASS_COLOR, CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { TimeChart } from '@/components/charts/time-series'
-import { DonutChart, type DonutTooltipProps } from '@/components/charts/tremor/DonutChart'
+import { marketColumns } from '@/components/pages/markets-board'
+import { BarList, type BarTone } from '@/components/ui/bar-list'
 import { Card } from '@/components/ui/card'
+import { DataTable } from '@/components/ui/data-table'
 import { Delta } from '@/components/ui/delta'
 import { Draw } from '@/components/ui/draw'
-import { Figure } from '@/components/ui/figure'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { RangeLabel, sliceRange, useRange } from '@/components/ui/range'
@@ -34,7 +36,16 @@ export function VolumeCard({ daily, i, className }: { daily: DayPoint[]; i?: num
       lede={t.lede}
       footnote={t.footnote}
       i={i}
+      nested
       className={className}
+      actions={
+        <Legend
+          items={[
+            { key: 'vol', label: t.series, dot: 'bg-accent-400' },
+            { key: 'avg', label: t.avg, dot: 'bg-grey-300', line: true },
+          ]}
+        />
+      }
       summary={
         <StatRow>
           <Stat label={t.stat.total} value={usd(total)} note={<RangeLabel />} />
@@ -46,9 +57,11 @@ export function VolumeCard({ daily, i, className }: { daily: DayPoint[]; i?: num
       <TimeChart
         rows={daily}
         series={[{ key: 'vol', label: t.series, color: 'accent' }]}
+        overlay={[{ key: 'vol7dAvg', label: t.avg, color: 'silver' }]}
         format="usd"
         kind="capped"
         height="md"
+        fill
         ariaLabel={`${t.title}. ${t.stat.total}: ${usd(total)}.`}
       />
     </Card>
@@ -69,6 +82,7 @@ export function OiCard({ daily, i, className }: { daily: DayPoint[]; i?: number;
       title={t.title}
       lede={t.lede}
       i={i}
+      nested
       className={className}
       summary={
         <StatRow>
@@ -92,6 +106,7 @@ export function OiCard({ daily, i, className }: { daily: DayPoint[]; i?: number;
         format="usd"
         kind="area"
         height="md"
+        fill
         ariaLabel={`${t.title}. ${t.stat.now}: ${usd(now)}.`}
       />
     </Card>
@@ -118,6 +133,7 @@ export function ClassStackCard({ classDaily, i, className }: { classDaily: Class
       title={t.title}
       lede={t.lede}
       i={i}
+      nested
       className={className}
       actions={
         <Segmented
@@ -147,55 +163,101 @@ export function ClassStackCard({ classDaily, i, className }: { classDaily: Class
   )
 }
 
-/** The 30-day class mix as a ring, with each class's share and volume listed beside it. */
-export function ClassMix({ totals }: { totals: ClassTotal[] }) {
-  const ordered = CLASS_ORDER.map((c) => totals.find((row) => row.class === c)).filter((row): row is ClassTotal => !!row && row.vol30d > 0)
-  const total = sum(ordered.map((row) => row.vol30d))
-  const data = ordered.map((row) => ({ name: classes[row.class].label, value: row.vol30d }))
-  const top = ordered.reduce<ClassTotal | null>((best, row) => (!best || row.vol30d > best.vol30d ? row : best), null)
-
-  const Tip = ({ active, payload }: DonutTooltipProps) => {
-    if (!active || !payload?.length) return null
-    const p = payload[0]
-    return (
-      <ChartTip
-        rows={[{ key: p.category, label: p.category, value: usd(p.value), dot: DOT[p.color], aside: share(total ? p.value / total : null, 0) }]}
-      />
-    )
-  }
+/** Each class's share of volume in the chosen range, with the dollars beside it. Shares add up to exactly 100. */
+export function ClassMixCard({
+  classDaily,
+  totals,
+  footnote,
+  i,
+  className,
+}: {
+  classDaily: ClassDay[]
+  totals: ClassTotal[]
+  footnote?: string
+  i?: number
+  className?: string
+}) {
+  const { range } = useRange()
+  const t = overview.mix
+  const rows = useMemo(() => {
+    const days = sliceRange(classDaily, range)
+    const listed = CLASS_ORDER.filter((c) => totals.some((row) => row.class === c && row.markets > 0))
+    const vols = listed.map((c) => sum(days.map((d) => d[c])))
+    const shares = sharesOf(vols, 1)
+    return listed.map((c, k) => ({ cls: c, vol: vols[k], share: shares[k], markets: totals.find((row) => row.class === c)?.markets ?? 0 }))
+  }, [classDaily, totals, range])
 
   return (
-    <div className="@container flex flex-1 flex-col justify-center">
-      <div className="flex flex-col items-center gap-6 @md:flex-row @md:gap-8">
-      <Draw className="relative shrink-0">
-        {/* A thin ring at the donut's size, until the donut draws. */}
-        <span aria-hidden="true" className="ghost-mark held border-grey-50/12 absolute inset-0 rounded-full border-8" />
-        <DonutChart
-          data={data}
-          category="name"
-          value="value"
-          colors={ordered.map((row) => CLASS_COLOR[row.class])}
-          customTooltip={Tip}
-          className="size-40"
-          role="img"
-          aria-label={`${overview.mix.title}. ${data.map((d) => `${d.name} ${share(total ? d.value / total : null, 0)}`).join(', ')}.`}
+    <Card title={t.title} lede={t.lede} footnote={footnote} i={i} nested className={className}>
+      <Draw className="flex flex-1 flex-col justify-center">
+        <BarList
+          ariaLabel={t.title}
+          max={100}
+          items={rows.map((row) => ({
+            key: row.cls,
+            label: classes[row.cls].label,
+            value: row.share,
+            // A real but tiny share must not read as zero.
+            display: row.vol > 0 && row.share === 0 ? common.tinyShare : pct(row.share, 1),
+            aside: usd(row.vol),
+            sub: t.markets.replace('{n}', String(row.markets)),
+            tone: CLASS_COLOR[row.cls] as BarTone,
+          }))}
         />
-        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <Figure value={pct(top && total ? (top.vol30d / total) * 100 : null, 0)} size="md" />
-          <p className="text-ink-3 text-xs">{top ? classes[top.class].label : null}</p>
-        </div>
       </Draw>
-      <ul className="flex w-fit min-w-0 flex-col gap-3">
-        {ordered.map((row) => (
-          <li key={row.class} className="flex items-baseline gap-2 text-sm">
-            <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${CLASS_DOT[row.class]}`} />
-            <span className="text-ink-2">{classes[row.class].label}</span>
-            <span className="num text-ink font-semibold">{share(total ? row.vol30d / total : null)}</span>
-            <span className="num text-ink-3 text-xs">{usd(row.vol30d)}</span>
-          </li>
-        ))}
-      </ul>
-      </div>
-    </div>
+    </Card>
+  )
+}
+
+type Rank = 'volume' | 'oi'
+
+const TOP_ROWS = 8
+const TOP_COLUMNS = ['market', 'volume', 'volChange', 'oi', 'oiShare', 'funding', 'spark']
+
+/** The few largest markets, ranked by volume or by open interest, with both figures in every row. */
+export function TopMarketsCard({ markets, i, className }: { markets: Market[]; i?: number; className?: string }) {
+  const [rank, setRank] = useState<Rank>('volume')
+  const t = overview.top
+  const rows = useMemo(() => [...markets].sort((a, b) => (rank === 'volume' ? b.vol24h - a.vol24h : b.oi - a.oi)).slice(0, TOP_ROWS), [markets, rank])
+  // The table is already ranked, so its headers do not sort.
+  const columns = useMemo(() => {
+    const maxVol = Math.max(...rows.map((m) => m.vol24h), 0)
+    return marketColumns(maxVol)
+      .filter((c) => TOP_COLUMNS.includes(c.key))
+      .map((c) => ({ ...c, sort: undefined }))
+  }, [rows])
+
+  return (
+    <Card
+      title={t.title}
+      lede={t.lede[rank]}
+      i={i}
+      flush
+      className={className}
+      bodyClassName="mt-4"
+      actions={
+        <Segmented
+          size="sm"
+          label={t.by.label}
+          value={rank}
+          onChange={setRank}
+          options={[
+            { value: 'volume', label: t.by.volume },
+            { value: 'oi', label: t.by.oi },
+          ]}
+        />
+      }
+    >
+      <DataTable caption={t.title} columns={columns} rows={rows} rowKey={(m) => m.ticker} sticky={false} />
+      <p className="border-line border-t px-4 py-4 sm:px-6">
+        <Link
+          href="/markets"
+          className="hit text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit items-center gap-1 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150"
+        >
+          {t.link}
+          <ArrowRight aria-hidden="true" className="size-3.5" />
+        </Link>
+      </p>
+    </Card>
   )
 }

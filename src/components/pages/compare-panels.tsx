@@ -1,0 +1,328 @@
+'use client'
+
+import { useMemo, useState, type CSSProperties } from 'react'
+import { share as t, venues } from '@/content/copy'
+import type { Overlap, ShareDay, Venue, VolumeVenueDay } from '@/data/types'
+import { DASH, change, dateShort, pct, times, usd } from '@/lib/format'
+import { VENUE_COLOR, VENUE_DOT } from '@/lib/series'
+import { TimeChart } from '@/components/charts/time-series'
+import { Card } from '@/components/ui/card'
+import { DataTable, type Column } from '@/components/ui/data-table'
+import { Delta } from '@/components/ui/delta'
+import { Draw } from '@/components/ui/draw'
+import { Hint } from '@/components/ui/hint'
+import { Stat, StatRow } from '@/components/ui/kpi'
+import { Legend } from '@/components/ui/legend'
+import { sliceRange, useRange } from '@/components/ui/range'
+import { Segmented } from '@/components/ui/segmented'
+
+type Key = Venue['key']
+type Row = { d: string } & Partial<Record<Key, number | null>>
+
+type Measure = 'oi' | 'vol'
+
+/** QFEX as a share of the venues with daily history: of open interest, or of volume next to trade.xyz. */
+export function SharePctCard({
+  history,
+  keys,
+  volume,
+  differs,
+  i,
+  className,
+}: {
+  history: ShareDay[]
+  keys: Key[]
+  volume: VolumeVenueDay[]
+  /** Why the latest point is not the live headline figure. */
+  differs?: string
+  i?: number
+  className?: string
+}) {
+  const { range } = useRange()
+  const [measure, setMeasure] = useState<Measure>('oi')
+  const rows = useMemo(() => {
+    if (measure === 'oi') {
+      return history.map((day) => {
+        const total = keys.reduce((a, k) => a + (day[k] ?? 0), 0)
+        return { d: day.d, share: total > 0 && day.qfex != null ? (day.qfex / total) * 100 : null }
+      })
+    }
+    // A single day swings with the weekday, so volume share is taken over the trailing 7 days.
+    return volume.map((day, k) => {
+      const week = volume.slice(Math.max(0, k - 6), k + 1)
+      const qfex = week.reduce((a, w) => a + w.qfex, 0)
+      const all = week.reduce((a, w) => a + w.qfex + w.xyz, 0)
+      return { d: day.d, share: k >= 6 && all > 0 ? (qfex / all) * 100 : null }
+    })
+  }, [history, keys, volume, measure])
+  const visible = sliceRange(rows, range).filter((r) => r.share != null) as { d: string; share: number }[]
+  const last = visible.at(-1)
+  const high = visible.length ? Math.max(...visible.map((r) => r.share)) : null
+  const low = visible.length ? Math.min(...visible.map((r) => r.share)) : null
+
+  return (
+    <Card
+      nested
+      title={t.sharePct.title}
+      lede={t.sharePct.lede[measure]}
+      footnote={measure === 'oi' ? differs : undefined}
+      i={i}
+      className={className}
+      actions={
+        volume.length ? (
+          <Segmented
+            size="sm"
+            label={t.sharePct.measure.label}
+            value={measure}
+            onChange={setMeasure}
+            options={[
+              { value: 'oi', label: t.sharePct.measure.oi },
+              { value: 'vol', label: t.sharePct.measure.vol },
+            ]}
+          />
+        ) : undefined
+      }
+      summary={
+        <StatRow>
+          <Stat label={t.sharePct.stat.now} value={pct(last?.share, 2)} note={last ? dateShort(last.d) : undefined} />
+          <Stat label={t.sharePct.stat.high} value={pct(high, 2)} />
+          <Stat label={t.sharePct.stat.low} value={pct(low, 2)} />
+        </StatRow>
+      }
+    >
+      <TimeChart rows={rows} series={[{ key: 'share', label: t.sharePct.series, color: 'accent' }]} format="pct" kind="area" height="lg" ariaLabel={t.sharePct.title} />
+    </Card>
+  )
+}
+
+type Scale = 'index' | 'usd'
+
+/**
+ * Several venues over time. One venue is twenty times the rest, so the default
+ * view rebases every line to 100 at the start of the range and compares growth;
+ * dollars are one click away.
+ */
+export function VenueLinesCard({
+  title,
+  lede,
+  footnote,
+  rows,
+  keys,
+  smooth = 1,
+  i,
+  className,
+}: {
+  title: string
+  lede: string
+  footnote?: string
+  rows: Row[]
+  keys: Key[]
+  /** Average over this many trailing days before plotting. */
+  smooth?: number
+  i?: number
+  className?: string
+}) {
+  const { range } = useRange()
+  const [scale, setScale] = useState<Scale>('index')
+
+  const smoothed = useMemo(() => {
+    if (smooth <= 1) return rows
+    return rows.map((row, k) => {
+      const out: Row = { d: row.d }
+      for (const key of keys) {
+        const span = rows.slice(Math.max(0, k - smooth + 1), k + 1).map((r) => r[key])
+        out[key] = k >= smooth - 1 && span.every((v) => v != null) ? span.reduce<number>((a, v) => a + (v as number), 0) / smooth : null
+      }
+      return out
+    })
+  }, [rows, keys, smooth])
+
+  const plotted = useMemo(() => {
+    const visible = sliceRange(smoothed, range)
+    if (scale === 'usd') return visible
+    // Each line starts at 100 on its first day in the range that is not next to nothing, so a venue that launched inside the range does not start from a near-zero base.
+    const base = new Map<Key, number>()
+    for (const key of keys) {
+      const top = Math.max(...visible.map((r) => r[key] ?? 0), 0)
+      const first = visible.find((r) => (r[key] ?? 0) >= top * 0.01 && (r[key] ?? 0) > 0)
+      if (first) base.set(key, first[key] as number)
+    }
+    const started = new Set<Key>()
+    return visible.map((row) => {
+      const out: Row = { d: row.d }
+      for (const key of keys) {
+        const v = row[key]
+        const b = base.get(key)
+        if (v != null && b && (started.has(key) || v >= b)) {
+          started.add(key)
+          out[key] = (v / b) * 100
+        } else out[key] = null
+      }
+      return out
+    })
+  }, [smoothed, keys, range, scale])
+
+  return (
+    <Card
+      nested
+      title={title}
+      lede={lede}
+      footnote={footnote}
+      i={i}
+      className={className}
+      actions={
+        <Segmented
+          size="sm"
+          label={t.lines.scale.label}
+          value={scale}
+          onChange={setScale}
+          options={[
+            { value: 'index', label: t.lines.scale.index },
+            { value: 'usd', label: t.lines.scale.usd },
+          ]}
+        />
+      }
+      summary={<Legend items={keys.map((k) => ({ key: k, label: venues[k].short, dot: VENUE_DOT[k], line: true }))} />}
+    >
+      {scale === 'index' ? <p className="num text-ink-3 mb-2 text-xs">{t.lines.index}</p> : null}
+      <TimeChart
+        rows={plotted}
+        series={keys.map((k) => ({ key: k, label: venues[k].short, color: VENUE_COLOR[k] }))}
+        format={scale === 'index' ? 'int' : 'usd'}
+        kind="line"
+        ranged={false}
+        height="md"
+        ariaLabel={title}
+      />
+    </Card>
+  )
+}
+
+/** Every tracked venue as it stands now: size, share, growth, and how QFEX compares. */
+export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay[] }) {
+  const c = t.venues.cols
+  const total = rows.reduce((a, v) => a + (v.rwaOi ?? 0), 0)
+  const qfex = rows.find((v) => v.key === 'qfex')?.rwaOi ?? null
+  const growth = (key: Key) => {
+    const series = history.filter((day) => day[key] != null)
+    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
+  }
+  const columns: Column<Venue>[] = [
+    {
+      key: 'venue',
+      header: c.venue,
+      w: 248,
+      sort: (v) => venues[v.key].label,
+      cell: (v) => (
+        <span className="flex items-center gap-2">
+          <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${VENUE_DOT[v.key]}`} />
+          <span className="text-ink truncate font-semibold">{venues[v.key].label}</span>
+          <Hint text={v.rwaOnly ? v.oiBasis : `${t.venues.mixed}. ${v.oiBasis}`} />
+        </span>
+      ),
+    },
+    { key: 'oi', header: c.oi, align: 'right', sort: (v) => v.rwaOi, cell: (v) => <span className="font-medium">{usd(v.rwaOi)}</span> },
+    { key: 'share', header: c.share, align: 'right', w: 88, sort: (v) => v.rwaOi, cell: (v) => pct(total && v.rwaOi != null ? (v.rwaOi / total) * 100 : null, v.rwaOi != null && v.rwaOi / total < 0.1 ? 2 : 1) },
+    {
+      key: 'change',
+      header: c.change,
+      hint: t.venues.hints.change,
+      align: 'right',
+      sort: (v) => (v.inHistory ? growth(v.key) : null),
+      cell: (v) => {
+        const g = v.inHistory ? growth(v.key) : null
+        return g == null ? <span className="text-ink-4">{DASH}</span> : <Delta value={g} variant="plain" className="text-sm" />
+      },
+    },
+    { key: 'vol', header: c.vol, align: 'right', sort: (v) => v.rwaVol24h, cell: (v) => (v.rwaVol24h == null ? <span className="text-ink-4">{DASH}</span> : usd(v.rwaVol24h)) },
+    {
+      key: 'vs',
+      header: c.vs,
+      hint: t.venues.hints.vs,
+      align: 'right',
+      w: 128,
+      sort: (v) => (v.key === 'qfex' || !v.rwaOi || qfex == null ? null : qfex / v.rwaOi),
+      cell: (v) => (v.key === 'qfex' || !v.rwaOi || qfex == null ? <span className="text-ink-4">{DASH}</span> : <span className="text-ink-2">{times(qfex / v.rwaOi, 2)}</span>),
+    },
+  ]
+  return <DataTable caption={t.venues.title} columns={columns} rows={rows} rowKey={(v) => v.key} initialSort={{ key: 'oi', dir: 'desc' }} sticky={false} />
+}
+
+type Metric = 'oi' | 'vol'
+
+/**
+ * The same tickers on QFEX and trade.xyz. Each row is one whole split in two,
+ * sorted by the QFEX part, so the tickers where QFEX is close come first.
+ */
+export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?: number; className?: string }) {
+  const [metric, setMetric] = useState<Metric>('oi')
+  const rows = useMemo(
+    () =>
+      overlap
+        .map((o) => {
+          const a = metric === 'oi' ? o.qfexOi : o.qfexVol24h
+          const b = metric === 'oi' ? o.xyzOi : o.xyzVol24h
+          return { key: o.symbol, a, b, share: a + b > 0 ? a / (a + b) : 0 }
+        })
+        .sort((x, y) => y.share - x.share),
+    [overlap, metric],
+  )
+
+  return (
+    <Card
+      nested
+      title={t.overlap.title}
+      lede={t.overlap.lede}
+      footnote={t.overlap.footnote}
+      i={i}
+      className={className}
+      actions={
+        <Segmented
+          size="sm"
+          label={t.overlap.metric.label}
+          value={metric}
+          onChange={setMetric}
+          options={[
+            { value: 'oi', label: t.overlap.metric.oi },
+            { value: 'vol', label: t.overlap.metric.vol },
+          ]}
+        />
+      }
+      summary={
+        <Legend
+          items={[
+            { key: 'qfex', label: venues.qfex.label, dot: VENUE_DOT.qfex },
+            { key: 'xyz', label: venues.xyz.label, dot: VENUE_DOT.xyz },
+          ]}
+        />
+      }
+    >
+      <Draw>
+        <ul aria-label={t.overlap.title} className="gap-x-12 xl:columns-2">
+          {rows.map((row, k) => (
+            <li
+              key={row.key}
+              aria-label={t.overlap.row.replace('{symbol}', row.key).replace('{a}', usd(row.a)).replace('{b}', usd(row.b)).replace('{share}', pct(row.share * 100, 0))}
+              className="border-line grid break-inside-avoid grid-cols-[3.75rem_1fr_3rem] items-center gap-x-3 border-b py-3"
+            >
+              <span className="text-ink text-sm font-semibold">{row.key}</span>
+              <div aria-hidden="true" className="flex min-w-0 flex-col gap-2">
+                <div className="draw-w flex h-2 gap-0.5" style={{ '--n': k * 30 } as CSSProperties}>
+                  <span className="bg-accent-400 min-w-0.5 rounded-xs" style={{ width: `${row.share * 100}%` }} />
+                  <span className="bg-peri-400/45 min-w-0.5 flex-1 rounded-xs" />
+                </div>
+                <p className="num text-ink-3 flex gap-4 text-xs">
+                  <span className="text-ink-2">{usd(row.a)}</span>
+                  <span>{usd(row.b)}</span>
+                </p>
+              </div>
+              <span aria-hidden="true" className="num text-ink text-right text-sm font-semibold">
+                {pct(row.share * 100, row.share < 0.1 ? 1 : 0)}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </Draw>
+    </Card>
+  )
+}

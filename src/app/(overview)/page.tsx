@@ -1,149 +1,105 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
-import { classes, common, overview as t } from '@/content/copy'
+import { common, overview as t, sessions } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { DASH, change, dateLong, dateShort, int, pct, share, times, usd } from '@/lib/format'
-import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
-import { Spark } from '@/components/charts/spark'
-import { ClassMix, ClassStackCard, OiCard, VolumeCard } from '@/components/pages/overview-panels'
-import { ClassTag } from '@/components/ui/badge'
-import { BarList } from '@/components/ui/bar-list'
+import { dateLong, dateShort, int, pct, share, sharesOf, usd, usdRange } from '@/lib/format'
+import { SESSION_DOT, SESSION_ORDER } from '@/lib/series'
+import { ClassMixCard, ClassStackCard, OiCard, TopMarketsCard, VolumeCard } from '@/components/pages/overview-panels'
+import { ThisWeek } from '@/components/pages/this-week'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
-import { Delta } from '@/components/ui/delta'
 import { Draw } from '@/components/ui/draw'
-import { Empty } from '@/components/ui/empty'
 import { Figure } from '@/components/ui/figure'
-import { Gauge } from '@/components/ui/gauge'
 import { Kpi } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
-
-/** A lower bound reads as "$1.24M+". */
-const atLeast = (low: number | null | undefined) => (low == null ? DASH : `${usd(low)}+`)
+import { SectionHead } from '@/components/ui/section-head'
 
 export default async function OverviewPage() {
   const snapshot = await getSnapshot()
   const { overview: o, daily, classDaily, classes: classTotals, markets, hours } = snapshot
 
-  const byVolume = [...markets].sort((a, b) => b.vol24h - a.vol24h).slice(0, 6)
-  const byOi = [...markets].sort((a, b) => b.oi - a.oi).slice(0, 6)
-  const volTotal = markets.reduce((a, m) => a + m.vol24h, 0)
-  const oiTotal = markets.reduce((a, m) => a + m.oi, 0)
-  const closedShare = hours ? hours.bySession.filter((s) => s.session !== 'open').reduce((a, s) => a + s.share, 0) : null
-  const classCount = classTotals.filter((c) => c.markets > 0).length
+  const bySession = hours ? SESSION_ORDER.flatMap((s) => hours.bySession.filter((row) => row.session === s)) : []
+  const sessionPct = sharesOf(bySession.map((row) => row.share), 1)
+  const closedShare = hours ? bySession.filter((row) => row.session !== 'open').reduce((a, row) => a + row.share, 0) : null
+  const conc = o.concentration
 
   return (
     <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} actions={<RangeSelect />} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
 
       <Grid>
-        {/* The headline: one large figure, its week in context, and the last 30 days as bars. */}
-        <div style={{ '--i': 1 } as React.CSSProperties} className="surface-hero lift enter flex flex-col p-4 sm:p-6 md:col-span-12 xl:col-span-5">
-          <p className="text-ink-2 text-sm font-medium">{t.kpi.vol24h.label}</p>
-          <Figure value={usd(o.vol24h)} size="xl" count i={1} className="mt-2" />
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
-            <span className="text-ink-3">{t.kpi.vol7d.label}</span>
-            <span className="num text-ink font-semibold">{usd(o.vol7d)}</span>
-            <Delta value={change(o.vol7d, o.vol7dPrev)} label={common.vs.prev7} />
-          </div>
-          <Draw className="mt-auto flex flex-1 flex-col justify-end pt-6">
-            <Spark kind="bars" values={daily.slice(-30).map((d) => d.vol)} label={t.kpi.spark} className="h-20 xl:h-28" />
-            <div className="num text-ink-3 mt-2 flex justify-between text-xs">
-              <span>{daily.length >= 30 ? dateShort(daily[daily.length - 30].d) : null}</span>
-              <span>{t.kpi.spark}</span>
-              <span>{daily.length ? dateShort(daily[daily.length - 1].d) : null}</span>
-            </div>
-          </Draw>
+        {/* How big, and how fast it is growing. Every tile is a fixed window, so no control sits over them. */}
+        <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
+          <Kpi
+            i={1}
+            hero
+            label={t.kpi.vol30d.label}
+            value={usd(o.vol30d)}
+            delta={o.growth.volume.mom}
+            deltaLabel={common.vs.prev30}
+            note={t.kpi.vol30d.note.replace('{value}', usd(o.vol24h))}
+          />
+          <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.hint} value={usd(o.oi)} delta={o.growth.oi.mom} deltaLabel={common.vs.d30} />
+          <Kpi i={3} label={t.kpi.cumulative.label} value={usd(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
+          <Kpi i={4} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={usdRange(o.fees30d)} delta={o.growth.fees.mom} deltaLabel={common.vs.prev30} />
         </div>
 
-        <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
-          <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.note} value={usd(o.oi)} delta={change(o.oi, o.oi7dAgo)} deltaLabel={common.vs.d7} />
-          <Kpi i={3} label={t.kpi.vol30d.label} value={usd(o.vol30d)} delta={change(o.vol30d, o.vol30dPrev)} deltaLabel={common.vs.prev30} />
-          <Kpi i={4} label={t.kpi.cumulative.label} value={usd(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
-          <Kpi i={5} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={atLeast(o.fees30d?.low)} note={o.fees30d ? t.kpi.fees.note.replace('{high}', usd(o.fees30d.high)) : undefined} />
-          <Kpi i={6} label={t.kpi.turnover.label} value={times(o.turnover30d)} note={t.kpi.turnover.note} />
-          <Kpi i={7} label={t.kpi.markets.label} value={int(o.activeMarkets)} note={t.kpi.markets.note.replace('{n}', String(classCount))}>
-            <Draw>
-              <CategoryBar
-                ariaLabel={t.kpi.markets.label}
-                segments={CLASS_ORDER.filter((c) => classTotals.some((row) => row.class === c && row.markets > 0)).map((c) => ({
-                  key: c,
-                  label: classes[c].label,
-                  value: classTotals.find((row) => row.class === c)?.markets ?? 0,
-                  dot: CLASS_DOT[c],
-                }))}
-              />
-            </Draw>
-          </Kpi>
-        </div>
-
-        <VolumeCard daily={daily} i={8} className="md:col-span-12 xl:col-span-8" />
-        <OiCard daily={daily} i={9} className="md:col-span-12 xl:col-span-4" />
-
-        <ClassStackCard classDaily={classDaily} i={10} className="md:col-span-7 xl:col-span-8" />
-        <Card title={t.mix.title} lede={t.mix.lede} i={11} className="md:col-span-5 xl:col-span-4">
-          <ClassMix totals={classTotals} />
-        </Card>
-
-        <Card title={t.topVolume.title} lede={t.topVolume.lede} i={12} className="md:col-span-6 xl:col-span-4">
-          <Draw>
-            <BarList
-              ranked
-              ariaLabel={t.topVolume.title}
-              items={byVolume.map((m) => ({
-                key: m.ticker,
-                label: m.symbol,
-                value: m.vol24h,
-                display: usd(m.vol24h),
-                aside: share(volTotal ? m.vol24h / volTotal : null),
-                sub: <ClassTag cls={m.class} short />,
-              }))}
-            />
-          </Draw>
-        </Card>
-        <Card title={t.topOi.title} lede={t.topOi.lede} i={13} className="md:col-span-6 xl:col-span-4">
-          <Draw>
-            <BarList
-              ranked
-              ariaLabel={t.topOi.title}
-              items={byOi.map((m) => ({
-                key: m.ticker,
-                label: m.symbol,
-                value: m.oi,
-                display: usd(m.oi),
-                aside: share(oiTotal ? m.oi / oiTotal : null),
-                sub: <ClassTag cls={m.class} short />,
-                tone: 'peri' as const,
-              }))}
-            />
-          </Draw>
-        </Card>
-
-        <Card title={t.hoursTeaser.title} lede={t.hoursTeaser.lede} i={14} className="md:col-span-12 xl:col-span-4">
-          {hours && closedShare != null ? (
-            <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row xl:flex-col">
-              <Draw>
-                <Gauge value={closedShare} size="lg" label={`${share(closedShare)} ${t.hoursTeaser.gauge}`}>
-                  <Figure value={pct(closedShare * 100)} size="lg" />
-                  <p className="text-ink-3 mt-1 max-w-24 text-xs">{t.hoursTeaser.gauge}</p>
-                </Gauge>
-              </Draw>
-              <div className="flex flex-col gap-3 xl:mt-auto">
-                <p className="text-ink-2 text-sm">{t.hoursTeaser.body}</p>
-                <Link
-                  href="/hours"
-                  className="text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit items-center gap-1 text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150"
-                >
-                  {t.hoursTeaser.link}
-                  <ArrowRight aria-hidden="true" className="size-3.5" />
-                </Link>
+        {/* The edge, in one line: how much trades while the reference market is shut. */}
+        {hours && closedShare != null ? (
+          <Card i={5} className="md:col-span-12">
+            <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12">
+              <div className="shrink-0">
+                <h2 className="text-ink-2 text-sm font-medium">{t.offHours.label}</h2>
+                <Figure value={share(closedShare)} size="lg" settle i={5} className="mt-2" />
+                <p className="num text-ink-3 mt-2 text-xs">
+                  {t.offHours.window.replace('{from}', dateShort(hours.from)).replace('{to}', dateShort(hours.to)).replace('{n}', String(hours.markets))}
+                </p>
               </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-3">
+                <p className="text-ink-2 max-w-2xl text-sm text-pretty">{t.offHours.body}</p>
+                <Draw>
+                  <CategoryBar
+                    size="md"
+                    ariaLabel={t.offHours.bar}
+                    segments={bySession.map((row) => ({ key: row.session, label: sessions[row.session].label, value: row.share, dot: SESSION_DOT[row.session] }))}
+                  />
+                </Draw>
+                <ul className="flex flex-wrap gap-x-6 gap-y-1">
+                  {bySession.map((row, k) => (
+                    <li key={row.session} className="flex items-baseline gap-2 text-xs">
+                      <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${SESSION_DOT[row.session]}`} />
+                      <span className="text-ink-2">{sessions[row.session].label}</span>
+                      <span className="num text-ink font-semibold">{pct(sessionPct[k], 1)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <Link
+                href="/hours"
+                className="hit text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit shrink-0 items-center gap-1 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150"
+              >
+                {t.offHours.link}
+                <ArrowRight aria-hidden="true" className="size-3.5" />
+              </Link>
             </div>
-          ) : (
-            <Empty />
-          )}
-        </Card>
+          </Card>
+        ) : null}
+
+        <SectionHead title={common.range.group} actions={<RangeSelect />} i={6} />
+        <VolumeCard daily={daily} i={7} className="md:col-span-12 xl:col-span-8" />
+        <OiCard daily={daily} i={8} className="md:col-span-12 xl:col-span-4" />
+        <ClassStackCard classDaily={classDaily} i={9} className="md:col-span-12 xl:col-span-8" />
+        <ClassMixCard
+          classDaily={classDaily}
+          totals={classTotals}
+          footnote={conc ? t.mix.footnote.replace('{n}', int(conc.marketsTotal)).replace('{small}', int(conc.marketsUnder1mOi)) : undefined}
+          i={10}
+          className="md:col-span-12 xl:col-span-4"
+        />
+
+        <TopMarketsCard markets={markets} i={11} className="mt-4 md:col-span-12" />
+        <ThisWeek events={snapshot.calendar ?? []} meta={snapshot.calendarMeta ?? null} now={snapshot.asOf} i={12} className="md:col-span-12" />
       </Grid>
     </RangeProvider>
   )

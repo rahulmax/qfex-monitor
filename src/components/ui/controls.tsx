@@ -57,7 +57,7 @@ type SearchInputProps = {
 
 export function SearchInput({ label, placeholder, value, onChange, className }: SearchInputProps) {
   return (
-    <label className={cn('surface-well relative flex h-9 items-center rounded-lg', className)}>
+    <label className={cn('surface-well pointer-coarse:h-11 relative flex h-9 items-center rounded-lg', className)}>
       <span className="sr-only">{label}</span>
       <Search aria-hidden="true" className="text-ink-3 pointer-events-none absolute left-3 size-4" />
       <input

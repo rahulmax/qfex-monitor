@@ -115,6 +115,26 @@ export function share(n: number | null | undefined, digits = 1): string {
   return pct(n * 100, digits)
 }
 
+/**
+ * Percent shares of a total that add up to exactly 100 at the given precision.
+ * Each share is rounded down, then the leftover goes to the largest remainders.
+ */
+export function sharesOf(values: number[], digits = 0): number[] {
+  const total = values.reduce((a, v) => a + v, 0)
+  if (!(total > 0)) return values.map(() => 0)
+  const unit = 10 ** digits
+  const exact = values.map((v) => (v / total) * 100 * unit)
+  const floor = exact.map(Math.floor)
+  let left = Math.round(100 * unit - floor.reduce((a, v) => a + v, 0))
+  const order = exact.map((v, k) => ({ k, rest: v - floor[k] })).sort((a, b) => b.rest - a.rest)
+  for (const { k } of order) {
+    if (left <= 0) break
+    floor[k] += 1
+    left -= 1
+  }
+  return floor.map((v) => v / unit)
+}
+
 /** Basis points: 4.2 bps. */
 export function bps(n: number | null | undefined, digits = 1): string {
   if (n == null || !Number.isFinite(n)) return DASH

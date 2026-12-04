@@ -830,6 +830,21 @@ dialog.sheet[open]::backdrop {
   background-color: hsl(210 30% 96% / 0.022);
 }
 
+/*
+ * Markets shows one view at a time. All three are in the page and `data-view`
+ * names the one on show, so a link to a view can pick it before the page hydrates.
+ */
+.views[data-view='table'] > [data-panel]:not([data-panel='table']),
+.views[data-view='funding'] > [data-panel]:not([data-panel='funding']),
+.views[data-view='earnings'] > [data-panel]:not([data-panel='earnings']) {
+  display: none;
+}
+
+/* The pinned first column only needs a fill of its own once rows can slide under it. */
+[data-wide='true'] .t-pin {
+  background-color: var(--color-card);
+}
+
 /* A table wider than its card fades at the edge it scrolls toward. */
 .t-fade {
   background: linear-gradient(90deg, transparent, hsl(210 10% 12.5%) 85%);

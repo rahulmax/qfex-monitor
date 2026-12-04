@@ -133,7 +133,7 @@ export function TimeChart({
     intervalType: 'preserveStartEnd' as const,
     maxValue: kind === 'percent' || autoMin ? undefined : niceMax(max),
     customTooltip: Tip,
-    className: cn('w-full', HEIGHTS[height], fill && 'xl:h-full xl:min-h-104'),
+    className: cn('w-full', HEIGHTS[height], fill && 'xl:h-full xl:min-h-72'),
   }
 
   return (

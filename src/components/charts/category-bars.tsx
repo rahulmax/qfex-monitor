@@ -24,6 +24,8 @@ type CategoryBarsProps = {
   tipTitle?: (label: string, row: Record<string, unknown>) => string
   allowDecimals?: boolean
   yAxisWidth?: number
+  /** On wide screens, grow past `height` to fill the card. */
+  fill?: boolean
   className?: string
 }
 
@@ -42,6 +44,7 @@ export function CategoryBars({
   tipTitle,
   allowDecimals = true,
   yAxisWidth = 44,
+  fill = false,
   className,
 }: CategoryBarsProps) {
   const fmt = FORMATTERS[format]
@@ -69,8 +72,8 @@ export function CategoryBars({
   }
 
   return (
-    <Draw className={className}>
-      <div role="img" aria-label={ariaLabel} className="plot">
+    <Draw className={cn(fill && 'xl:flex xl:flex-1 xl:flex-col', className)}>
+      <div role="group" aria-label={ariaLabel} className={cn('plot', fill && 'xl:min-h-0 xl:flex-1')}>
         <PlotGhost cover gutter={yAxisWidth} className="ghost held" />
         <BarChart
           data={data}
@@ -86,7 +89,7 @@ export function CategoryBars({
           allowDecimals={allowDecimals}
           customTooltip={Tip}
           barCategoryGap={rows.length > 40 ? '16%' : '24%'}
-          className={cn('w-full', HEIGHTS[height])}
+          className={cn('w-full', HEIGHTS[height], fill && 'xl:h-full xl:min-h-64')}
         />
       </div>
     </Draw>

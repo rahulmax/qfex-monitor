@@ -21,6 +21,8 @@ type CardProps = {
   hero?: boolean
   children?: ReactNode
   as?: 'section' | 'article' | 'div'
+  /** The card sits under a section heading, so its title is one level down. */
+  nested?: boolean
   id?: string
 }
 
@@ -39,8 +41,10 @@ export function Card({
   hero = false,
   children,
   as: Tag = 'section',
+  nested = false,
   id,
 }: CardProps) {
+  const Title = nested ? 'h3' : 'h2'
   const headingId = id ? `${id}-title` : undefined
   return (
     <Tag
@@ -53,9 +57,9 @@ export function Card({
         <header className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', flush && 'p-4 pb-0 sm:p-6 sm:pb-0')}>
           <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
             {title ? (
-              <h2 id={headingId} className="text-md text-ink font-semibold">
+              <Title id={headingId} className="text-md text-ink font-semibold">
                 {title}
-              </h2>
+              </Title>
             ) : null}
             {lede ? <p className="text-ink-3 max-w-md text-sm text-pretty">{unbroken(lede)}</p> : null}
           </div>

@@ -1,0 +1,135 @@
+import type { Metadata } from 'next'
+import { common, compare as t, share as s, venues } from '@/content/copy'
+import { getSnapshot } from '@/data'
+import { dateShort, int, pct, usd } from '@/lib/format'
+import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
+import { Spark } from '@/components/charts/spark'
+import { OverlapCard, SharePctCard, VenueLinesCard, VenueTable } from '@/components/pages/compare-panels'
+import { ExecutionSection } from '@/components/pages/execution-panels'
+import { Card, Grid } from '@/components/ui/card'
+import { CategoryBar } from '@/components/ui/category-bar'
+import { Draw } from '@/components/ui/draw'
+import { Empty } from '@/components/ui/empty'
+import { Figure } from '@/components/ui/figure'
+import { Kpi } from '@/components/ui/kpi'
+import { Legend } from '@/components/ui/legend'
+import { PageHeader } from '@/components/ui/page-header'
+import { RangeProvider, RangeSelect } from '@/components/ui/range'
+import { SectionHead } from '@/components/ui/section-head'
+
+export const metadata: Metadata = { title: t.title, description: t.description }
+
+export default async function ComparePage() {
+  const snapshot = await getSnapshot()
+  const data = snapshot.share
+  const execution = snapshot.execution
+
+  if (!data) {
+    return (
+      <>
+        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+        <Card i={1}>
+          <Empty />
+        </Card>
+      </>
+    )
+  }
+
+  const now = data.venues.filter((v) => v.rwaOi != null).sort((a, b) => (b.rwaOi ?? 0) - (a.rwaOi ?? 0))
+  const qfex = data.venues.find((v) => v.key === 'qfex')
+  const rank = now.findIndex((v) => v.key === 'qfex') + 1
+  const keys = VENUE_ORDER.filter((k) => data.history.some((day) => day[k] != null))
+  const volume = data.xyzVolume
+  const share = (v: number | null | undefined, digits = 1) => pct(v == null ? null : v * 100, digits)
+  // The live headline counts every venue; the history only the ones with a daily series. Say so when the two disagree.
+  const differs =
+    data.historyLatestQfexShare != null && data.headlineQfexShare != null && data.historyLatestDay && share(data.historyLatestQfexShare, 2) !== share(data.headlineQfexShare, 2)
+      ? s.sharePct.differs
+          .replace('{n}', String(now.length))
+          .replace('{live}', share(data.headlineQfexShare, 2))
+          .replace('{m}', String(keys.length))
+          .replace('{history}', share(data.historyLatestQfexShare, 2))
+          .replace('{date}', dateShort(data.historyLatestDay))
+      : undefined
+
+  return (
+    <RangeProvider>
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <Grid>
+        <Card i={1} hero className="md:col-span-12 xl:col-span-5">
+          <p className="text-ink-2 text-sm font-medium">{s.kpi.share.label}</p>
+          <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
+          <p className="text-ink-3 mt-2 max-w-sm text-xs">{s.kpi.share.note.replace('{n}', String(now.length))}</p>
+          <div className="mt-auto flex flex-col gap-3 pt-6">
+            <Draw>
+              <CategoryBar
+                size="md"
+                ariaLabel={s.kpi.share.bar}
+                segments={now.map((v) => ({ key: v.key, label: venues[v.key].label, value: v.rwaOi ?? 0, dot: VENUE_DOT[v.key] }))}
+              />
+            </Draw>
+            <Legend items={now.map((v) => ({ key: v.key, label: venues[v.key].short, dot: VENUE_DOT[v.key] }))} />
+          </div>
+        </Card>
+        <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
+          <Kpi
+            i={2}
+            label={s.kpi.volShare.label}
+            hint={s.kpi.volShare.hint.replace('{n}', String(volume?.markets ?? 0))}
+            value={share(volume?.qfexShare30d)}
+            note={
+              <>
+                {s.kpi.volShare.prev.replace('{value}', share(volume?.qfexShare30dPrev))}
+                <span className="mt-1 block">{s.kpi.volShare.week.replace('{value}', share(volume?.qfexShare7d))}</span>
+              </>
+            }
+            className="col-span-2 md:col-span-1"
+          />
+          <Kpi i={3} label={s.kpi.qfexOi.label} value={usd(qfex?.rwaOi)} delta={snapshot.overview.growth.oi.mom} deltaLabel={common.vs.d30}>
+            <Spark values={snapshot.daily.slice(-30).map((day) => day.oi)} label={s.kpi.qfexOi.spark} className="h-auto w-full max-w-36" />
+          </Kpi>
+          <Kpi i={4} label={s.kpi.rank.label} value={rank ? int(rank) : '–'} note={s.kpi.rank.of.replace('{n}', String(now.length))}>
+            {/* One pip per venue, largest first. The figure above already says the rank. */}
+            <div aria-hidden="true" className="flex gap-1">
+              {now.map((v) => (
+                <span key={v.key} className={`h-1.5 flex-1 rounded-full ${v.key === 'qfex' ? 'bg-accent-400' : 'bg-grey-700'}`} />
+              ))}
+            </div>
+          </Kpi>
+        </div>
+
+        <SectionHead i={5} title={common.range.group} actions={<RangeSelect />} />
+        <SharePctCard history={data.history} keys={keys} volume={volume?.days ?? []} differs={differs} i={6} className="md:col-span-12" />
+        <VenueLinesCard
+          title={s.lines.oi.title}
+          lede={s.lines.oi.lede}
+          footnote={`${s.lines.footnote.oi} ${data.historyNote}`}
+          rows={data.history}
+          keys={keys}
+          i={7}
+          className="md:col-span-12 xl:col-span-6"
+        />
+        {volume ? (
+          <VenueLinesCard
+            title={s.lines.vol.title}
+            lede={s.lines.vol.lede}
+            footnote={s.lines.footnote.vol}
+            rows={volume.days}
+            keys={['qfex', 'xyz']}
+            smooth={7}
+            i={8}
+            className="md:col-span-12 xl:col-span-6"
+          />
+        ) : null}
+
+        <SectionHead i={9} title={t.section.venues} />
+        <Card nested title={s.venues.title} lede={s.venues.lede} footnote={data.classificationRule} i={10} flush className="md:col-span-12" bodyClassName="mt-4">
+          <VenueTable rows={now} history={data.history} />
+        </Card>
+        <OverlapCard overlap={data.overlap} i={11} className="md:col-span-12" />
+
+        {execution?.rows.length ? <ExecutionSection data={execution} i={12} /> : null}
+      </Grid>
+    </RangeProvider>
+  )
+}

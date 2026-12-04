@@ -1,7 +1,6 @@
-import { sessions, classes } from '@/content/copy'
+import { classes, session as sessionCopy, sessions } from '@/content/copy'
 import type { AssetClass, Session } from '@/data/types'
 import { cn } from '@/lib/cn'
-import { DASH } from '@/lib/format'
 import { CLASS_DOT } from '@/lib/series'
 
 /** A glyph per session, so the state reads without colour: full, half, ring, dashed ring, bar. */
@@ -25,7 +24,8 @@ function SessionGlyph({ session }: { session: Session }) {
 }
 
 export function SessionBadge({ session, className }: { session: Session | null; className?: string }) {
-  if (!session) return <span className="text-ink-4">{DASH}</span>
+  // Pre-IPO names trade around the clock with nothing to be open or closed against.
+  if (!session) return <span className="text-ink-3 text-xs whitespace-nowrap">{sessionCopy.none}</span>
   return (
     <span title={sessions[session].note} className={cn('text-ink-2 inline-flex items-center gap-2 text-sm whitespace-nowrap', className)}>
       <SessionGlyph session={session} />
