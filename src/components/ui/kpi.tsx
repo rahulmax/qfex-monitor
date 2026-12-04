@@ -1,6 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
-import type { FigureParts } from '@/lib/format'
+import { type FigureParts, unbroken } from '@/lib/format'
 import { Delta } from './delta'
 import { Figure } from './figure'
 import { Hint } from './hint'
@@ -35,7 +35,7 @@ export function Kpi({ label, value, delta, deltaLabel, note, hint, children, siz
       {delta != null || note ? (
         <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1">
           {delta != null ? <Delta value={delta} label={deltaLabel} /> : null}
-          {note ? <p className="text-ink-3 text-xs">{note}</p> : null}
+          {note ? <p className="text-ink-3 text-xs text-pretty">{unbroken(note)}</p> : null}
         </div>
       ) : null}
       {children ? <div className="mt-auto pt-4">{children}</div> : null}

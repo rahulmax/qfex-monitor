@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
+import { unbroken } from '@/lib/format'
 
 type CardProps = {
   title?: string
@@ -47,13 +48,13 @@ export function Card({
     >
       {title || actions ? (
         <header className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', flush && 'p-4 pb-0 sm:p-6 sm:pb-0')}>
-          <div className="flex min-w-0 flex-col gap-1">
+          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
             {title ? (
               <h2 id={headingId} className="text-md text-ink font-semibold">
                 {title}
               </h2>
             ) : null}
-            {lede ? <p className="text-ink-3 max-w-md text-sm">{lede}</p> : null}
+            {lede ? <p className="text-ink-3 max-w-md text-sm text-pretty">{unbroken(lede)}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         </header>
@@ -64,7 +65,7 @@ export function Card({
         {children}
       </div>
       {footnote ? (
-        <p className={cn('text-ink-3 mt-4 max-w-2xl text-xs', flush && 'px-4 pb-4 sm:px-6 sm:pb-6')}>{footnote}</p>
+        <p className={cn('text-ink-3 mt-4 max-w-2xl text-xs text-pretty', flush && 'px-4 pb-4 sm:px-6 sm:pb-6')}>{unbroken(footnote)}</p>
       ) : null}
     </Tag>
   )

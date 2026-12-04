@@ -42,7 +42,7 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
       i={i}
       className={className}
       summary={
-        <div className="grid grid-cols-2 gap-x-8 gap-y-4 sm:grid-cols-4">
+        <div className="grid grid-cols-2 items-end gap-x-8 gap-y-4 sm:grid-cols-4">
           <Stat label={w.stat.hit.label} hint={w.stat.hit.note} value={share(weekend.directionHitRate, 0)} />
           <Stat label={w.stat.corr.label} hint={w.stat.corr.note} value={weekend.correlation == null ? '–' : weekend.correlation.toFixed(2)} />
           <Stat label={w.stat.err.label} hint={w.stat.err.note} value={weekend.medianError == null ? '–' : t.weekend.points.replace('{n}', weekend.medianError.toFixed(2))} />

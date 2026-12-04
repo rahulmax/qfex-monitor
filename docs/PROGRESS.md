@@ -117,3 +117,12 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Terminology: "open interest" in prose (never "OI"), "perpetual futures", "reference market", "regular hours" / "extended hours" / "overnight" / "weekend" / "off-hours". "Around the clock" is now "Trading hours" (route stays `/hours`). US spelling ("annualized").
 - Orchestrator review: checked every method string against this log (fee tiers, execution fees, weekend method, sessions). Changed the fees hint from "tier 1" to "the lowest fee tier" so it can't be misread.
 - typecheck, lint and build pass.
+
+## 2026-12-04 · ui, layout check after the copy pass
+
+- Reshot all nine pages at 1440 and 390 (and 1024) on a production build with the new strings. No overflow, no truncation, no console errors.
+- Card headers: a longer lede pushed the control under it (venue chart, cost plot). The title block now shrinks and wraps beside the control, and the control only drops below when under about 190px is left for the text.
+- Compound words no longer split at the hyphen when a line wraps ("T-bill", "30-day", "non-crypto", "top-ranked"). `unbroken()` in `src/lib/format.ts` swaps in a non-breaking hyphen for card ledes, footnotes and tile notes. The copy files are untouched.
+- Ledes, footnotes and tile notes use `text-wrap: pretty`, so a last line is not a single word.
+- Weekend card: the four stats share a baseline when a label takes two lines.
+- No copy was changed. Left as is, and not new: on phones two tile labels take two lines beside a one-line neighbour ("Combined profit and loss", "Markets where longs pay"), so their figures sit a line lower.

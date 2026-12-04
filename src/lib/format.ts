@@ -9,6 +9,13 @@ const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 export const DASH = '–'
 export const MINUS = '−'
 
+/**
+ * Keeps compound words whole when a line wraps: "30-day", "T-bill", "non-crypto".
+ * Swaps the hyphen between two word characters for a non-breaking one.
+ */
+export const unbroken = <T,>(text: T): T =>
+  (typeof text === 'string' ? text.replace(/(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])/g, '\u2011') : text) as T
+
 /** A figure split so the UI can de-emphasise the unit and decimals. */
 export type FigureParts = { prefix: string; int: string; frac: string; unit: string }
 
