@@ -1,11 +1,18 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/cn'
 
-export type Bin = { key: string; count: number; tone: 'accent' | 'peri' | 'coral'; label: string }
+export type Bin = {
+  key: string
+  count: number
+  tone: 'accent' | 'peri' | 'coral' | 'steel'
+  label: string
+  /** For a bin that is a single value, not a range: its label, centred under the bar. */
+  tick?: string
+}
 
 type HistogramProps = {
   bins: Bin[]
-  /** Labels for the edges between bins: one fewer than the bins. */
+  /** Labels for the edges between bins: one fewer than the bins. An empty label leaves that edge bare. */
   edges: string[]
   ariaLabel: string
   className?: string
@@ -15,6 +22,7 @@ const TONE = {
   accent: { body: 'bg-linear-to-t from-accent-400/28 to-accent-400/70', cap: 'bg-accent-400' },
   peri: { body: 'bg-linear-to-t from-peri-400/28 to-peri-400/70', cap: 'bg-peri-400' },
   coral: { body: 'bg-linear-to-t from-coral-400/28 to-coral-400/70', cap: 'bg-coral-400' },
+  steel: { body: 'bg-linear-to-t from-grey-400/28 to-grey-400/70', cap: 'bg-grey-300' },
 } as const
 
 /**
@@ -24,7 +32,7 @@ const TONE = {
 export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps) {
   const max = Math.max(...bins.map((b) => b.count), 1)
   // On a phone, many edges collide: keep every other one, counted out from zero.
-  const crowded = edges.length > 6
+  const crowded = edges.filter(Boolean).length > 6
   const zero = edges.findIndex((e) => /^0(\D|$)/.test(e))
   const anchor = zero === -1 ? 0 : zero
   return (
@@ -47,6 +55,13 @@ export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps)
         ))}
       </div>
       <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-xs">
+        {bins.map((bin, k) =>
+          bin.tick ? (
+            <span key={bin.key} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${((k + 0.5) / bins.length) * 100}%` }}>
+              {bin.tick}
+            </span>
+          ) : null,
+        )}
         {edges.map((edge, k) => (
           <span
             key={`${k}-${edge}`}

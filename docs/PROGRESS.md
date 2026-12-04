@@ -207,7 +207,7 @@ UX fixes
 - 44px targets under a coarse pointer for the brand link, header hints, search fields, Method contents and source links, on top of the earlier set. One accent focus ring; charts take focus on their plot.
 - Hollow cards closed: charts fill their row, leaderboard concentration is a bar list, the funding block has by-class averages.
 - Shares that sum to 100 everywhere (`sharesOf`); a real share under 0.1% reads `<0.1%`.
-- The funding histogram says how many markets sit at exactly 0%, since they fall in the first band above zero.
+- The funding histogram draws markets at exactly 0% as a grey bar of their own (the data layer's zero bucket), with a legend of shorts pay, zero, longs pay. The bars above zero now add up to the "longs pay" tile.
 - Layout shift 0.000 on all six pages at 1440 and 390 (font delayed 300ms). The one shift found (0.009 on Around the clock, a header line that wrapped when the font arrived) was removed by moving the excluded-markets note to the sessions card.
 
 Loaders: new skeletons for Overview, Around the clock, Compare, Markets and Leaderboard; `SectionBones` added, `CalendarBones` removed.

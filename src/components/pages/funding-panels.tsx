@@ -8,16 +8,31 @@ import { Histogram, type Bin } from '@/components/charts/histogram'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { Draw } from '@/components/ui/draw'
 
-function bandLong(b: Funding['buckets'][number]) {
+type Bucket = Funding['buckets'][number]
+
+/** A bucket whose two ends are the same holds one value: here, a rate of exactly zero. */
+const isPoint = (b: Bucket) => b.from === b.to
+
+function bandLong(b: Bucket) {
+  if (isPoint(b)) return t.hist.band.zero.replace('{at}', pct(b.from, 0))
   if (b.from < -1e5) return t.hist.band.below.replace('{to}', pct(b.to, 0))
   if (b.to > 1e5) return t.hist.band.above.replace('{from}', pct(b.from, 0))
-  return t.hist.band.between.replace('{from}', pct(b.from, 0)).replace('{to}', pct(b.to, 0))
+  // The band that starts at zero leaves zero itself to the bucket beside it.
+  const text = b.from === 0 ? t.hist.band.fromZero : t.hist.band.between
+  return text.replace('{from}', pct(b.from, 0)).replace('{to}', pct(b.to, 0))
 }
 
-/** How many markets sit in each band of funding. Bands below zero are coral: shorts pay there. */
+/** How many markets sit in each band of funding. Shorts pay below zero (coral), longs pay above it (accent), and zero is neither (grey). */
 export function FundingHistogram({ buckets }: { buckets: Funding['buckets'] }) {
-  const bins: Bin[] = buckets.map((b) => ({ key: b.label, count: b.count, tone: b.from < 0 ? 'coral' : 'accent', label: bandLong(b) }))
-  const edges = buckets.slice(0, -1).map((b) => pct(b.to, 0, b.to !== 0))
+  const bins: Bin[] = buckets.map((b) => ({
+    key: b.label,
+    count: b.count,
+    tone: isPoint(b) ? 'steel' : b.from < 0 ? 'coral' : 'accent',
+    label: bandLong(b),
+    tick: isPoint(b) ? pct(b.from, 0) : undefined,
+  }))
+  // An edge next to the zero bar would repeat its label, so it stays bare.
+  const edges = buckets.slice(0, -1).map((b, k) => (isPoint(b) || isPoint(buckets[k + 1]) ? '' : pct(b.to, 0, b.to !== 0)))
   return (
     <Draw>
       <Histogram bins={bins} edges={edges} ariaLabel={`${t.hist.title}. ${bins.map((b) => `${b.label}: ${b.count}`).join(', ')}.`} />

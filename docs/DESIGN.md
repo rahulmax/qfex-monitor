@@ -123,7 +123,7 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 
 - Every target is at least 44px tall under a coarse pointer, without changing how it looks: `hit` adds an invisible 44px box, and inline links in a row grow to `h-11`.
 - One focus ring: 2px accent, 2px offset, on everything. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
-- Funding signs: longs pay is accent, shorts pay is coral. Periwinkle stays for venues.
+- Funding signs: longs pay is accent, shorts pay is coral, exactly zero is grey. Periwinkle stays for venues. In the histogram zero is a bar of its own with its label centred under it, so the bars above zero add up to the "longs pay" tile.
 
 ## Motion
 

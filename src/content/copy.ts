@@ -446,10 +446,9 @@ export const funding = {
   hist: {
     title: 'Distribution',
     lede: 'Markets in each band of annualized funding.',
-    series: { longs: 'Zero or above', shorts: 'Below zero, shorts pay' },
+    series: { shorts: 'Shorts pay', zero: 'Zero', longs: 'Longs pay' },
     axis: 'Annualized funding, by band',
-    band: { below: 'Under {to}', between: '{from} to {to}', above: 'Over {from}' },
-    zero: '{n} markets sit at exactly 0% and count in the 0% to 5% band.',
+    band: { below: 'Under {to}', between: '{from} to {to}', above: 'Over {from}', zero: 'Exactly {at}', fromZero: 'Above {from}, up to {to}' },
     paused: 'Funding is paused on {n} markets; they are counted at their last running rate.',
   },
   highest: { title: 'Highest funding', lede: 'Longs pay the most. Open interest over {min}.' },

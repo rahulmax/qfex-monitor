@@ -43,10 +43,6 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
   const avg = data.oiWeightedApr
   const positive = rates.filter((r) => r > 0).length
   const paused = markets.filter((m) => m.fundingPaused).length
-  const flat = rates.filter((r) => r === 0).length
-  const histNote = [flat > 0 ? t.hist.zero.replace('{n}', String(flat)) : null, paused > 0 ? t.hist.paused.replace('{n}', String(paused)) : null]
-    .filter(Boolean)
-    .join(' ')
   // The same open-interest weighting as the average, one asset class at a time.
   const byClass = CLASS_ORDER.flatMap((cls) => {
     const held = withFunding.filter((m) => m.class === cls && m.oi > 0)
@@ -77,13 +73,14 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
       <Card
         title={t.hist.title}
         lede={t.hist.lede}
-        footnote={histNote || undefined}
+        footnote={paused > 0 ? t.hist.paused.replace('{n}', String(paused)) : undefined}
         i={7}
         className="md:col-span-12 xl:col-span-7"
         actions={
           <Legend
             items={[
               { key: 'shorts', label: t.hist.series.shorts, dot: 'bg-coral-400' },
+              ...(data.buckets.some((b) => b.from === b.to) ? [{ key: 'zero', label: t.hist.series.zero, dot: 'bg-grey-400' }] : []),
               { key: 'longs', label: t.hist.series.longs, dot: 'bg-accent-400' },
             ]}
           />
