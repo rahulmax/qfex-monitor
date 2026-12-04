@@ -110,3 +110,10 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Open, data side: when the QFEX API returns 500, the live build fails and the fallback is served. During this pass `api.qfex.com/md/contracts` returned 500 for a while, so the review ran on the committed snapshot through `pnpm build && pnpm start`.
 - Left as is: the 90-day bars are hairline-thin on phones; the "10" and "15 bps" axis labels sit close on the phone cost plot; the venue chart defaults to all venues, which flattens everyone but trade.xyz until the control sets it aside.
 - Follow-up, same day: the share-over-time footnote that explained a gap between the series and the headline figure is removed, since QFEX's line now comes from QFEX's own API. The venue chart's source line says so ("QFEX from its own API, the others from DefiLlama"), and the Method source table matches. `pnpm dev` re-tested after the data layer's back-off fix: the first request took 26s while the live build ran, every later page under a second.
+
+## 2026-12-04 · copy pass (Antigravity, Orchestrator (Argon))
+
+- Rewrote 184 strings in `src/content/copy.ts` and `src/content/method.ts` in MDN/MSDN reference style with Basecamp microcopy. Keys, types and placeholders unchanged.
+- Terminology: "open interest" in prose (never "OI"), "perpetual futures", "reference market", "regular hours" / "extended hours" / "overnight" / "weekend" / "off-hours". "Around the clock" is now "Trading hours" (route stays `/hours`). US spelling ("annualized").
+- Orchestrator review: checked every method string against this log (fee tiers, execution fees, weekend method, sessions). Changed the fees hint from "tier 1" to "the lowest fee tier" so it can't be misread.
+- typecheck, lint and build pass.
