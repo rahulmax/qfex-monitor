@@ -224,6 +224,17 @@
     color: var(--color-grey-50);
   }
 
+  /*
+   * The ring is the accent before it is drawn. `transition-colors` also moves
+   * outline-color, so a ring that began at the text colour showed grey or white
+   * for its first 150ms, a different colour on each control.
+   */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--color-accent-400);
+  }
+
   :focus-visible {
     outline: 2px solid var(--color-accent-400);
     outline-offset: 2px;
@@ -601,6 +612,11 @@
   box-shadow: 0 0 10px hsl(167 84% 56% / 0.5);
   transform: scaleX(0);
   transform-origin: 0 50%;
+}
+
+/* At rest it is not there at all: no paint, nothing for a pointer or a reader to find. */
+.nav-progress[data-state='idle'] {
+  visibility: hidden;
 }
 
 .nav-progress[data-state='loading'] {

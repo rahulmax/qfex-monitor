@@ -15,7 +15,7 @@ type ChipsProps<T extends string> = {
   className?: string
 }
 
-/** Single-choice filter chips. They wrap, so they work at any width. */
+/** Single-choice filter chips. They wrap, so they work at any width. Under a finger the rows sit 12px apart, so one row's 44px target does not eat the next. */
 export function Chips<T extends string>({ label, options, value, onChange, className }: ChipsProps<T>) {
   return (
     <ToggleGroup.Root
@@ -25,7 +25,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
       onValueChange={(next) => {
         if (next) onChange(next as T)
       }}
-      className={cn('flex flex-wrap gap-2', className)}
+      className={cn('flex flex-wrap gap-2 pointer-coarse:gap-y-3', className)}
     >
       {options.map((option) => (
         <ToggleGroup.Item

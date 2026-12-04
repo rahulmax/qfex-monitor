@@ -3,7 +3,7 @@ import { site } from '@/content/copy'
 
 export function Footer() {
   return (
-    <footer className="border-line text-ink-3 mt-12 flex flex-col gap-6 border-t pt-8 pb-12 text-sm md:flex-row md:items-start md:justify-between">
+    <footer className="text-ink-3 mt-16 flex flex-col gap-6 pb-12 text-sm md:flex-row md:items-start md:justify-between">
       <div className="flex max-w-md flex-col gap-2">
         <p className="text-ink-2 font-medium">{site.disclaimer}</p>
         <p>{site.notAdvice}</p>
