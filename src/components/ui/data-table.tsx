@@ -1,12 +1,20 @@
 'use client'
 
-import { ArrowDown, ArrowUp, ChevronsUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { Hint } from './hint'
 
 type Dir = 'asc' | 'desc'
+
+/*
+ * The sort icons. Lucide draws on a 24-unit grid: an arrow's ink is 14 units tall, the up-down pair 16.
+ * 14 / 24 x 14px and 16 / 24 x 12px both come to 8px of ink, with strokes of 1.46px and 1.38px,
+ * so the idle pair and the active arrow read as one size and one weight.
+ */
+const ACTIVE = { size: 'size-3.5', stroke: 2.5 }
+const IDLE = { size: 'size-3', stroke: 2.75 }
 
 export type Column<T> = {
   key: string
@@ -156,7 +164,7 @@ export function DataTable<T>({
               {columns.map((column, k) => {
                 const active = sort?.key === column.key
                 const right = column.align === 'right'
-                const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown
+                const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ArrowUpDown
                 const label = column.hint ? (
                   <span className="decoration-grey-500 underline decoration-dotted underline-offset-4">
                     {column.header}
@@ -177,16 +185,18 @@ export function DataTable<T>({
                   >
                     {label}
                     <span className="sr-only">, {state(column)}</span>
-                    <Icon
-                      aria-hidden="true"
-                      strokeWidth={active ? 2.5 : 2}
-                      className={cn(
-                        'shrink-0',
-                        active
-                          ? 'text-accent-400 size-3.5'
-                          : 't-sort-icon text-ink-4 size-3 opacity-0 group-focus-visible/sort:opacity-100',
-                      )}
-                    />
+                    {/* One slot for both icons, so a header does not move when its sort toggles. */}
+                    <span className="flex size-3.5 shrink-0 items-center justify-center">
+                      <Icon
+                        aria-hidden="true"
+                        strokeWidth={active ? ACTIVE.stroke : IDLE.stroke}
+                        className={cn(
+                          active
+                            ? ['text-accent-400', ACTIVE.size]
+                            : ['t-sort-icon text-ink-4 opacity-0 group-focus-visible/sort:opacity-100', IDLE.size],
+                        )}
+                      />
+                    </span>
                   </button>
                 ) : column.hint ? (
                   <span tabIndex={0} className="hit rounded-sm">
