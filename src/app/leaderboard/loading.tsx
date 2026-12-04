@@ -5,7 +5,7 @@ import { BarListBones, Bone, CardBones, HeaderBones, KpiBones, PlotBones, Skelet
 export default function Loading() {
   return (
     <SkeletonPage>
-      <HeaderBones meta />
+      <HeaderBones meta={2} />
       <Grid>
         <KpiBones size="xl" className="md:col-span-12 xl:col-span-5">
           <div className="flex flex-col gap-6 pt-4">

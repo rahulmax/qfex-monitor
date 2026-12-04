@@ -50,7 +50,22 @@ export default async function LeaderboardPage() {
   return (
     <>
       {/* The list is one-sided. Say so once, here, before any figure is read. */}
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} meta={data.profitableOnly ? `${window} ${t.profitableOnly}` : window} />
+      {/* Two lines of their own: run together they wrapped at a point that moved when the font arrived, and the page shifted. */}
+      <PageHeader
+        title={t.title}
+        description={t.description}
+        asOf={snapshot.asOf}
+        meta={
+          data.profitableOnly ? (
+            <>
+              <span className="block">{window}</span>
+              <span className="block">{t.profitableOnly}</span>
+            </>
+          ) : (
+            window
+          )
+        }
+      />
       <Grid>
         <Card i={1} hero className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.pnl.label}</p>

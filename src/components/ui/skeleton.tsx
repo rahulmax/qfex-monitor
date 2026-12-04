@@ -45,13 +45,15 @@ export function SkeletonPage({ children }: { children: ReactNode }) {
 }
 
 /** The page title, its description, the "as of" line and, where a page has one, its range control. */
-export function HeaderBones({ meta = false, actions = false }: { meta?: boolean; actions?: boolean }) {
+export function HeaderBones({ meta = false, actions = false }: { /** Lines under the description: true for one, or how many. */ meta?: boolean | number; actions?: boolean }) {
   return (
     <div className="mb-6 flex flex-col gap-4 lg:mb-8 xl:flex-row xl:items-end xl:justify-between">
       <div className="flex min-w-0 flex-1 flex-col gap-2">
         <Line on="page" box="h-[1.875rem]" bar="h-5 w-36" />
         <Line on="page" box="h-6" bar="h-3.5 w-full max-w-sm" />
-        {meta ? <Line on="page" box="h-5" bar="h-3 w-56" /> : null}
+        {Array.from({ length: Number(meta) }, (_, k) => (
+          <Line key={k} on="page" box="h-5" bar={k ? 'h-3 w-80' : 'h-3 w-56'} />
+        ))}
       </div>
       <div className="flex shrink-0 flex-wrap items-center gap-x-6 gap-y-3">
         <Line on="page" box="h-4" bar="h-3 w-52" />
