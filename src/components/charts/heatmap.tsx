@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { hours as copy } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import type { HourCell } from '@/data/types'
@@ -22,6 +22,14 @@ function level(v: number, max: number) {
   return Math.min(STEPS.length - 1, Math.floor(Math.sqrt(v / max) * STEPS.length))
 }
 
+/** How long a tapped cell's value stays up after the finger lifts. */
+const HOLD_MS = 2500
+/**
+ * The tooltip's width, as Tailwind classes and as a CSS length, so its left edge can be clamped
+ * inside the grid in CSS. It is never wider than the grid.
+ */
+const TIP_W = { cls: 'w-56 max-w-full', css: 'min(14rem, 100%)' }
+
 const tint = (step: number) => `color-mix(in oklab, ${STEPS[step]} 85%, var(--color-grey-750))`
 
 /**
@@ -30,12 +38,44 @@ const tint = (step: number) => `color-mix(in oklab, ${STEPS[step]} 85%, var(--co
  */
 export function Heatmap({ cells }: { cells: HourCell[] }) {
   const [hover, setHover] = useState<HourCell | null>(null)
+  const area = useRef<HTMLDivElement>(null)
+  const hold = useRef(0)
   const { grid, max, peak, quiet } = useMemo(() => {
     const g: (HourCell | null)[][] = Array.from({ length: 7 }, () => Array.from({ length: 24 }, () => null))
     for (const c of cells) if (g[c.dow]?.[c.hour] !== undefined) g[c.dow][c.hour] = c
     const sorted = [...cells].sort((a, b) => b.vol - a.vol)
     return { grid: g, max: sorted[0]?.vol ?? 0, peak: sorted[0] ?? null, quiet: sorted.at(-1) ?? null }
   }, [cells])
+
+  // The cell under the pointer, from its position in the grid. A finger keeps its first target, so enter and leave
+  // events on the cells would not follow it across the grid.
+  const at = (event: PointerEvent<HTMLDivElement>) => {
+    const box = event.currentTarget.getBoundingClientRect()
+    const hour = Math.floor(((event.clientX - box.left) / box.width) * 24)
+    const dow = Math.floor(((event.clientY - box.top) / box.height) * 7)
+    return grid[dow]?.[hour] ?? null
+  }
+  const show = (event: PointerEvent<HTMLDivElement>) => {
+    window.clearTimeout(hold.current)
+    setHover(at(event))
+  }
+  const clear = () => {
+    window.clearTimeout(hold.current)
+    setHover(null)
+  }
+
+  // A value left up by a tap goes away on a tap anywhere else.
+  useEffect(() => {
+    if (!hover) return
+    const outside = (event: globalThis.PointerEvent) => {
+      if (area.current?.contains(event.target as Node)) return
+      window.clearTimeout(hold.current)
+      setHover(null)
+    }
+    document.addEventListener('pointerdown', outside)
+    return () => document.removeEventListener('pointerdown', outside)
+  }, [hover])
+  useEffect(() => () => window.clearTimeout(hold.current), [])
 
   const name = (c: HourCell) => `${copy.heatmap.daysLong[c.dow]} ${hh(c.hour)}`
   const summary = peak && quiet ? `${copy.heatmap.peak}: ${name(peak)}, ${usd(peak.vol)}. ${copy.heatmap.quiet}: ${name(quiet)}, ${usd(quiet.vol)}.` : ''
@@ -62,14 +102,31 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
             ))}
           </div>
         </div>
-        <div className="relative self-start xl:self-stretch" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
+        {/* A sideways drag reads along a row; an up or down drag still scrolls the page. */}
+        <div
+          ref={area}
+          role="img"
+          aria-label={`${copy.heatmap.title}. ${summary}`}
+          className="relative touch-pan-y self-start xl:self-stretch"
+          onPointerDown={show}
+          onPointerMove={show}
+          onPointerLeave={(event) => {
+            // A finger "leaves" when it lifts: the value stays up for a moment so it can be read.
+            if (event.pointerType !== 'touch') clear()
+          }}
+          onPointerUp={(event) => {
+            if (event.pointerType !== 'touch') return
+            window.clearTimeout(hold.current)
+            hold.current = window.setTimeout(() => setHover(null), HOLD_MS)
+          }}
+          onPointerCancel={clear}
+        >
           <div className="grid grid-cols-24 xl:h-full xl:min-h-44 xl:grid-rows-7">
             {grid.flatMap((row, dow) =>
               row.map((cell, hour) => (
                 <div
                   key={`${dow}-${hour}`}
                   className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5 xl:aspect-auto"
-                  onMouseEnter={() => setHover(cell)}
                 >
                   {/* The well gives the grid its shape before the tints fade in. The busiest hour gets a soft halo. */}
                   <div className="bg-grey-850 size-full rounded-xs sm:rounded-sm">
@@ -89,9 +146,13 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
             style={{ left: `${(9.5 / 24) * 100}%`, width: `${(6.5 / 24) * 100}%`, height: `${(5 / 7) * 100}%`, '--n': 520 } as CSSProperties}
           />
           {hover ? (
+            // Centred on the cell, then held inside the grid: it never reaches past the card on a phone or over the day labels.
             <div
-              className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full pb-2"
-              style={{ left: `${((hover.hour + 0.5) / 24) * 100}%`, top: `${(hover.dow / 7) * 100}%` }}
+              className={cn('pointer-events-none absolute z-10 -translate-y-full pb-2', TIP_W.cls)}
+              style={{
+                left: `clamp(0px, calc(${((hover.hour + 0.5) / 24) * 100}% - ${TIP_W.css} / 2), calc(100% - ${TIP_W.css}))`,
+                top: `${(hover.dow / 7) * 100}%`,
+              }}
             >
               <ChartTip
                 title={`${copy.heatmap.daysLong[hover.dow]}, ${hh(hover.hour)}${'–'}${hh((hover.hour + 1) % 24)}`}

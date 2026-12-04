@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import { common, empty } from '@/content/copy'
 import { cn } from '@/lib/cn'
-import { FORMATTERS, axisScale, axisTick, dateDay, dateShort, niceMax, pct, type FormatKey } from '@/lib/format'
+import { FORMATTERS, axisScale, axisTick, dateDay, dateLong, dateShort, daysBetween, niceMax, pct, type FormatKey } from '@/lib/format'
 import { DOT } from '@/lib/series'
 import { Draw } from '@/components/ui/draw'
 import { Empty } from '@/components/ui/empty'
@@ -73,16 +73,19 @@ export function TimeChart({
   const { data, max } = useMemo(() => {
     let top = 0
     const stacked = kind === 'stacked' || kind === 'percent'
+    // Past a year, "26 Feb" names two days: the ticks then carry the year.
+    const tickDate = visible.length > 1 && daysBetween(visible[0].d, visible[visible.length - 1].d) >= 365 ? dateLong : dateShort
     const out = visible.map((row) => {
-      const point: Record<string, number | string | null | undefined> = { date: dateShort(row.d), _d: row.d }
+      const point: Record<string, number | string> = { date: tickDate(row.d), _d: row.d }
       let sum = 0
       for (const s of all) {
         const v = row[s.key]
-        point[s.label] = typeof v === 'number' ? v : undefined
-        if (typeof v === 'number') {
-          sum += v
-          if (!stacked) top = Math.max(top, v)
-        }
+        // A missing value leaves no key at all: the charts find a series with a single value by the keys
+        // each row owns, and draw that value as a lone dot.
+        if (typeof v !== 'number') continue
+        point[s.label] = v
+        sum += v
+        if (!stacked) top = Math.max(top, v)
       }
       if (stacked) top = Math.max(top, sum)
       return point

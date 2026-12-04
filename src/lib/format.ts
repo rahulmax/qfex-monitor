@@ -246,5 +246,7 @@ export function axisTick(n: number, div: number): string {
         : abs >= 10
           ? abs.toFixed(abs % 1 ? 1 : 0)
           : abs.toFixed(abs % 1 ? (abs < 1 ? 2 : 1) : 0)
-  return `${v < 0 ? MINUS : ''}${body.replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m))}`
+  // Trailing zeros go only after a decimal point: 0.50 reads 0.5, and 100 stays 100.
+  const trimmed = body.includes('.') ? body.replace(/0+$/, '').replace(/\.$/, '') : body
+  return `${v < 0 ? MINUS : ''}${trimmed}`
 }

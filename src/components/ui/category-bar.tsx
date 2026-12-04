@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import { cn } from '@/lib/cn'
+import { pct, sharesOf } from '@/lib/format'
 
 export type Segment = { key: string; label: string; value: number; dot: string }
 
@@ -12,9 +13,10 @@ type CategoryBarProps = {
 
 /** One whole split into parts. Widths are proportional; a 2px gap separates the parts. */
 export function CategoryBar({ segments, ariaLabel, size = 'sm', className }: CategoryBarProps) {
-  const total = segments.reduce((a, s) => a + s.value, 0)
   const parts = segments.filter((s) => s.value > 0)
-  const summary = parts.map((s) => `${s.label} ${Math.round((s.value / (total || 1)) * 100)}%`).join(', ')
+  // Whole percents that add up to 100, as in the legends beside the bar.
+  const shares = sharesOf(parts.map((s) => s.value))
+  const summary = parts.map((s, k) => `${s.label} ${pct(shares[k], 0)}`).join(', ')
   return (
     <div
       role="img"
@@ -26,7 +28,7 @@ export function CategoryBar({ segments, ariaLabel, size = 'sm', className }: Cat
       {parts.map((s, k) => (
         <span
           key={s.key}
-          title={`${s.label}: ${Math.round((s.value / (total || 1)) * 100)}%`}
+          title={`${s.label}: ${pct(shares[k], 0)}`}
           style={{ flexGrow: s.value, '--n': k * 60 } as CSSProperties}
           className={cn('draw-fade min-w-0.5 basis-0', size === 'sm' ? 'rounded-xs' : 'rounded-xs', s.dot)}
         />
