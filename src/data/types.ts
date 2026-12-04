@@ -110,6 +110,8 @@ export type Growth = {
   activeMarkets: Change
   /** Midpoint of the estimated fee range. */
   fees: Change
+  /** Low end of the estimated fee range. */
+  feesLow: Change
 }
 
 export type Concentration = {
@@ -202,6 +204,8 @@ export type Share = {
   /** Rule for tokenized gold and similar (XAUT, PAXG) and crypto-linked stocks. */
   classificationRule: string
   overlap: Overlap[]
+  /** Live trade.xyz markets listed now (not the count that returned candles). Null if trade.xyz could not be read. */
+  xyzMarkets: number | null
   xyzVolume: XyzVolume | null
 }
 

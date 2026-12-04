@@ -33,7 +33,7 @@ export const snapshotSchema = z.object({
     turnover30d: n.nullable(),
     fees30d: range.nullable(),
     feesAllTime: range.nullable(),
-    growth: z.object({ volume: change, oi: change, activeMarkets: change, fees: change }),
+    growth: z.object({ volume: change, oi: change, activeMarkets: change, fees: change, feesLow: change }),
     concentration: z.object({ top10OiShare: n, top10VolShare: n, marketsUnder1mOi: n, marketsTotal: n }),
     volumeNote: z.object({
       candleDiscrepancy: z.object({ from: day, to: day, days: n }).nullable(),
@@ -77,6 +77,7 @@ export const snapshotSchema = z.object({
       headlineQfexShare: n.nullable(),
       classificationRule: z.string(),
       overlap: z.array(z.object({ symbol: z.string(), qfexOi: n, xyzOi: n, qfexVol24h: n, xyzVol24h: n })),
+      xyzMarkets: n.nullable(),
       xyzVolume: z
         .object({
           universe: z.literal('all'),

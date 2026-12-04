@@ -206,9 +206,11 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
       'Lighter and Variational are not in the history: Lighter mixes crypto and stocks and has two instances, and Variational has no history, so neither can be split by day. The history covers QFEX, trade.xyz and Ostium.',
     historyLatestDay: last?.d ?? null,
     historyLatestQfexShare: lastTotal > 0 && last?.qfex != null ? round(last.qfex / lastTotal, 4) : null,
-    headlineQfexShare: total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
+    // Without trade.xyz (the biggest venue) the share would read far too high, so publish none.
+    headlineQfexShare: xyz && total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
     classificationRule: RULE,
     overlap,
+    xyzMarkets: xyz ? xyz.length : null,
     xyzVolume,
   }
 }

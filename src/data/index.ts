@@ -26,7 +26,19 @@ const keepTbill = (snap: Snapshot): Snapshot =>
     ? { ...snap, funding: { ...snap.funding, tbill: committed.funding.tbill } }
     : snap
 
-const cached = unstable_cache(async () => keepTbill(await withBudget(buildSnapshot())), ['snapshot-v2'], {
+/**
+ * Hyperliquid rate-limits bursts. When a live build comes back without trade.xyz data, a share
+ * without the biggest venue would read far too high, so keep the committed sections instead.
+ */
+const keepXyz = (snap: Snapshot): Snapshot => {
+  const next = { ...snap }
+  if (snap.share?.xyzMarkets == null) next.share = committed.share
+  if (snap.hours && !snap.hours.vsXyz && committed.hours?.vsXyz) next.hours = { ...snap.hours, vsXyz: committed.hours.vsXyz }
+  if (!snap.execution) next.execution = committed.execution
+  return next
+}
+
+const cached = unstable_cache(async () => keepXyz(keepTbill(await withBudget(buildSnapshot()))), ['snapshot-v3'], {
   revalidate: 3600,
 })
 

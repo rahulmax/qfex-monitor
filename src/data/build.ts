@@ -460,6 +460,7 @@ const buildOverview = ({
       oi: { wow: pctChange(latest.oi, oi7), mom: pctChange(latest.oi, oi30) },
       activeMarkets: { wow: pctChange(nActive, listed7), mom: pctChange(nActive, listed30) },
       fees: { wow: pctChange(mid(f7), mid(f7prev)), mom: pctChange(mid(f30), mid(f30prev)) },
+      feesLow: { wow: pctChange(f7.low, f7prev.low), mom: pctChange(f30.low, f30prev.low) },
     },
     concentration: {
       top10OiShare: totalOi > 0 ? round(sum(byOi.slice(0, 10).map((m) => m.oi)) / totalOi, 4) : 0,

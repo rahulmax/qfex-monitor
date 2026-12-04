@@ -11,6 +11,17 @@ const usd = (n: number | null | undefined) => (n === null || n === undefined ? '
 const main = async () => {
   const snap = await buildSnapshot()
   const checked = asSnapshot(snap)
+  // The committed file is the fallback for every failed live build, so it must be complete.
+  const missing = [
+    checked.share?.xyzMarkets == null && 'share.xyzMarkets',
+    !checked.share?.xyzVolume && 'share.xyzVolume',
+    !checked.hours?.vsXyz && 'hours.vsXyz',
+    !checked.execution && 'execution',
+  ].filter(Boolean)
+  if (missing.length) {
+    console.error(`Refusing to write data/snapshot.json, missing: ${missing.join(', ')} (Hyperliquid rate limit? wait a few minutes and retry)`)
+    process.exit(1)
+  }
   const json = JSON.stringify(checked)
   mkdirSync(dirname(OUT), { recursive: true })
   writeFileSync(OUT, json)
