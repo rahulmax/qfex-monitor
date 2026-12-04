@@ -1,9 +1,12 @@
-import { round } from '../stats'
-import { fetchOiHistory, OI_SLUGS, type OiSlugKey } from '../sources/defillama'
-import { fetchXyz, type XyzAsset } from '../sources/hyperliquid'
+import { round, sum } from '../stats'
+import { fetchOiHistory, OI_SLUGS } from '../sources/defillama'
+import { fetchHlCandles, fetchXyz, type XyzAsset } from '../sources/hyperliquid'
+import { fetchLighterRwa } from '../sources/lighter'
+import { poolSettled } from '../sources/http'
+import { startOfUtcDay, utcDay } from '../sources/time'
 import { fetchVariationalRwa } from '../sources/variational'
 import { diagnostics, type Ctx } from '../context'
-import type { DayPoint, Overlap, Overview, Share, ShareDay, Venue } from '../types'
+import type { DayPoint, Overlap, Overview, Share, ShareDay, Venue, XyzVolume } from '../types'
 
 // QFEX symbols that trade.xyz lists under another name. Every pair is price-checked below.
 const XYZ_ALIASES: Record<string, string> = {
@@ -51,20 +54,69 @@ const settle = async <T>(label: string, p: Promise<T>): Promise<T | null> => {
   }
 }
 
+const RULE =
+  'Classified by the underlying asset, not the wrapper. Tokenized gold (PAXG, XAUT) counts as non-crypto, like the crypto-linked stocks QFEX lists (COIN, MSTR, IBIT). Pre-IPO names count as non-crypto.'
+
+const HISTORY_KEYS = ['xyz', 'ostium'] as const
+
+/** Daily dollar volume for every trade.xyz market, summed. Hyperliquid reports base volume, so dollars are base x close. */
+const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Promise<XyzVolume | null> => {
+  const from = Date.parse(`${daily[0].d}T00:00:00Z`)
+  const to = startOfUtcDay(ctx.now)
+  const rows = await poolSettled(xyz, 8, (a) => fetchHlCandles(a.coin, '1d', from, to))
+  const xyzByDay = new Map<string, number>()
+  let withCandles = 0
+  for (const r of rows) {
+    if (!r?.length) continue
+    withCandles += 1
+    for (const c of r) {
+      if (c.t >= to) continue
+      const d = utcDay(c.t)
+      xyzByDay.set(d, (xyzByDay.get(d) ?? 0) + c.usd)
+    }
+  }
+  if (!withCandles) return null
+  const days = daily
+    .filter((r) => xyzByDay.has(r.d))
+    .map((r) => {
+      const x = xyzByDay.get(r.d) ?? 0
+      return { d: r.d, qfex: r.vol, xyz: round(x), qfexShare: r.vol + x > 0 ? round(r.vol / (r.vol + x), 5) : 0 }
+    })
+  const window = (n: number, back: number) => {
+    const rs = days.slice(Math.max(0, days.length - n - back), days.length - back)
+    const q = sum(rs.map((r) => r.qfex))
+    const x = sum(rs.map((r) => r.xyz))
+    return q + x > 0 && rs.length === n ? round(q / (q + x), 4) : null
+  }
+  return {
+    universe: 'all',
+    days,
+    qfexShare7d: window(7, 0),
+    qfexShare30d: window(30, 0),
+    qfexShare30dPrev: window(30, 30),
+    markets: withCandles,
+  }
+}
+
 export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]): Promise<Share> => {
-  const keys = (Object.keys(OI_SLUGS) as OiSlugKey[]).filter((k) => k !== 'qfex')
-  const [xyz, variational, ...histories] = await Promise.all([
+  const [xyz, variational, lighter, ...histories] = await Promise.all([
     settle('xyz', fetchXyz()),
     settle('variational', fetchVariationalRwa()),
-    ...keys.map((k) => settle(`oi history ${k}`, fetchOiHistory(OI_SLUGS[k]))),
+    settle('lighter', fetchLighterRwa()),
+    ...HISTORY_KEYS.map((k) => settle(`oi history ${k}`, fetchOiHistory(OI_SLUGS[k]))),
   ])
+  const xyzVolume = xyz ? await settle('xyz volume', buildXyzVolume(ctx, xyz, daily)) : null
 
+  // DefiLlama's Ostium series adds long and short open interest, so it is halved to one side.
+  const factor: Record<(typeof HISTORY_KEYS)[number], number> = { xyz: 1, ostium: 0.5 }
+  // Stop at QFEX's last complete day, so every venue's latest point is the same date.
+  const lastDay = daily[daily.length - 1].d
   const history = new Map<string, ShareDay>()
-  keys.forEach((k, i) => {
+  HISTORY_KEYS.forEach((k, i) => {
     for (const [d, oi] of histories[i] ?? []) {
-      if (d < overview.launch || d > ctx.today) continue
+      if (d < overview.launch || d > lastDay) continue
       const row = history.get(d) ?? { d }
-      row[k] = round(oi)
+      row[k] = round(oi * factor[k])
       history.set(d, row)
     }
   })
@@ -77,17 +129,35 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
   const latest = (i: number) => {
     const h = histories[i]
     if (!h?.size) return null
-    const lastDay = [...h.keys()].sort().pop() as string
-    return round(h.get(lastDay) ?? 0)
+    const lastKey = [...h.keys()].filter((k) => k <= lastDay).sort().pop() as string
+    return round((h.get(lastKey) ?? 0) * factor[HISTORY_KEYS[i]])
   }
 
   const xyzOi = xyz ? xyz.reduce((a, x) => a + x.oi, 0) : null
   const xyzVol = xyz ? xyz.reduce((a, x) => a + x.vol24h, 0) : null
   const venues: Venue[] = [
-    { key: 'qfex', name: 'QFEX', rwaOnly: true, rwaOi: overview.oi, rwaVol24h: overview.vol24h, source: 'QFEX API' },
-    { key: 'xyz', name: 'trade.xyz', rwaOnly: true, rwaOi: xyzOi === null ? null : round(xyzOi), rwaVol24h: xyzVol === null ? null : round(xyzVol), source: 'Hyperliquid API' },
-    { key: 'ostium', name: 'Ostium', rwaOnly: true, rwaOi: latest(keys.indexOf('ostium')), rwaVol24h: null, source: 'DefiLlama' },
-    { key: 'lighterRh', name: 'Lighter Robinhood perps', rwaOnly: true, rwaOi: latest(keys.indexOf('lighterRh')), rwaVol24h: null, source: 'DefiLlama' },
+    {
+      key: 'qfex', name: 'QFEX', rwaOnly: true, rwaOi: overview.oi, rwaVol24h: overview.vol24h, source: 'QFEX API',
+      oiBasis: 'Long side of open interest (QFEX reports both sides added together).', inHistory: true,
+    },
+    {
+      key: 'xyz', name: 'trade.xyz', rwaOnly: true, rwaOi: xyzOi === null ? null : round(xyzOi), rwaVol24h: xyzVol === null ? null : round(xyzVol), source: 'Hyperliquid API',
+      oiBasis: 'One side: contracts open x mark price.', inHistory: true,
+    },
+    {
+      key: 'ostium', name: 'Ostium', rwaOnly: true, rwaOi: latest(1), rwaVol24h: null, source: 'DefiLlama',
+      oiBasis: 'Half of the DefiLlama figure, which adds long and short.', inHistory: true,
+    },
+    {
+      key: 'lighterRh',
+      name: 'Lighter (non-crypto markets)',
+      rwaOnly: true,
+      rwaOi: lighter ? round(lighter.oi) : null,
+      rwaVol24h: null,
+      source: 'Lighter API',
+      oiBasis: 'Half of Lighter\'s reported open interest, which adds both sides. Only stocks, ETFs, indices, commodities and FX.',
+      inHistory: false,
+    },
     {
       key: 'variational',
       name: 'Variational',
@@ -95,8 +165,17 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
       rwaOi: variational ? round(variational.oi) : null,
       rwaVol24h: variational ? round(variational.vol24h) : null,
       source: 'Variational API',
+      oiBasis: 'Average of the long and short sides (the two are not matched), for listings classed as non-crypto by name.',
+      inHistory: false,
     },
   ]
+
+  const total = sum(venues.map((v) => v.rwaOi ?? 0))
+  const qfexNow = venues[0].rwaOi
+  const hist = [...history.values()].sort((a, b) => a.d.localeCompare(b.d))
+  const last = hist[hist.length - 1]
+  const lastTotal = last ? sum(HISTORY_KEYS.map((k) => last[k] ?? 0)) + (last.qfex ?? 0) : 0
+  diagnostics.lighter = lighter ? { nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
 
   let overlap: Overlap[] = []
   if (xyz) {
@@ -119,5 +198,16 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
       .slice(0, OVERLAP_COUNT)
   }
 
-  return { venues, history: [...history.values()].sort((a, b) => a.d.localeCompare(b.d)), overlap }
+  return {
+    venues,
+    history: hist,
+    historyNote:
+      'Lighter and Variational are not in the history: Lighter mixes crypto and stocks in one exchange and Variational has no history, so neither can be split by day. The history covers QFEX, trade.xyz and Ostium.',
+    historyLatestDay: last?.d ?? null,
+    historyLatestQfexShare: lastTotal > 0 && last?.qfex != null ? round(last.qfex / lastTotal, 4) : null,
+    headlineQfexShare: total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
+    classificationRule: RULE,
+    overlap,
+    xyzVolume,
+  }
 }

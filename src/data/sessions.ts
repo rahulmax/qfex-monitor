@@ -30,7 +30,7 @@ export const holidayMarketFor = (tz: string | undefined, cls: AssetClass): strin
 }
 
 /** A closing time like 15:59:59 means "until the end of that minute". */
-const closeSecs = (close: string) => {
+export const closeSecs = (close: string) => {
   const s = clockToSecs(close)
   return close.endsWith(':59') ? s + 1 : s
 }
@@ -58,4 +58,34 @@ export const sessionAt = (
     }
   }
   return weekday ? 'overnight' : 'weekend'
+}
+
+/** True when `ms` falls inside one of the weekly windows (funding hours, trading hours). */
+export const inWindows = (hours: MarketHours, ms: number): boolean => {
+  const p = localParts(ms, hours.tz)
+  const windows = hours[DAY_NAMES[p.dow]]
+  return Array.isArray(windows) && windows.some((w) => p.secs >= clockToSecs(w.open) && p.secs < closeSecs(w.close))
+}
+
+/** Hours per week covered by the windows. */
+export const weeklyHours = (hours: MarketHours): number => {
+  let secs = 0
+  for (const day of DAY_NAMES) {
+    const windows = hours[day]
+    if (!Array.isArray(windows)) continue
+    for (const w of windows) secs += Math.max(0, closeSecs(w.close) - clockToSecs(w.open))
+  }
+  return secs / 3600
+}
+
+/**
+ * Markets with no reference market (pre-IPO names such as OPENAI) are open around the clock, every
+ * day, so "off-hours" has no meaning for them.
+ */
+export const hasReferenceMarket = (hours: MarketHours | null): boolean => {
+  if (!hours) return false
+  return DAY_NAMES.some((day) => {
+    const w = hours[day]
+    return !Array.isArray(w) || w.length !== 1 || w[0].session !== 'open' || clockToSecs(w[0].open) !== 0 || closeSecs(w[0].close) < 86400
+  })
 }

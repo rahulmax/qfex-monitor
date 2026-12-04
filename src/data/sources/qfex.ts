@@ -190,10 +190,10 @@ export const fetchLeaderboard = async (duration: string): Promise<RawLeaderboard
 export type RawEarnings = { symbol: string; date: string; atIso: string | null; title: string }
 export type RawEconomic = { date: string; atIso: string | null; name: string; country: string | null; impact: string | null }
 
-export const fetchCalendar = async (from: string, to: string): Promise<{ earnings: RawEarnings[]; economic: RawEconomic[]; economicStale: boolean }> => {
+export const fetchCalendar = async (from: string, to: string): Promise<{ earnings: RawEarnings[]; economic: RawEconomic[]; economicStale: boolean; economicFetchedAt: string | null }> => {
   const res = await getJson<{
     earnings: { symbol: string; report_date: string; title: string; metadata?: { release_time?: { at?: string } } }[] | null
-    economic: { stale?: boolean; events?: { date: string; release_at_utc: string | null; name: string; country: string | null; impact: string | null }[] } | null
+    economic: { stale?: boolean; fetchedAt?: string; events?: { date: string; release_at_utc: string | null; name: string; country: string | null; impact: string | null }[] } | null
   }>(`${BASE}/calendar?from=${from}&to=${to}`)
   return {
     earnings: (res.earnings ?? []).map((e) => ({
@@ -203,6 +203,7 @@ export const fetchCalendar = async (from: string, to: string): Promise<{ earning
       title: e.title,
     })),
     economicStale: Boolean(res.economic?.stale),
+    economicFetchedAt: res.economic?.fetchedAt ?? null,
     economic: (res.economic?.events ?? []).map((e) => ({
       date: e.date,
       atIso: e.release_at_utc,
@@ -231,4 +232,24 @@ export const fetchOrderbook = async (ticker: string): Promise<Book> => {
     bids: clean(res.bids ?? []).sort((a, b) => b[0] - a[0]),
     asks: clean(res.asks ?? []).sort((a, b) => a[0] - b[0]),
   }
+}
+
+/* ---------- funding ---------- */
+
+/** Weekly funding accrual windows per ticker, in the market's own time zone. Markets without one are omitted. */
+export const fetchFundingSchedules = async (): Promise<Map<string, MarketHours>> => {
+  const res = await getJson<{ data: { symbol: string; funding_hours: MarketHours }[] | null }>(`${BASE}/funding-schedules`)
+  return new Map((res.data ?? []).map((r) => [r.symbol, r.funding_hours]))
+}
+
+/** Funding rate per interval, oldest first. */
+export const fetchFundingHistory = async (
+  ticker: string,
+  intervalMinutes: number,
+  fromMs: number,
+  toMs: number,
+): Promise<{ t: number; rate: number }[]> => {
+  const url = `${BASE}/funding/${encodeURIComponent(ticker)}?intervalMinutes=${intervalMinutes}&fromISO=${new Date(fromMs).toISOString()}&toISO=${new Date(toMs).toISOString()}`
+  const res = await getJson<{ data: { windowStart: string; rate: number }[] | null }>(url)
+  return (res.data ?? []).map((r) => ({ t: Date.parse(r.windowStart), rate: Number(r.rate) })).sort((a, b) => a.t - b.t)
 }

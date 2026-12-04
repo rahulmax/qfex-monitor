@@ -95,8 +95,8 @@ export const method = {
       {
         key: 'funding',
         term: 'Funding, annualized',
-        body: 'Rate paid by longs to shorts, scaled to an annual rate so markets with different intervals can be compared. A negative rate means shorts pay longs.',
-        formula: ['annual rate = rate per interval × intervals per day × 365', 'average = Σ (annual rate × open interest) ÷ Σ open interest'],
+        body: 'Rate paid by longs to shorts, scaled to an annual rate so markets with different intervals can be compared. Funding accrues only during each market’s funding hours (about 120 a week for US stocks, 168 for markets with no schedule), so the rate is scaled over those hours, not over every hour of the year. When funding is paused at the moment of the snapshot, the last rate from while it was running is shown. A negative rate means shorts pay longs.',
+        formula: ['annual rate = hourly rate × funding hours per week × 52.18', 'average = Σ (annual rate × open interest) ÷ Σ open interest'],
       },
       {
         key: 'sessions',
@@ -107,7 +107,7 @@ export const method = {
       {
         key: 'closedShare',
         term: 'Off-hours share',
-        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the top 40 markets by 30-day volume over the last 28 complete UTC days.',
+        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the top 40 markets by 30-day volume over the last 28 complete UTC days. An hour that straddles an open or close is split in proportion to the minutes in each session. Markets open around the clock with no reference market (pre-IPO names such as OPENAI and ANTHROPIC) are left out. Early-close days are not in the exchange calendar and are not adjusted for.',
         formula: ['share while closed = volume outside regular hours ÷ all volume'],
       },
       {
@@ -119,7 +119,7 @@ export const method = {
       {
         key: 'weekend',
         term: 'Weekend and Monday moves',
-        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close). The weekend move ends Sunday at 18:00 ET (17:00 ET candle close); the Monday move is measured at 10:00 ET (30 minutes after regular open). Covers the top 25 US stocks plus US100 and US500 over the last 12 complete weekends, skipping weekends adjacent to a US equity holiday.',
+        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close). The weekend move ends Sunday at 18:00 ET (17:00 ET candle close); the Monday move is measured at 10:00 ET (30 minutes after regular open). Covers the top 25 US stocks plus US100 and US500 over the last 12 complete weekends, skipping weekends adjacent to a US equity holiday. Pre-IPO names (OPENAI, ANTHROPIC) have no weekday close and are left out. The summary also shows the Monday-on-weekend regression slope and how the hit rate and correlation change when each weekend is left out in turn.',
         formula: [
           'weekend move = Sunday price ÷ Friday close − 1',
           'Monday move = Monday 10:00 price ÷ Friday close − 1',
@@ -130,7 +130,7 @@ export const method = {
       {
         key: 'share',
         term: 'Share of open interest',
-        body: 'QFEX open interest divided by total open interest across the tracked venues. Represents share of tracked venues only; venues that do not publish open interest are excluded.',
+        body: 'QFEX open interest divided by total open interest across the tracked venues, all on one side: QFEX long side, trade.xyz contracts × mark price, Ostium and Lighter at half their reported two-sided figures, Variational at the average of long and short. Lighter and Variational list crypto too; only stocks, ETFs, indices, commodities and FX are counted, and gold-backed tokens (PAXG, XAUT) count as non-crypto, like the crypto-linked stocks QFEX lists. The history chart covers QFEX, trade.xyz and Ostium only; its latest point is the last complete day, while the headline uses live open interest.',
         formula: ['share = QFEX open interest ÷ Σ open interest of tracked venues'],
       },
     ],
@@ -144,7 +144,7 @@ export const method = {
       {
         key: 'fees',
         term: 'Exchange fees',
-        body: 'Estimate of exchange fee revenue, since QFEX does not publish fee income. Applies QFEX’s published fee schedule to volume by asset class, summing maker and taker rates per trade and subtracting the standard 10% trader rebate. The low estimate assumes tier 1 (lowest tier) on every trade; the high estimate assumes tier 5 (base tier). Builder codes and referral shares are excluded.',
+        body: 'Estimate of exchange fee revenue, since QFEX does not publish fee income. Applies QFEX’s published fee schedule to volume by asset class, summing maker and taker rates per trade and subtracting the standard 10% trader rebate. The low estimate assumes tier 1 (lowest tier) on every trade; the high estimate assumes tier 5 (base tier). Builder codes and referral shares are excluded. Candle volumes run about 10x the exchange’s daily series from 16 April to 24 July 2026; totals use the series.',
         formula: [
           'fees = Σ class volume × (maker + taker rate) × (1 − 10%)',
           'stocks: 1.5 bps low, 15 bps high',
@@ -154,25 +154,25 @@ export const method = {
       {
         key: 'cost',
         term: 'Execution cost',
-        body: 'Estimated cost of an immediate market buy, in basis points. Simulates filling the order across resting ask levels and compares the average fill price to the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each book is sampled three times, one second apart, and the median is kept. Blank cells indicate insufficient depth to fill the order.',
+        body: 'Estimated cost of an immediate market buy, in basis points. Simulates filling the order across resting ask levels and compares the average fill price to the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each book is sampled three times, one second apart, and the median is kept. A cost marked as a floor means the visible book could not fill the whole order, so the real cost is at least that high.',
         formula: ['book cost = (average fill price ÷ mid price − 1) × 10,000', 'cost with fee = book cost + taker fee'],
       },
       {
         key: 'qfexFee',
         term: 'QFEX taker fee',
-        body: 'Estimated using the lowest tier for markets listed under QFEX’s depositor rate (1.5 bps on stocks, 0.6 bps on other classes) and the base tier elsewhere (10 bps on stocks, 5 bps on other classes).',
+        body: 'Base tier (tier 5) taker rate for every market: 10 bps on single stocks, 5 bps on indices, commodities and FX. The depositor lifetime-lowest-tier promotion is ignored so both venues are compared at their entry rate.',
         formula: null,
       },
       {
         key: 'xyzFee',
         term: 'trade.xyz taker fee',
-        body: 'Estimated from Hyperliquid’s base taker rate at the lowest volume tier (4.5 bps), doubled for the deployer fee scale, and reduced by 90% where growth mode is active (0.9 bps). Volume tiers and staking discounts are excluded, so active traders pay less.',
+        body: 'Base taker rate with no volume or staking discount: 0.9 bps on growth-mode markets and 9 bps on the others (Hyperliquid’s 4.5 bps base, doubled for the deployer share, then reduced by 90% in growth mode). Active traders pay less.',
         formula: null,
       },
       {
         key: 'depth',
         term: 'Order-book depth',
-        body: 'US dollar value of resting bids and asks within 10 basis points (±0.10%) of the mid price.',
+        body: 'US dollar value of resting bids and asks within 10 basis points (±0.10%) of the mid price. Hyperliquid books are re-read at coarser price grouping when the default 20 levels stop short of 10 bps. Where a book still does not reach 10 bps, the figure is what is visible and is marked as a lower bound.',
         formula: ['depth = Σ price × size, for orders within ±0.10% of mid'],
       },
       {
@@ -184,7 +184,7 @@ export const method = {
       {
         key: 'variational',
         term: 'Variational open interest',
-        body: 'Estimate of non-crypto open interest on Variational, which lists crypto and non-crypto markets together. Non-crypto listings are identified by name, so classification may not be exact. Because long and short sides differ, one-sided open interest is taken as their average.',
+        body: 'Estimate of non-crypto open interest on Variational, which lists crypto and non-crypto markets together. Non-crypto listings are identified by name, so classification may not be exact. Because long and short sides differ, one-sided open interest is taken as their average. Gold-backed tokens (PAXG, XAUT) count as non-crypto.',
         formula: ['open interest = (long side + short side) ÷ 2'],
       },
       {
@@ -205,7 +205,7 @@ export const method = {
       { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed.' },
       { key: 'history', body: 'Per-market history for open interest and funding is not available from the public API. Open interest history is exchange-wide; funding shows current rates only.' },
       { key: 'longShort', body: 'No long/short breakdown is available. QFEX reports matched positions where longs equal shorts.' },
-      { key: 'leaderboard', body: 'The public leaderboard includes only the top 100 accounts by 30-day profit and loss. It does not represent the typical trader, and losing accounts are under-represented.' },
+      { key: 'leaderboard', body: 'The public leaderboard lists only profitable accounts (the top 100 by 30-day profit and loss), so every row is a winner and losing accounts are absent. The return column is the figure QFEX’s API reports, not profit divided by starting equity.' },
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
       { key: 'today', body: 'Daily charts exclude the current partial UTC day and end at the last complete UTC day.' },
       { key: 'calendar', body: 'Calendar dates come from QFEX’s public API (upcoming earnings and high-impact economic releases) and may change. Confirm dates with official announcements.' },

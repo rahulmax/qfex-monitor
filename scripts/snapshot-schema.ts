@@ -7,6 +7,9 @@ const venueKey = z.enum(['qfex', 'xyz', 'ostium', 'lighterRh', 'variational'])
 const n = z.number().finite()
 const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const range = z.object({ low: n, high: n })
+const change = z.object({ wow: n.nullable(), mom: n.nullable() })
+const openClosed = z.array(z.object({ d: day, open: n, closed: n }))
+const minMax = z.object({ min: n, max: n }).nullable()
 
 export const snapshotSchema = z.object({
   asOf: z.string(),
@@ -21,15 +24,25 @@ export const snapshotSchema = z.object({
     vol7dPrev: n,
     vol30d: n,
     vol30dPrev: n,
+    oiSeriesLatest: n,
+    oiSeriesLatestDay: day,
     oi7dAgo: n.nullable(),
     oi30dAgo: n.nullable(),
+    oiChange7dPct: n.nullable(),
+    oiChange30dPct: n.nullable(),
     turnover30d: n.nullable(),
     fees30d: range.nullable(),
     feesAllTime: range.nullable(),
+    growth: z.object({ volume: change, oi: change, activeMarkets: change, fees: change }),
+    concentration: z.object({ top10OiShare: n, top10VolShare: n, marketsUnder1mOi: n, marketsTotal: n }),
+    volumeNote: z.object({
+      candleDiscrepancy: z.object({ from: day, to: day, days: n }).nullable(),
+      localCurrencyExcessRemoved: n,
+    }),
   }),
-  daily: z.array(z.object({ d: day, vol: n, oi: n })),
+  daily: z.array(z.object({ d: day, vol: n, oi: n, vol7dAvg: n.nullable() })),
   classDaily: z.array(z.object({ d: day, us: n, world: n, index: n, commodity: n, fx: n })),
-  classes: z.array(z.object({ class: cls, vol24h: n, oi: n, markets: n, vol30d: n })),
+  classes: z.array(z.object({ class: cls, vol24h: n, oi: n, markets: n, vol30d: n, volShare30dPct: n, oiSharePct: n })),
   markets: z.array(
     z.object({
       ticker: z.string(),
@@ -37,22 +50,43 @@ export const snapshotSchema = z.object({
       class: cls,
       quote: z.string(),
       price: n,
+      localPrice: n,
       change24h: n.nullable(),
       vol24h: n,
       oi: n,
       fundingApr: n.nullable(),
+      fundingHoursPerWeek: n,
+      fundingPaused: z.boolean(),
       maxLeverage: n.nullable(),
       sessionNow: session.nullable(),
+      oiShare: n,
+      vol7dChange: n.nullable(),
+      firstTraded: day.nullable(),
       vol30d: z.array(n).length(30),
     }),
   ),
   share: z
     .object({
       venues: z.array(
-        z.object({ key: venueKey, name: z.string(), rwaOnly: z.boolean(), rwaOi: n.nullable(), rwaVol24h: n.nullable(), source: z.string() }),
+        z.object({ key: venueKey, name: z.string(), rwaOnly: z.boolean(), rwaOi: n.nullable(), rwaVol24h: n.nullable(), source: z.string(), oiBasis: z.string(), inHistory: z.boolean() }),
       ),
       history: z.array(z.object({ d: day }).catchall(n)),
+      historyNote: z.string(),
+      historyLatestDay: day.nullable(),
+      historyLatestQfexShare: n.nullable(),
+      headlineQfexShare: n.nullable(),
+      classificationRule: z.string(),
       overlap: z.array(z.object({ symbol: z.string(), qfexOi: n, xyzOi: n, qfexVol24h: n, xyzVol24h: n })),
+      xyzVolume: z
+        .object({
+          universe: z.literal('all'),
+          days: z.array(z.object({ d: day, qfex: n, xyz: n, qfexShare: n })),
+          qfexShare30d: n.nullable(),
+          qfexShare30dPrev: n.nullable(),
+          qfexShare7d: n.nullable(),
+          markets: n,
+        })
+        .nullable(),
     })
     .nullable(),
   hours: z
@@ -63,13 +97,32 @@ export const snapshotSchema = z.object({
       bySession: z.array(z.object({ session, vol: n, share: n })),
       closedShareByClass: z.array(z.object({ class: cls, share: n, vol: n })),
       heatmap: z.array(z.object({ dow: n, hour: n, vol: n })).length(168),
-      daily: z.array(z.object({ d: day, open: n, closed: n })),
+      daily: openClosed,
+      excludedMarkets: z.array(z.string()),
+      method: z.string(),
+      vsXyz: z
+        .object({
+          tickers: z.array(z.string()),
+          qfexClosedShare: n,
+          xyzClosedShare: n,
+          xyzDaily: openClosed,
+          qfexDaily: openClosed,
+        })
+        .nullable(),
     })
     .nullable(),
   weekend: z
     .object({
       points: z.array(z.object({ symbol: z.string(), week: day, weekendMove: n, mondayMove: n })),
       n,
+      weekends: n,
+      markets: n,
+      excluded: z.array(z.string()),
+      sundayTime: z.string(),
+      perWeekend: z.array(z.object({ week: day, n, hitRate: n.nullable(), meanWeekend: n, meanMonday: n })),
+      slope: n.nullable(),
+      intercept: n.nullable(),
+      leaveOneOut: z.object({ hitRate: minMax, correlation: minMax }),
       directionHitRate: n.nullable(),
       correlation: n.nullable(),
       medianError: n.nullable(),
@@ -79,6 +132,9 @@ export const snapshotSchema = z.object({
     .object({
       asOf: z.string(),
       reads: n,
+      readGapMs: n,
+      feeBasis: z.object({ qfex: z.string(), xyz: z.string() }),
+      closedAtSampleShare: n.nullable(),
       rows: z.array(
         z.object({
           symbol: z.string(),
@@ -88,6 +144,9 @@ export const snapshotSchema = z.object({
           cost100kBps: n.nullable(),
           takerFeeBps: n.nullable(),
           depth10Bps: n.nullable(),
+          depthLowerBound: z.boolean(),
+          cost100kLowerBound: z.boolean(),
+          session: session.nullable(),
         }),
       ),
     })
@@ -110,6 +169,8 @@ export const snapshotSchema = z.object({
       totalPnl: n,
       totalEquity: n,
       profitable: n,
+      returnPctBasis: z.string(),
+      profitableOnly: z.boolean(),
     })
     .strict()
     .nullable(),
@@ -126,6 +187,8 @@ export const snapshotSchema = z.object({
       }),
     )
     .nullable(),
+  calendarMeta: z.object({ stale: z.boolean(), fetchedAt: z.string().nullable(), from: day, to: day }).nullable(),
+  listings: z.array(z.object({ d: day, markets: n })),
 })
 
 /** Compile-time check that the schema output is assignable to the contract. */

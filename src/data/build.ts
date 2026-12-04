@@ -1,5 +1,5 @@
 import { diagnostics, type Ctx } from './context'
-import { holidayMarketFor, sessionAt } from './sessions'
+import { hasReferenceMarket, holidayMarketFor, inWindows, sessionAt, weeklyHours } from './sessions'
 import { buildExecution } from './sections/execution'
 import { buildHours } from './sections/hours'
 import { buildShare } from './sections/share'
@@ -12,17 +12,21 @@ import {
   fetchCandles,
   fetchContracts,
   fetchDailyMetrics,
+  fetchFundingHistory,
+  fetchFundingSchedules,
   fetchHolidays,
   fetchLeaderboard,
   fetchRefdata,
   type Candle,
   type RefMarket,
 } from './sources/qfex'
-import { addDays, dayRange, startOfUtcDay } from './sources/time'
+import { addDays, dayRange, DAY_MS, startOfUtcDay } from './sources/time'
 import { round, sig, sum } from './stats'
 import type {
   AssetClass,
   CalendarEvent,
+  CalendarMeta,
+  ListingDay,
   ClassDay,
   ClassTotal,
   DayPoint,
@@ -60,6 +64,25 @@ const classFor = (r: RefMarket): AssetClass => {
   return r.quote === 'USD' ? 'us' : 'world'
 }
 
+/** Percent shares to one decimal that add up to exactly 100.0 (largest remainder). */
+const percentShares = (values: number[]): number[] => {
+  const total = sum(values)
+  if (total <= 0) return values.map(() => 0)
+  const raw = values.map((v) => (v / total) * 1000)
+  const floors = raw.map(Math.floor)
+  let left = 1000 - sum(floors)
+  const order = raw.map((r, i) => ({ i, rem: r - floors[i] })).sort((a, b) => b.rem - a.rem)
+  for (const o of order) {
+    if (left <= 0) break
+    floors[o.i] += 1
+    left -= 1
+  }
+  return floors.map((f) => f / 10)
+}
+
+const pctChange = (now: number | null, then: number | null): number | null =>
+  now === null || then === null || then <= 0 ? null : round(((now - then) / then) * 100, 1)
+
 const warnOn = async <T>(label: string, fn: () => Promise<T>): Promise<T | null> => {
   try {
     return await fn()
@@ -81,12 +104,13 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   const today = new Date(now).toISOString().slice(0, 10)
 
   // Required inputs: if any of these fail the build fails.
-  const [contracts, refdata, fx, dailyRaw, holidays] = await Promise.all([
+  const [contracts, refdata, fx, dailyRaw, holidays, schedules] = await Promise.all([
     fetchContracts(),
     fetchRefdata(),
     fetchUsdRates(),
     fetchDailyMetrics('2026-02-01', addDays(today, 1)),
     noteHolidays(`${today.slice(0, 4)}-01-01`, `${today.slice(0, 4)}-12-31`),
+    warnOn('funding schedules', fetchFundingSchedules),
   ])
   diagnostics.fxLive = fx.live
 
@@ -135,10 +159,17 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   }
   const dayTotal = (r: ClassDay) => r.us + r.world + r.index + r.commodity + r.fx
 
-  // Daily volume: the exchange's own series, minus the local-currency excess.
+  // Daily volume: the exchange's own series, minus the local-currency excess. On the days the candles
+  // run 10x the series, the candle-based excess is 10x too big as well, so it is scaled down first.
+  let excessRemoved = 0
   const dailyAdj = dailyAll.map((r) => {
-    const excess = localExcess.get(r.d) ?? 0
-    return { ...r, vol: excess > 0 && excess < r.vol ? r.vol - excess : r.vol }
+    let excess = localExcess.get(r.d) ?? 0
+    if (excess >= r.vol) excess /= 10
+    if (excess > 0 && excess < r.vol) {
+      excessRemoved += excess
+      return { ...r, vol: r.vol - excess }
+    }
+    return r
   })
 
   // Cross-check before any scaling.
@@ -188,11 +219,48 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   const oiFactor = oiRawNow > 0 && oiNow > 0 ? oiNow / oiRawNow : 1
   const firstLocalDay = [...localExcess.keys()].sort()[0] ?? '9999-12-31'
   diagnostics.oiSeries = { oiFactor: round(oiFactor, 4), firstLocalDay }
-  const daily: DayPoint[] = dailyAdj.map((r) => ({
+  const daily: DayPoint[] = dailyAdj.map((r, i, arr) => ({
     d: r.d,
     vol: round(r.vol),
     oi: round(r.d >= firstLocalDay ? r.oi * oiFactor : r.oi),
+    vol7dAvg: i >= 6 ? round(sum(arr.slice(i - 6, i + 1).map((x) => x.vol)) / 7) : null,
   }))
+
+  // First day each market had volume.
+  const firstTradedOf = new Map<string, string>()
+  for (const [ticker, rows] of dayCandles) {
+    const first = rows.find((c) => c.v > 0 && c.t >= fromMs)
+    if (first) firstTradedOf.set(ticker, new Date(first.t).toISOString().slice(0, 10))
+  }
+  const listings: ListingDay[] = dailyAdj.map((r) => ({
+    d: r.d,
+    markets: [...firstTradedOf.values()].filter((d) => d <= r.d).length,
+  }))
+
+  // Funding. Funding accrues only in the market's funding hours, so the rate is annualised over those.
+  const nowMs = now
+  const pausedNow = contracts.filter((c) => {
+    const sch = schedules?.get(c.ticker)
+    return refs.get(c.ticker)?.status === 'ACTIVE' && sch && !inWindows(sch, nowMs)
+  })
+  const lastRunning = new Map<string, number>()
+  const hist = await poolSettled(pausedNow, CANDLE_CONCURRENCY, (c) =>
+    fetchFundingHistory(c.ticker, c.fundingIntervalMin ?? 60, nowMs - 8 * DAY_MS, nowMs),
+  )
+  pausedNow.forEach((c, i) => {
+    const sch = schedules?.get(c.ticker)
+    const rows = hist[i]
+    if (!sch || !rows) return
+    // Latest rate for an interval that started while funding was running.
+    for (let j = rows.length - 1; j >= 0; j -= 1) {
+      if (inWindows(sch, rows[j].t)) {
+        lastRunning.set(c.ticker, rows[j].rate)
+        break
+      }
+    }
+  })
+  diagnostics.fundingPausedMarkets = pausedNow.length
+  diagnostics.fundingPausedWithRate = lastRunning.size
 
   // Markets.
   const last30 = dayRange(addDays(today, -30), addDays(today, -1))
@@ -204,29 +272,44 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     if (!ref || !cls || ref.status !== 'ACTIVE' || !rate || c.price === null) continue
     const byDay = new Map((dayCandles.get(c.ticker) ?? []).map((x) => [new Date(x.t).toISOString().slice(0, 10), x.v]))
     const hm = holidayMarketFor(ref.hours?.tz, cls)
+    const sch = schedules?.get(c.ticker) ?? null
+    const paused = sch !== null && !inWindows(sch, now)
+    const perInterval = paused ? (lastRunning.get(c.ticker) ?? null) : c.fundingRate
+    const hoursPerWeek = sch ? round(weeklyHours(sch), 2) : 168
     const apr =
-      c.fundingRate === null || !c.fundingIntervalMin
+      perInterval === null || !c.fundingIntervalMin
         ? null
-        : round(c.fundingRate * (60 / c.fundingIntervalMin) * 24 * 365 * 100, 2)
+        : round(perInterval * (60 / c.fundingIntervalMin) * hoursPerWeek * (365 / 7) * 100, 2)
+    const v30 = last30.map((d) => round((byDay.get(d) ?? 0) * rate))
+    const prev7 = sum(v30.slice(16, 23))
+    const last7 = sum(v30.slice(23))
     markets.push({
       ticker: c.ticker,
       symbol: c.symbol,
       class: cls,
       quote: ref.quote,
       price: sig(c.price * rate),
+      localPrice: sig(c.price),
       change24h: ref.change24hPct === null ? null : round(ref.change24hPct, 2),
       vol24h: round(c.vol24h * rate),
       oi: round(c.oi * rate),
       fundingApr: apr,
+      fundingHoursPerWeek: hoursPerWeek,
+      fundingPaused: paused,
       maxLeverage: ref.maxLeverage,
-      sessionNow: sessionAt(ref.hours, now, holidays, hm),
-      vol30d: last30.map((d) => round((byDay.get(d) ?? 0) * rate)),
+      sessionNow: hasReferenceMarket(ref.hours) ? sessionAt(ref.hours, now, holidays, hm) : null,
+      oiShare: 0,
+      vol7dChange: prev7 > 0 ? round(((last7 - prev7) / prev7) * 100, 1) : null,
+      firstTraded: firstTradedOf.get(c.ticker) ?? null,
+      vol30d: v30,
     })
   }
+  const totalOi = sum(markets.map((m) => m.oi))
+  for (const m of markets) m.oiShare = totalOi > 0 ? round(m.oi / totalOi, 5) : 0
   markets.sort((a, b) => b.vol24h - a.vol24h)
 
   // Class totals.
-  const classes: ClassTotal[] = CLASSES.map((cls) => {
+  const classRows = CLASSES.map((cls) => {
     const ms = markets.filter((m) => m.class === cls)
     return {
       class: cls,
@@ -236,8 +319,23 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
       vol30d: sum(classDaily.slice(-30).map((r) => r[cls])),
     }
   })
+  const volPct = percentShares(classRows.map((c) => c.vol30d))
+  const oiPct = percentShares(classRows.map((c) => c.oi))
+  const classes: ClassTotal[] = classRows.map((c, i) => ({ ...c, volShare30dPct: volPct[i], oiSharePct: oiPct[i] }))
 
-  const overview = buildOverview({ now, today, launch, daily, classDaily, markets })
+  const overview = buildOverview({
+    now,
+    today,
+    launch,
+    daily,
+    classDaily,
+    markets,
+    listedOn: (d) => markets.filter((m) => m.firstTraded !== null && m.firstTraded <= d).length,
+    excessRemoved,
+    glitchDays: dailyAdj
+      .filter((r) => r.vol > 1e6 && dayTotal(classRaw.get(r.d)!) / r.vol > 5)
+      .map((r) => r.d),
+  })
 
   const ctx: Ctx = { now, today, rates: fx.rates, refs, classOf, holidays, markets, fxOf }
 
@@ -265,7 +363,9 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     execution,
     funding: buildFunding(markets, tbill),
     traders,
-    calendar,
+    calendar: calendar?.events ?? null,
+    calendarMeta: calendar?.meta ?? null,
+    listings,
   }
 }
 
@@ -276,9 +376,22 @@ type OverviewInput = {
   daily: DayPoint[]
   classDaily: ClassDay[]
   markets: Market[]
+  listedOn: (d: string) => number
+  excessRemoved: number
+  glitchDays: string[]
 }
 
-const buildOverview = ({ now, today, launch, daily, classDaily, markets }: OverviewInput): Overview => {
+const buildOverview = ({
+  now,
+  today,
+  launch,
+  daily,
+  classDaily,
+  markets,
+  listedOn,
+  excessRemoved,
+  glitchDays,
+}: OverviewInput): Overview => {
   const vols = daily.map((r) => r.vol)
   const window = (n: number, back: number) => sum(vols.slice(Math.max(0, vols.length - n - back), vols.length - back))
   const oiOn = (d: string) => daily.find((r) => r.d === d)?.oi ?? null
@@ -297,22 +410,59 @@ const buildOverview = ({ now, today, launch, daily, classDaily, markets }: Overv
     return { low: round(low * (1 - FEE_REBATE)), high: round(high * (1 - FEE_REBATE)) }
   }
 
+  const f30 = fees(classDaily.slice(-30))
+  const f30prev = fees(classDaily.slice(-60, -30))
+  const f7 = fees(classDaily.slice(-7))
+  const f7prev = fees(classDaily.slice(-14, -7))
+  const mid = (f: { low: number; high: number }) => (f.low + f.high) / 2
+  const latest = daily[daily.length - 1]
+  const oi7 = oiOn(addDays(latest.d, -7))
+  const oi30 = oiOn(addDays(latest.d, -30))
+  const byOi = [...markets].sort((a, b) => b.oi - a.oi)
+  const byVol = [...markets].sort((a, b) => b.vol24h - a.vol24h)
+  const totalOi = sum(markets.map((m) => m.oi))
+  const totalVol = sum(markets.map((m) => m.vol24h))
+  const nActive = markets.length
+  const listed7 = listedOn(addDays(today, -7))
+  const listed30 = listedOn(addDays(today, -30))
   return {
     asOf: new Date(now).toISOString(),
     launch,
-    activeMarkets: markets.length,
-    vol24h: sum(markets.map((m) => m.vol24h)),
-    oi: sum(markets.map((m) => m.oi)),
+    activeMarkets: nActive,
+    vol24h: totalVol,
+    oi: totalOi,
     cumulativeVolume: sum(vols),
     vol7d: window(7, 0),
     vol7dPrev: window(7, 7),
     vol30d: window(30, 0),
     vol30dPrev: window(30, 30),
-    oi7dAgo: oiOn(addDays(today, -7)),
-    oi30dAgo: oiOn(addDays(today, -30)),
+    oiSeriesLatest: latest.oi,
+    oiSeriesLatestDay: latest.d,
+    oi7dAgo: oi7,
+    oi30dAgo: oi30,
+    oiChange7dPct: pctChange(latest.oi, oi7),
+    oiChange30dPct: pctChange(latest.oi, oi30),
     turnover30d: turnover === null ? null : round(turnover, 3),
-    fees30d: fees(classDaily.slice(-30)),
+    fees30d: f30,
     feesAllTime: fees(classDaily),
+    growth: {
+      volume: { wow: pctChange(window(7, 0), window(7, 7)), mom: pctChange(window(30, 0), window(30, 30)) },
+      oi: { wow: pctChange(latest.oi, oi7), mom: pctChange(latest.oi, oi30) },
+      activeMarkets: { wow: pctChange(nActive, listed7), mom: pctChange(nActive, listed30) },
+      fees: { wow: pctChange(mid(f7), mid(f7prev)), mom: pctChange(mid(f30), mid(f30prev)) },
+    },
+    concentration: {
+      top10OiShare: totalOi > 0 ? round(sum(byOi.slice(0, 10).map((m) => m.oi)) / totalOi, 4) : 0,
+      top10VolShare: totalVol > 0 ? round(sum(byVol.slice(0, 10).map((m) => m.vol24h)) / totalVol, 4) : 0,
+      marketsUnder1mOi: markets.filter((m) => m.oi < 1e6).length,
+      marketsTotal: nActive,
+    },
+    volumeNote: {
+      candleDiscrepancy: glitchDays.length
+        ? { from: glitchDays[0], to: glitchDays[glitchDays.length - 1], days: glitchDays.length }
+        : null,
+      localCurrencyExcessRemoved: round(excessRemoved),
+    },
   }
 }
 
@@ -358,13 +508,12 @@ const buildTraders = async (): Promise<Traders> => {
     totalPnl: sum(rows.map((r) => r.pnl)),
     totalEquity: sum(rows.map((r) => r.endEquity)),
     profitable: rows.filter((r) => r.pnl > 0).length,
+    returnPctBasis: "The return QFEX's own leaderboard reports for the period. It is not profit divided by starting equity.",
+    profitableOnly: true,
   }
 }
 
-const MAX_ECONOMIC_ALL = 40
-const MAJOR_ECONOMIES = new Set(['US', 'EU', 'GB', 'JP', 'CN', 'CA'])
-
-const buildCalendar = async (ctx: Ctx): Promise<CalendarEvent[]> => {
+const buildCalendar = async (ctx: Ctx): Promise<{ events: CalendarEvent[]; meta: CalendarMeta }> => {
   const from = ctx.today
   const to = addDays(ctx.today, 14)
   const cal = await fetchCalendar(from, to)
@@ -386,10 +535,10 @@ const buildCalendar = async (ctx: Ctx): Promise<CalendarEvent[]> => {
   }
   earnings.sort((a, b) => a.date.localeCompare(b.date) || (b.vol24h ?? 0) - (a.vol24h ?? 0))
 
-  const hasImpact = cal.economic.some((e) => e.impact)
-  let econ = cal.economic
-  if (econ.length >= MAX_ECONOMIC_ALL && hasImpact) econ = econ.filter((e) => e.impact === 'high')
-  if (econ.length > MAX_ECONOMIC_ALL) econ = econ.filter((e) => e.country && MAJOR_ECONOMIES.has(e.country))
+  // Market-moving events only: FOMC, CPI, jobs reports and central-bank rate decisions. Anything else QFEX
+  // flags as high impact (retail sales, GDP, a Danish inflation print) is left out as noise.
+  const KEY_EVENT = /\b(FOMC|CPI|Non[- ]?Farm|NFP|jobs report|Interest Rate|Rate Decision|Overnight Rate|Target Rate|ECB|BoE|BoJ)\b/i
+  const econ = cal.economic.filter((e) => e.impact === 'high' && KEY_EVENT.test(e.name))
   const economic: CalendarEvent[] = econ
     .map((e) => ({
       date: e.date,
@@ -408,8 +557,9 @@ const buildCalendar = async (ctx: Ctx): Promise<CalendarEvent[]> => {
     economicAll: cal.economic.length,
     economicStale: cal.economicStale,
   }
-  return [...earnings, ...economic].sort(
+  const events = [...earnings, ...economic].sort(
     (a, b) => a.date.localeCompare(b.date) || (a.at ?? '').localeCompare(b.at ?? '') || (b.vol24h ?? 0) - (a.vol24h ?? 0),
   )
+  return { events, meta: { stale: cal.economicStale, fetchedAt: cal.economicFetchedAt, from, to } }
 }
 

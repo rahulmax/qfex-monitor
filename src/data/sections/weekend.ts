@@ -2,6 +2,7 @@ import { median, pearson, round, sum } from '../stats'
 import { addDays, localParts, startOfUtcDay } from '../sources/time'
 import { fetchCandles, type Candle } from '../sources/qfex'
 import { poolSettled } from '../sources/http'
+import { hasReferenceMarket } from '../sessions'
 import type { Ctx } from '../context'
 import type { Weekend, WeekendPoint } from '../types'
 
@@ -13,8 +14,11 @@ const US_INDICES = new Set(['US100-USD', 'US500-USD'])
 const isFriday = (day: string) => new Date(`${day}T00:00:00Z`).getUTCDay() === 5
 
 export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
-  const universe = ctx.markets
-    .filter((m) => m.class === 'us' || US_INDICES.has(m.ticker))
+  const candidates = ctx.markets.filter((m) => m.class === 'us' || US_INDICES.has(m.ticker))
+  // Pre-IPO names trade around the clock and have no Friday close to measure from.
+  const excluded = candidates.filter((m) => !hasReferenceMarket(ctx.refs.get(m.ticker)?.hours ?? null)).map((m) => m.symbol)
+  const universe = candidates
+    .filter((m) => hasReferenceMarket(ctx.refs.get(m.ticker)?.hours ?? null))
     .sort((a, b) => sum(b.vol30d) - sum(a.vol30d))
     .slice(0, TOP_MARKETS)
 
@@ -57,19 +61,61 @@ export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
   })
   if (!points.length) throw new Error('no weekend points')
 
-  const meaningful = points.filter((p) => Math.abs(p.weekendMove) >= 0.1 && Math.abs(p.mondayMove) >= 0.1)
-  const same = meaningful.filter((p) => Math.sign(p.weekendMove) === Math.sign(p.mondayMove)).length
-  const corr = pearson(
-    points.map((p) => p.weekendMove),
-    points.map((p) => p.mondayMove),
-  )
+  const stats = (ps: WeekendPoint[]) => {
+    const meaningful = ps.filter((p) => Math.abs(p.weekendMove) >= 0.1 && Math.abs(p.mondayMove) >= 0.1)
+    const same = meaningful.filter((p) => Math.sign(p.weekendMove) === Math.sign(p.mondayMove)).length
+    const corr = pearson(
+      ps.map((p) => p.weekendMove),
+      ps.map((p) => p.mondayMove),
+    )
+    return { hit: meaningful.length ? same / meaningful.length : null, corr }
+  }
+  const all = stats(points)
   const med = median(points.map((p) => Math.abs(p.weekendMove - p.mondayMove)))
+
+  const weeks = [...new Set(points.map((p) => p.week))].sort()
+  const perWeekend = weeks.map((week) => {
+    const ps = points.filter((p) => p.week === week)
+    return {
+      week,
+      n: ps.length,
+      hitRate: (() => {
+        const h = stats(ps).hit
+        return h === null ? null : round(h, 4)
+      })(),
+      meanWeekend: round(sum(ps.map((p) => p.weekendMove)) / ps.length, 3),
+      meanMonday: round(sum(ps.map((p) => p.mondayMove)) / ps.length, 3),
+    }
+  })
+
+  // Least squares: Monday = intercept + slope x weekend.
+  const xs = points.map((p) => p.weekendMove)
+  const ys = points.map((p) => p.mondayMove)
+  const mx = sum(xs) / xs.length
+  const my = sum(ys) / ys.length
+  const sxx = sum(xs.map((x) => (x - mx) ** 2))
+  const slope = sxx > 0 ? sum(xs.map((x, i) => (x - mx) * (ys[i] - my))) / sxx : null
+
+  // Leave one weekend out, in turn: how much do the headline numbers depend on any single weekend?
+  const loo = weeks.map((w) => stats(points.filter((p) => p.week !== w)))
+  const range = (vals: (number | null)[]) => {
+    const v = vals.filter((x): x is number => x !== null)
+    return v.length ? { min: round(Math.min(...v), 4), max: round(Math.max(...v), 4) } : null
+  }
+
   return {
     points: points.sort((a, b) => a.week.localeCompare(b.week) || a.symbol.localeCompare(b.symbol)),
     n: points.length,
-    directionHitRate: meaningful.length ? round(same / meaningful.length, 4) : null,
-    correlation: corr === null ? null : round(corr, 4),
+    weekends: weeks.length,
+    markets: new Set(points.map((p) => p.symbol)).size,
+    excluded,
+    sundayTime: 'Sunday 18:00 New York time (the close of the 17:00 hourly candle); Friday close is 16:00; Monday is 10:00',
+    perWeekend,
+    slope: slope === null ? null : round(slope, 3),
+    intercept: slope === null ? null : round(my - slope * mx, 3),
+    leaveOneOut: { hitRate: range(loo.map((x) => x.hit)), correlation: range(loo.map((x) => x.corr)) },
+    directionHitRate: all.hit === null ? null : round(all.hit, 4),
+    correlation: all.corr === null ? null : round(all.corr, 4),
     medianError: med === null ? null : round(med, 3),
   }
 }
-

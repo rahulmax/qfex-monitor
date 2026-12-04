@@ -54,13 +54,24 @@ export const fetchXyz = async (): Promise<XyzAsset[]> => {
   return out
 }
 
+export type HlCandle = { t: number; usd: number }
+
+/** Candles for one coin, with dollar volume approximated as base volume x close. */
+export const fetchHlCandles = async (coin: string, interval: '1h' | '1d', fromMs: number, toMs: number): Promise<HlCandle[]> => {
+  const rows = await getJson<{ t: number; c: string; v: string }[]>(INFO, {
+    method: 'POST',
+    body: { type: 'candleSnapshot', req: { coin, interval, startTime: fromMs, endTime: toMs } },
+  })
+  return rows.map((r) => ({ t: r.t, usd: Number(r.v) * Number(r.c) })).filter((r) => Number.isFinite(r.usd))
+}
+
 export type L2Book = { bids: [number, number][]; asks: [number, number][] }
 
 /** Order book levels as [price, size in base units], best first. */
-export const fetchL2 = async (coin: string): Promise<L2Book> => {
+export const fetchL2 = async (coin: string, nSigFigs?: 2 | 3 | 4 | 5): Promise<L2Book> => {
   const res = await getJson<{ levels: [{ px: string; sz: string }[], { px: string; sz: string }[]] }>(INFO, {
     method: 'POST',
-    body: { type: 'l2Book', coin },
+    body: nSigFigs ? { type: 'l2Book', coin, nSigFigs } : { type: 'l2Book', coin },
   })
   const conv = (side: { px: string; sz: string }[]) => side.map((l) => [Number(l.px), Number(l.sz)] as [number, number])
   return { bids: conv(res.levels[0]), asks: conv(res.levels[1]) }

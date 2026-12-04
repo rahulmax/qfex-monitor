@@ -9,7 +9,7 @@ type Listing = {
 
 // Listings that are not companies or ETFs by name but are not crypto either.
 const NON_CRYPTO_TICKERS = new Set([
-  'XAU', 'XAG', 'XPT', 'XPD', 'COPPER', 'NATGAS', 'CL', 'BZ', 'TBT', 'SQQQ', 'CRCL', 'OPENAI',
+  'XAU', 'XAG', 'XPT', 'XPD', 'COPPER', 'NATGAS', 'CL', 'BZ', 'TBT', 'SQQQ', 'CRCL', 'OPENAI', 'PAXG', 'XAUT',
 ])
 
 const COMPANY_NAME =

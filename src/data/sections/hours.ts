@@ -1,20 +1,44 @@
-import { holidayMarketFor, sessionAt } from '../sessions'
+import { hasReferenceMarket, holidayMarketFor, sessionAt } from '../sessions'
+import { fetchHlCandles, fetchXyz } from '../sources/hyperliquid'
+import { matchXyz } from './share'
 import { round, sum } from '../stats'
 import { DAY_MS, addDays, localParts, startOfUtcDay, utcDay } from '../sources/time'
 import { fetchCandles } from '../sources/qfex'
 import { poolSettled } from '../sources/http'
 import type { Ctx } from '../context'
-import type { AssetClass, Hours, HourCell, Session } from '../types'
+import type { AssetClass, Hours, HourCell, HoursVsXyz, Session } from '../types'
 
 const SESSIONS: Session[] = ['open', 'extended', 'overnight', 'weekend', 'holiday']
 const NY = 'America/New_York'
 const WINDOW_DAYS = 28
 const TOP_MARKETS = 40
+const SLICE_MS = 5 * 60_000
+
+/**
+ * Share of one hour (starting at `t`) spent in each session, sampled every 5 minutes, so an hour
+ * that straddles an open or close is split rather than given wholly to the session it starts in.
+ */
+const hourSplit = (t: number, at: (ms: number) => Session): Map<Session, number> => {
+  const out = new Map<Session, number>()
+  const n = 3_600_000 / SLICE_MS
+  for (let k = 0; k < n; k += 1) {
+    const s = at(t + k * SLICE_MS)
+    out.set(s, (out.get(s) ?? 0) + 1 / n)
+  }
+  return out
+}
 
 export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const end = startOfUtcDay(ctx.now)
   const start = end - WINDOW_DAYS * DAY_MS
   const top = [...ctx.markets].sort((a, b) => sum(b.vol30d) - sum(a.vol30d)).slice(0, TOP_MARKETS)
+
+  // Tickers both venues list, among the markets measured here.
+  const xyzAssets = await fetchXyz().catch(() => null)
+  const same = xyzAssets
+    ? matchXyz(ctx, xyzAssets).matched.filter((x) => top.some((m) => m.ticker === x.ticker) && hasReferenceMarket(ctx.refs.get(x.ticker)?.hours ?? null))
+    : []
+  const xyzCandles = await poolSettled(same, 8, (x) => fetchHlCandles(x.xyz.coin, '1h', start, end))
 
   const candles = await poolSettled(top, 8, (m) => fetchCandles(m.ticker, '1HOUR', start, end))
 
@@ -24,27 +48,47 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const cellSum = new Map<string, number>()
   let measured = 0
 
+  const excluded: string[] = []
+  const qfexSame = new Map<string, { open: number; closed: number }>()
+  const sameSet = new Set(same.map((x) => x.ticker))
+  const sessionFn = new Map<string, (ms: number) => Session>()
   top.forEach((m, i) => {
     const rows = candles[i]
     const ref = ctx.refs.get(m.ticker)
-    if (!rows || !ref?.hours) return
+    if (!ref?.hours || !hasReferenceMarket(ref.hours)) {
+      excluded.push(m.symbol)
+      return
+    }
+    if (!rows) return
     measured += 1
     const fx = ctx.fxOf(m.ticker)
     const hm = holidayMarketFor(ref.hours.tz, m.class)
+    const at = (ms: number): Session => sessionAt(ref.hours, ms, ctx.holidays, hm) ?? 'open'
+    sessionFn.set(m.ticker, at)
     for (const c of rows) {
       if (c.t < start || c.t >= end) continue
       const vol = c.v * fx
       if (vol <= 0) continue
-      const session = sessionAt(ref.hours, c.t, ctx.holidays, hm) ?? 'open'
-      bySession.set(session, (bySession.get(session) ?? 0) + vol)
-      const ct = classTotal.get(m.class) ?? { all: 0, closed: 0 }
-      ct.all += vol
-      if (session !== 'open') ct.closed += vol
-      classTotal.set(m.class, ct)
       const d = utcDay(c.t)
       const dd = daily.get(d) ?? { open: 0, closed: 0 }
-      if (session === 'open') dd.open += vol
-      else dd.closed += vol
+      const ct = classTotal.get(m.class) ?? { all: 0, closed: 0 }
+      for (const [session, frac] of hourSplit(c.t, at)) {
+        const v = vol * frac
+        bySession.set(session, (bySession.get(session) ?? 0) + v)
+        ct.all += v
+        if (session === 'open') dd.open += v
+        else {
+          ct.closed += v
+          dd.closed += v
+        }
+        if (sameSet.has(m.ticker)) {
+          const q = qfexSame.get(d) ?? { open: 0, closed: 0 }
+          if (session === 'open') q.open += v
+          else q.closed += v
+          qfexSame.set(d, q)
+        }
+      }
+      classTotal.set(m.class, ct)
       daily.set(d, dd)
       const p = localParts(c.t, NY)
       const key = `${p.dow}-${p.hour}`
@@ -69,6 +113,40 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
     }
   }
 
+  let vsXyz: HoursVsXyz | null = null
+  const xyzSame = new Map<string, { open: number; closed: number }>()
+  same.forEach((x, i) => {
+    const rows = xyzCandles[i]
+    const at = sessionFn.get(x.ticker)
+    if (!rows || !at) return
+    for (const c of rows) {
+      if (c.t < start || c.t >= end || c.usd <= 0) continue
+      const d = utcDay(c.t)
+      const dd = xyzSame.get(d) ?? { open: 0, closed: 0 }
+      for (const [session, frac] of hourSplit(c.t, at)) {
+        if (session === 'open') dd.open += c.usd * frac
+        else dd.closed += c.usd * frac
+      }
+      xyzSame.set(d, dd)
+    }
+  })
+  if (xyzSame.size) {
+    const closedShare = (m: Map<string, { open: number; closed: number }>) => {
+      const o = sum([...m.values()].map((v) => v.open))
+      const c = sum([...m.values()].map((v) => v.closed))
+      return o + c > 0 ? round(c / (o + c), 4) : 0
+    }
+    const rows = (m: Map<string, { open: number; closed: number }>) =>
+      [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, v]) => ({ d, open: round(v.open), closed: round(v.closed) }))
+    vsXyz = {
+      tickers: same.map((x) => x.symbol),
+      qfexClosedShare: closedShare(qfexSame),
+      xyzClosedShare: closedShare(xyzSame),
+      xyzDaily: rows(xyzSame),
+      qfexDaily: rows(qfexSame),
+    }
+  }
+
   const total = sum([...bySession.values()])
   return {
     from: utcDay(start),
@@ -88,5 +166,9 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
     daily: [...daily.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([d, v]) => ({ d, open: round(v.open), closed: round(v.closed) })),
+    excludedMarkets: excluded,
+    method:
+      'Each hourly candle is split into 5-minute slices and each slice is counted in the session the reference market was in at that moment. Markets that are open around the clock with no reference market (pre-IPO names) are left out. Early closes on shortened days are not in the exchange calendar, so they are not handled.',
+    vsXyz,
   }
 }

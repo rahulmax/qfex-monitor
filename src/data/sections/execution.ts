@@ -10,23 +10,36 @@ const TICKERS = 10
 const READS = 3
 const READ_GAP_MS = 1000
 
-/** Products on the QFEX fee page that depositors get at the lowest tier for life. */
-const QFEX_LISTED = new Set([
-  'USA500', 'US500', 'SKHYNIX', 'US100', 'SPCX', 'SNDK', 'GOOGL', 'NVDA', 'MU', 'SKHY', 'INTC', 'SAMSUNG',
-  'NBIS', 'CRCL', 'CBRS', 'META', 'TSLA', 'MRVL', 'AAPL', 'AMZN', 'MSFT', 'MSTR',
-])
+/**
+ * QFEX taker fee in bps at the base tier (tier 5, under $2m effective volume), from docs.qfex.com/qfex/fees.md:
+ * 10 bps on stocks, 5 bps on indices, commodities and FX. The lifetime-lowest-tier promotion is ignored,
+ * so both venues are compared at their entry rate.
+ */
+export const qfexTakerBps = (m: Market): number => (m.class === 'us' || m.class === 'world' ? 10 : 5)
 
-/** QFEX taker fee in bps: lowest tier on listed products, otherwise the base tier (tier 5). */
-export const qfexTakerBps = (m: Market): number => {
-  const stock = m.class === 'us' || m.class === 'world'
-  if (QFEX_LISTED.has(m.symbol)) return stock ? 1.5 : 0.6
-  return stock ? 10 : 5
+const FEE_BASIS = {
+  qfex: 'Base tier (tier 5) taker: 10 bps on single stocks, 5 bps on indices, commodities and FX. No volume discounts.',
+  xyz: 'Base tier taker: 0.9 bps on growth-mode markets, 9 bps on the rest (Hyperliquid base rate plus deployer share, 90% off in growth mode). No volume or staking discounts.',
 }
 
-type Read = { spreadBps: number | null; cost10k: number | null; cost100k: number | null; depth10: number | null }
+const SPAN_BPS = 10
 
-/** Walk the asks to buy `usd` dollars. Returns slippage against mid in bps, or null if the book is too thin. */
-const buyCostBps = (asks: [number, number][], mid: number, usd: number, fx: number): number | null => {
+type Read = {
+  spreadBps: number | null
+  cost10k: number | null
+  cost100k: number | null
+  depth10: number | null
+  /** The visible book reaches 10 bps on both sides. */
+  reaches: boolean
+  full10k: boolean
+  full100k: boolean
+}
+
+/**
+ * Walk the asks to buy `usd` dollars. Returns slippage against mid in bps and whether the visible book
+ * could fill it. If it could not, the figure is the slippage on the part that could be filled: a floor.
+ */
+const buyCostBps = (asks: [number, number][], mid: number, usd: number, fx: number): { bps: number; full: boolean } | null => {
   let left = usd
   let qty = 0
   for (const [px, sz] of asks) {
@@ -36,26 +49,61 @@ const buyCostBps = (asks: [number, number][], mid: number, usd: number, fx: numb
     left -= take
     if (left <= 1e-9) break
   }
-  if (left > 1e-6 || qty <= 0) return null
-  const avg = (usd / fx) / qty
-  return (avg / mid - 1) * 1e4
+  const spent = usd - Math.max(left, 0)
+  if (qty <= 0) return null
+  const avg = spent / fx / qty
+  return { bps: (avg / mid - 1) * 1e4, full: left <= 1e-6 }
 }
 
-const readBook = (book: Book, fx: number): Read => {
+/** Distance from mid to the furthest visible level on the thinner side, in bps. */
+const spanBps = (book: Book, mid: number): number => {
+  const bidSpan = book.bids.length ? ((mid - book.bids[book.bids.length - 1][0]) / mid) * 1e4 : 0
+  const askSpan = book.asks.length ? ((book.asks[book.asks.length - 1][0] - mid) / mid) * 1e4 : 0
+  return Math.min(bidSpan, askSpan)
+}
+
+const readBook = (book: Book, fx: number, wide?: Book | null): Read => {
   const bid = book.bids[0]?.[0]
   const ask = book.asks[0]?.[0]
-  if (!bid || !ask || ask < bid) return { spreadBps: null, cost10k: null, cost100k: null, depth10: null }
+  if (!bid || !ask || ask < bid) {
+    return { spreadBps: null, cost10k: null, cost100k: null, depth10: null, reaches: false, full10k: false, full100k: false }
+  }
   const mid = (bid + ask) / 2
-  const depth = (
-    book.bids.filter(([p]) => p >= mid * 0.999).reduce((a, [p, s]) => a + p * s * fx, 0) +
-    book.asks.filter(([p]) => p <= mid * 1.001).reduce((a, [p, s]) => a + p * s * fx, 0)
-  )
+  // Depth and large-order cost come from the aggregated book when the raw one stops short of 10 bps.
+  const deep = wide && spanBps(wide, mid) > spanBps(book, mid) ? wide : book
+  const depth =
+    deep.bids.filter(([p]) => p >= mid * 0.999).reduce((a, [p, s]) => a + p * s * fx, 0) +
+    deep.asks.filter(([p]) => p <= mid * 1.001).reduce((a, [p, s]) => a + p * s * fx, 0)
+  const c10 = buyCostBps(book.asks, mid, 10_000, fx) ?? null
+  const c100 = buyCostBps(book.asks, mid, 100_000, fx)
+  const c100deep = c100 && !c100.full ? buyCostBps(deep.asks, mid, 100_000, fx) : null
+  const best100 = c100deep && c100deep.full ? c100deep : c100
   return {
     spreadBps: ((ask - bid) / mid) * 1e4,
-    cost10k: buyCostBps(book.asks, mid, 10_000, fx),
-    cost100k: buyCostBps(book.asks, mid, 100_000, fx),
+    cost10k: c10 ? c10.bps : null,
+    cost100k: best100 ? best100.bps : null,
     depth10: depth,
+    reaches: spanBps(deep, mid) >= SPAN_BPS,
+    full10k: c10?.full ?? false,
+    full100k: best100?.full ?? false,
   }
+}
+
+/** Aggregated Hyperliquid book that reaches 10 bps, or the widest one available. */
+const fetchWideL2 = async (coin: string, raw: Book): Promise<Book | null> => {
+  const bid = raw.bids[0]?.[0]
+  const ask = raw.asks[0]?.[0]
+  if (!bid || !ask) return null
+  const mid = (bid + ask) / 2
+  if (spanBps(raw, mid) >= SPAN_BPS) return null
+  let best: Book | null = null
+  for (const sf of [5, 4, 3] as const) {
+    const b = await fetchL2(coin, sf).catch(() => null)
+    if (!b) continue
+    if (!best || spanBps(b, mid) > spanBps(best, mid)) best = b
+    if (spanBps(b, mid) >= SPAN_BPS) break
+  }
+  return best
 }
 
 const med = (reads: (number | null)[]): number | null => {
@@ -81,7 +129,7 @@ export const buildExecution = async (ctx: Ctx): Promise<Execution> => {
         fetchL2(p.xyz.coin).catch(() => null),
       ])
       if (q) reads[i].qfex.push(readBook(q, ctx.fxOf(p.ticker)))
-      if (x) reads[i].xyz.push(readBook(x, 1))
+      if (x) reads[i].xyz.push(readBook(x, 1, await fetchWideL2(p.xyz.coin, x)))
     })
   }
 
@@ -104,9 +152,20 @@ export const buildExecution = async (ctx: Ctx): Promise<Execution> => {
         cost100kBps: withFee(med(rs.map((r) => r.cost100k))),
         takerFeeBps: fee === null ? null : round(fee, 2),
         depth10Bps: depth === null ? null : round(depth),
+        depthLowerBound: rs.some((r) => !r.reaches),
+        cost100kLowerBound: rs.some((r) => !r.full100k),
+        session: p.market.sessionNow,
       })
     }
   })
   if (!rows.length) throw new Error('no order books read')
-  return { asOf: new Date().toISOString(), reads: READS, rows }
+  const sessions = picks.map((p) => p.market.sessionNow).filter((x) => x !== null)
+  return {
+    asOf: new Date().toISOString(),
+    reads: READS,
+    readGapMs: READ_GAP_MS,
+    rows,
+    feeBasis: FEE_BASIS,
+    closedAtSampleShare: sessions.length ? round(sessions.filter((x) => x !== 'open').length / sessions.length, 3) : null,
+  }
 }

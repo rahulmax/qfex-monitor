@@ -16,7 +16,14 @@ export type AssetClass = 'us' | 'world' | 'index' | 'commodity' | 'fx'
 /** Where the reference market was when an hour of trading happened. */
 export type Session = 'open' | 'extended' | 'overnight' | 'weekend' | 'holiday'
 
-export type DayPoint = { d: string; vol: number; oi: number }
+export type DayPoint = {
+  d: string
+  vol: number
+  /** One-sided open interest at the close of the day. */
+  oi: number
+  /** Trailing 7-day mean of `vol` (this day and the six before). Null for the first six days. */
+  vol7dAvg: number | null
+}
 
 export type Market = {
   /** QFEX ticker, e.g. 'NVDA-USD'. */
@@ -26,16 +33,32 @@ export type Market = {
   class: AssetClass
   /** Quote currency, e.g. 'USD', 'KRW'. Non-USD markets are converted to USD. */
   quote: string
+  /** Always US dollars, for every market. */
   price: number
+  /** Price in the market's own quote currency (same as `price` for USD markets). */
+  localPrice: number
   /** 24-hour price change in percent, null when QFEX doesn't report one. */
   change24h: number | null
   vol24h: number
   oi: number
-  /** Current funding rate, annualised, percent. Null when funding is paused. */
+  /**
+   * Funding, annualised, percent: hourly rate x funding hours per week x 52.18. Funding only accrues
+   * in the market's funding hours (see `fundingHoursPerWeek`). Null when no rate is available.
+   */
   fundingApr: number | null
+  /** Hours per week funding accrues (168 when QFEX lists no schedule). */
+  fundingHoursPerWeek: number
+  /** True when funding is paused right now, so `fundingApr` is the last rate from while it was running. */
+  fundingPaused: boolean
   maxLeverage: number | null
-  /** Session the reference market is in right now. */
+  /** Session the reference market is in right now. Null for markets with no reference market (pre-IPO names). */
   sessionNow: Session | null
+  /** This market's share of total open interest, fraction 0-1. */
+  oiShare: number
+  /** Volume of the last 7 complete days vs the 7 before, percent. Null when the earlier week had none. */
+  vol7dChange: number | null
+  /** First UTC day with volume, 'YYYY-MM-DD'. Null if it never traded in the window. */
+  firstTraded: string | null
   /** Last 30 complete UTC days of volume, oldest first (sparkline). */
   vol30d: number[]
 }
@@ -53,9 +76,22 @@ export type Overview = {
   vol7dPrev: number
   vol30d: number
   vol30dPrev: number
-  /** OI now vs 7 and 30 days ago (from the daily series). */
+  /**
+   * OI from the daily series, like with like: the close of the latest complete day, and the close 7 and
+   * 30 days before it. `oi` above is the live figure from /md/contracts and is the headline; it runs a
+   * little off the series close because the series is a day-end snapshot.
+   */
+  oiSeriesLatest: number
+  oiSeriesLatestDay: string
   oi7dAgo: number | null
   oi30dAgo: number | null
+  /** `oiSeriesLatest` vs `oi7dAgo` / `oi30dAgo`, percent. */
+  oiChange7dPct: number | null
+  oiChange30dPct: number | null
+  growth: Growth
+  concentration: Concentration
+  /** What the volume totals do and do not include, for the Method page. */
+  volumeNote: VolumeNote
   /** Volume divided by OI over the last 30 days, a daily average. */
   turnover30d: number | null
   /** Estimated exchange fee income, last 30 days, as a low-high range. See the method page. */
@@ -63,9 +99,50 @@ export type Overview = {
   feesAllTime: { low: number; high: number } | null
 }
 
+/** Percent change. `wow` is the last 7 days vs the 7 before, `mom` the last 30 vs the 30 before. */
+export type Change = { wow: number | null; mom: number | null }
+
+export type Growth = {
+  volume: Change
+  /** Series close vs 7 / 30 days earlier. */
+  oi: Change
+  /** Currently active markets that had already traded 7 / 30 days ago, vs today. */
+  activeMarkets: Change
+  /** Midpoint of the estimated fee range. */
+  fees: Change
+}
+
+export type Concentration = {
+  /** Share of total OI held by the ten biggest markets, fraction 0-1. */
+  top10OiShare: number
+  top10VolShare: number
+  marketsUnder1mOi: number
+  marketsTotal: number
+}
+
+export type VolumeNote = {
+  /**
+   * Days on which per-market candle volume is about 10x the exchange's daily series (the candles
+   * and the series disagree by an exact factor; the series is used for all totals).
+   */
+  candleDiscrepancy: { from: string; to: string; days: number } | null
+  /** Dollars of local-currency volume (won, yen, krona) taken out of the daily series, all time. */
+  localCurrencyExcessRemoved: number
+}
+
 export type ClassDay = { d: string } & Record<AssetClass, number>
 
-export type ClassTotal = { class: AssetClass; vol24h: number; oi: number; markets: number; vol30d: number }
+export type ClassTotal = {
+  class: AssetClass
+  vol24h: number
+  oi: number
+  markets: number
+  vol30d: number
+  /** Share of 30-day volume, percent, one decimal. Across classes these add up to exactly 100.0. */
+  volShare30dPct: number
+  /** Share of OI, percent, one decimal. Adds up to exactly 100.0. */
+  oiSharePct: number
+}
 
 export type Venue = {
   key: 'qfex' | 'xyz' | 'ostium' | 'lighterRh' | 'variational'
@@ -77,6 +154,10 @@ export type Venue = {
   /** 24h volume in non-crypto markets, where the source has it. */
   rwaVol24h: number | null
   source: string
+  /** What "open interest" means for this venue in the numbers above, in words. */
+  oiBasis: string
+  /** True when the venue's daily OI is in `Share.history`. */
+  inHistory: boolean
 }
 
 export type ShareDay = { d: string } & Partial<Record<Venue['key'], number>>
@@ -90,11 +171,38 @@ export type Overlap = {
   xyzVol24h: number
 }
 
+/** Daily dollar volume, QFEX vs trade.xyz (all trade.xyz markets, from Hyperliquid daily candles; USD = base volume x close). */
+export type VolumeVenueDay = { d: string; qfex: number; xyz: number; qfexShare: number }
+
+export type XyzVolume = {
+  /** 'all' trade.xyz markets, or 'overlap' = only the tickers QFEX also lists. */
+  universe: 'all'
+  days: VolumeVenueDay[]
+  /** Share over the last 30 / previous 30 days, fraction 0-1. */
+  qfexShare30d: number | null
+  qfexShare30dPrev: number | null
+  /** Trailing-7-day QFEX share, fraction 0-1. */
+  qfexShare7d: number | null
+  /** trade.xyz markets that have candles. */
+  markets: number
+}
+
 export type Share = {
   venues: Venue[]
-  /** Daily OI by venue from DefiLlama, venues that list only non-crypto markets. */
+  /** Daily OI by venue from DefiLlama (QFEX from QFEX's own series). Only venues with `inHistory`. */
   history: ShareDay[]
+  /** Why a venue is not in `history` (Lighter mixes crypto and stocks and the history cannot be split). */
+  historyNote: string
+  /** Day of the latest `history` point. The headline share uses live OI instead; both are shown if they differ. */
+  historyLatestDay: string | null
+  /** QFEX share of tracked OI from the latest history point, fraction 0-1. */
+  historyLatestQfexShare: number | null
+  /** QFEX share of tracked OI from live OI (the headline), fraction 0-1. */
+  headlineQfexShare: number | null
+  /** Rule for tokenized gold and similar (XAUT, PAXG) and crypto-linked stocks. */
+  classificationRule: string
   overlap: Overlap[]
+  xyzVolume: XyzVolume | null
 }
 
 export type HourCell = {
@@ -119,6 +227,23 @@ export type Hours = {
   heatmap: HourCell[]
   /** Daily volume split into reference-market-open vs closed. */
   daily: { d: string; open: number; closed: number }[]
+  /** Markets left out because they have no reference market that closes (pre-IPO names, always open). */
+  excludedMarkets: string[]
+  /** How an hour that straddles a session change is counted. */
+  method: string
+  /** Same measure for trade.xyz on the tickers both venues list, same window, same session logic. */
+  vsXyz: HoursVsXyz | null
+}
+
+export type HoursVsXyz = {
+  /** Tickers measured on both venues. */
+  tickers: string[]
+  qfexClosedShare: number
+  xyzClosedShare: number
+  /** Daily open vs closed dollars, trade.xyz. */
+  xyzDaily: { d: string; open: number; closed: number }[]
+  /** Same tickers on QFEX, daily. */
+  qfexDaily: { d: string; open: number; closed: number }[]
 }
 
 /** One market over one weekend. Moves are percent from Friday's close. */
@@ -135,6 +260,21 @@ export type WeekendPoint = {
 export type Weekend = {
   points: WeekendPoint[]
   n: number
+  /** Number of weekends measured. */
+  weekends: number
+  /** Markets measured. */
+  markets: number
+  /** Markets left out: pre-IPO names and any without a weekday reference close. */
+  excluded: string[]
+  /** Time of the weekend reading, as the Method page words it. */
+  sundayTime: string
+  /** Per weekend stats, oldest first. */
+  perWeekend: { week: string; n: number; hitRate: number | null; meanWeekend: number; meanMonday: number }[]
+  /** Regression of Monday's move on the weekend move: Monday = intercept + slope x weekend. */
+  slope: number | null
+  intercept: number | null
+  /** Range when each weekend is left out in turn. */
+  leaveOneOut: { hitRate: { min: number; max: number } | null; correlation: { min: number; max: number } | null }
   /** Share of weekends where the weekend move had the same sign as Monday's move (moves under 0.1% excluded). */
   directionHitRate: number | null
   /** Pearson correlation between weekend and Monday moves. */
@@ -153,9 +293,25 @@ export type ExecutionRow = {
   takerFeeBps: number | null
   /** Dollars resting within 10 bps of mid, both sides. */
   depth10Bps: number | null
+  /** True when the book shown does not reach 10 bps, so `depth10Bps` is what is visible (a floor). */
+  depthLowerBound: boolean
+  /** True when the $100k order is bigger than the visible book, so `cost100kBps` is a floor (cost to the last level). */
+  cost100kLowerBound: boolean
+  /** Session of the ticker's reference market at sample time. Null for markets with no reference market. */
+  session: Session | null
 }
 
-export type Execution = { asOf: string; reads: number; rows: ExecutionRow[] }
+export type Execution = {
+  asOf: string
+  reads: number
+  /** Milliseconds between reads. */
+  readGapMs: number
+  rows: ExecutionRow[]
+  /** The fee basis used for `takerFeeBps`, per venue, in words. */
+  feeBasis: { qfex: string; xyz: string }
+  /** Share of sampled tickers whose reference market was closed at sample time, fraction 0-1. */
+  closedAtSampleShare: number | null
+}
 
 export type Funding = {
   /** Count of markets by funding bucket, annualised percent. */
@@ -184,6 +340,10 @@ export type Traders = {
   totalPnl: number
   totalEquity: number
   profitable: number
+  /** `returnPct` is the figure QFEX's own API reports; it is not pnl / start equity. */
+  returnPctBasis: string
+  /** QFEX's leaderboard lists profitable accounts only. */
+  profitableOnly: boolean
 }
 
 export type CalendarEvent = {
@@ -196,6 +356,18 @@ export type CalendarEvent = {
   ticker: string | null
   vol24h: number | null
   oi: number | null
+}
+
+/** Markets that have traded, by day: how many had traded by that date (including ones since delisted). */
+export type ListingDay = { d: string; markets: number }
+
+export type CalendarMeta = {
+  /** The economic feed is marked stale by QFEX's API. */
+  stale: boolean
+  /** When QFEX last synced economic events, ISO. */
+  fetchedAt: string | null
+  from: string
+  to: string
 }
 
 export type Snapshot = {
@@ -212,4 +384,6 @@ export type Snapshot = {
   funding: Funding | null
   traders: Traders | null
   calendar: CalendarEvent[] | null
+  calendarMeta: CalendarMeta | null
+  listings: ListingDay[]
 }
