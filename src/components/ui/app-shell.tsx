@@ -1,10 +1,9 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { site } from '@/content/copy'
-import { AsOf } from './as-of'
 import { Brand } from './brand'
 import { Footer } from './footer'
-import { MobileNav, NavList } from './nav'
+import { MobileNav, NavList, SideFoot } from './nav'
 import { Providers } from './providers'
 
 /** Sidebar on large screens, top bar and sheet below that. The content column caps at 80rem. */
@@ -25,9 +24,8 @@ export function AppShell({ asOf, children }: { asOf: string; children: ReactNode
               <Brand />
             </Link>
             <NavList />
-            <div className="mt-auto flex flex-col gap-3 px-3">
-              <AsOf at={asOf} stacked />
-              <p className="text-ink-3 text-xs">{site.disclaimer}</p>
+            <div className="mt-auto">
+              <SideFoot asOf={asOf} />
             </div>
           </div>
         </aside>

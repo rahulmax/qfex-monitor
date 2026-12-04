@@ -6,7 +6,18 @@ import { cn } from '@/lib/cn'
 import { ago, asOf } from '@/lib/format'
 
 /** The time the data was read, in UTC, with a live "x min ago" once the page is interactive. */
-export function AsOf({ at, className, stacked = false }: { at: string; className?: string; stacked?: boolean }) {
+export function AsOf({
+  at,
+  className,
+  stacked = false,
+  small = false,
+}: {
+  at: string
+  className?: string
+  stacked?: boolean
+  /** 10px, for the sidebar foot. */
+  small?: boolean
+}) {
   const [rel, setRel] = useState<string | null>(null)
 
   useEffect(() => {
@@ -17,7 +28,7 @@ export function AsOf({ at, className, stacked = false }: { at: string; className
   }, [at])
 
   return (
-    <p className={cn('text-ink-3 flex text-xs', stacked ? 'flex-col gap-0.5' : 'items-center gap-2', className)}>
+    <p className={cn('text-ink-3 flex', small ? 'text-2xs' : 'text-xs', stacked ? 'flex-col gap-0.5' : 'items-center gap-2', className)}>
       <span className="flex items-center gap-2">
         <span aria-hidden="true" className="relative flex size-1.5">
           <span className="bg-accent-400 size-1.5 rounded-full" />

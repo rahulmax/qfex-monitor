@@ -101,6 +101,12 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 - A row of stats inside a card sizes by the card, not the screen (`@container`): a card is narrower at 1440 beside a neighbour than at 900 on its own.
 - On a phone, axis labels thin to every other one, counted from zero so zero stays. A column that is derived from its neighbour (funding per day) is dropped before the table scrolls.
 
+## Sidebar foot
+
+- The sidebar and the phone menu end with the same foot (`SideFoot` in `src/components/ui/nav.tsx`): the Join QFEX button, then the data time, the disclaimer and the credit.
+- The button is the one solid accent fill on the site. It is a referral link, so it carries `rel="sponsored"` and the disclaimer under it says so. Keep that note whenever the button is shown.
+- Everything under the button is `text-2xs` (10px), the only use of that size.
+
 ## Pages
 
 Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.

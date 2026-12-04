@@ -1,11 +1,12 @@
 'use client'
 
-import { BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
+import { ArrowUpRight, BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
+import { AsOf } from './as-of'
 import { Brand } from './brand'
 
 const ICONS: Record<NavKey, LucideIcon> = {
@@ -15,6 +16,43 @@ const ICONS: Record<NavKey, LucideIcon> = {
   markets: ChartCandlestick,
   leaderboard: Trophy,
   method: BookOpen,
+}
+
+/**
+ * The foot of the sidebar and the phone sheet: the referral button, then the data time,
+ * the disclaimer with the referral note, and the credit, all at 10px so they stay out of the way.
+ */
+export function SideFoot({ asOf }: { asOf?: string }) {
+  return (
+    <div className="flex flex-col gap-4">
+      <a
+        href={site.join.href}
+        target="_blank"
+        rel="sponsored noopener"
+        className="pressable bg-accent-400 hover:bg-accent-300 text-accent-900 flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors duration-150"
+      >
+        {site.join.label}
+        <ArrowUpRight aria-hidden="true" className="size-3.5" />
+      </a>
+      <div className="text-ink-3 text-2xs flex flex-col gap-2 px-3">
+        {asOf ? <AsOf at={asOf} stacked small /> : null}
+        <p>
+          {site.disclaimer} {site.join.note}
+        </p>
+        <p>
+          {site.builtBy.label}{' '}
+          <a
+            href={site.builtBy.href}
+            target="_blank"
+            rel="noopener"
+            className="text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
+          >
+            {site.builtBy.name}
+          </a>
+        </p>
+      </div>
+    </div>
+  )
 }
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -162,6 +200,9 @@ export function MobileNav() {
             </button>
           </div>
           <NavList onNavigate={() => dialog.current?.close()} />
+          <div className="mt-auto">
+            <SideFoot />
+          </div>
         </div>
       </dialog>
     </>

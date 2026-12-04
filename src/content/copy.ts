@@ -13,6 +13,8 @@ export const site = {
     'Volume, open interest, off-hours trading, and venue comparison for QFEX, a perpetual futures exchange for stocks, indices, commodities, and FX. Independent analytics. Not affiliated with QFEX.',
   tagline: 'Independent analytics',
   disclaimer: 'Independent analytics. Not affiliated with QFEX.',
+  join: { label: 'Join QFEX', href: 'https://qfex.com/@r0f33096', note: 'Join QFEX is a referral link.' },
+  builtBy: { label: 'Built by', name: 'rahulmax', href: 'https://rahulmax.com' },
   notAdvice: 'Data comes from public APIs and may be delayed or incomplete. Not investment advice.',
   sourcesLabel: 'Sources',
   sources: [
