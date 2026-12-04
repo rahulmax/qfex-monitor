@@ -4,7 +4,7 @@ import { fetchCandles, type Candle } from '../sources/qfex'
 import { poolSettled } from '../sources/http'
 import { cachedSection, SIX_HOURS } from '../cache'
 import { hasReferenceMarket } from '../sessions'
-import type { Ctx } from '../context'
+import { diagnostics, type Ctx } from '../context'
 import type { Weekend, WeekendPoint } from '../types'
 
 const NY = 'America/New_York'
@@ -37,6 +37,10 @@ export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
   const candles = await poolSettled(universe, 8, (m) =>
     cachedSection(['qfex-1h-weekend', m.ticker, utcDay(to)], SIX_HOURS, () => fetchCandles(m.ticker, '1HOUR', from, to)),
   )
+
+  const missing = candles.filter((r) => r === null).length
+  diagnostics.weekendCandleMissing = missing
+  if (missing > Math.ceil(universe.length * 0.1)) throw new Error(`hourly candles failed for ${missing} of ${universe.length} markets`)
 
   const points: WeekendPoint[] = []
   universe.forEach((m, i) => {

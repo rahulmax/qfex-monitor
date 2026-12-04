@@ -17,7 +17,14 @@ const NON_CRYPTO = new Set([
   'OPENAI', 'ANT', 'VARIATIONAL', 'UNITREE', 'CXMT', 'MINIMAX', 'ZHIPU',
 ])
 
-export type LighterRwa = { oi: number; listings: number; cryptoOi: number; byInstance: { mainnet: number; robinhood: number } }
+export type LighterRwa = {
+  oi: number
+  listings: number
+  cryptoOi: number
+  byInstance: { mainnet: number; robinhood: number }
+  /** Symbols over $100k of open interest that are counted as crypto. A new stock would show up here. */
+  largeCryptoSymbols: string[]
+}
 
 const INSTANCES = {
   mainnet: 'https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails',
@@ -40,6 +47,7 @@ export const fetchLighterRwa = async (): Promise<LighterRwa> => {
   const sums = { mainnet: 0, robinhood: 0 }
   let cryptoOi = 0
   let listings = 0
+  const bigCrypto = new Map<string, number>()
   const pairs = [
     ['mainnet', main],
     ['robinhood', rh],
@@ -51,8 +59,12 @@ export const fetchLighterRwa = async (): Promise<LighterRwa> => {
       if (NON_CRYPTO.has(m.symbol)) {
         sums[key] += side
         listings += 1
-      } else cryptoOi += side
+      } else {
+        cryptoOi += side
+        bigCrypto.set(m.symbol, (bigCrypto.get(m.symbol) ?? 0) + side)
+      }
     }
   }
-  return { oi: sums.mainnet + sums.robinhood, listings, cryptoOi, byInstance: sums }
+  const largeCryptoSymbols = [...bigCrypto].filter(([, v]) => v > 100_000).sort((a, b) => b[1] - a[1]).map(([k]) => k)
+  return { oi: sums.mainnet + sums.robinhood, listings, cryptoOi, byInstance: sums, largeCryptoSymbols }
 }

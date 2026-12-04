@@ -1,4 +1,6 @@
 import { diagnostics, type Ctx } from './context'
+import { runBuild } from './scope'
+import { fetchXyz } from './sources/hyperliquid'
 import { cachedSection, SIX_HOURS } from './cache'
 import { hasReferenceMarket, holidayMarketFor, inWindows, sessionAt, weeklyHours } from './sessions'
 import { buildExecution } from './sections/execution'
@@ -87,6 +89,30 @@ const percentShares = (values: number[]): number[] => {
 const pctChange = (now: number | null, then: number | null): number | null =>
   now === null || then === null || then <= 0 ? null : round(((now - then) / then) * 100, 1)
 
+/** The notes of the most recent finished build, for the snapshot script's report. */
+export let lastDiagnostics: Record<string, unknown> = {}
+
+/** Each section gets this long from when it starts; a slower one becomes null and is filled from the committed snapshot. */
+const SECTION_DEADLINE_MS = 70_000
+
+const withDeadline = <T>(label: string, ms: number, fn: () => Promise<T>): Promise<T> => {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new Error(`${label} over its ${ms / 1000} s deadline`)), ms)
+  })
+  return Promise.race([fn(), late]).finally(() => clearTimeout(timer))
+}
+
+/** Rows whose date falls in the `n` days ending `back` days before the latest row's date. Selected by date, not position. */
+const lastDays = <T extends { d: string }>(rows: T[], n: number, back = 0): T[] => {
+  if (!rows.length) return []
+  const end = addDays(rows[rows.length - 1].d, -back)
+  const start = addDays(end, -(n - 1))
+  return rows.filter((r) => r.d >= start && r.d <= end)
+}
+
+const section = <T>(label: string, fn: () => Promise<T>) => warnOn(label, () => withDeadline(label, SECTION_DEADLINE_MS, fn))
+
 const warnOn = async <T>(label: string, fn: () => Promise<T>): Promise<T | null> => {
   try {
     return await fn()
@@ -96,27 +122,51 @@ const warnOn = async <T>(label: string, fn: () => Promise<T>): Promise<T | null>
   }
 }
 
-const noteHolidays = async (from: string, to: string) => {
-  const h = await warnOn('holidays', () => fetchHolidays(from, to))
-  return h ?? new Map<string, Set<string>>()
-}
+/**
+ * One live build. With `budgetMs`, the build is cancelled when the budget runs out: its requests are
+ * aborted and the promise rejects, so an overrun cannot keep running behind the next build.
+ */
+export const buildSnapshot = (opts: { budgetMs?: number } = {}): Promise<Snapshot> =>
+  runBuild(async (abort) => {
+    let timer: ReturnType<typeof setTimeout> | undefined
+    const overBudget = new Promise<never>((_, reject) => {
+      if (opts.budgetMs) {
+        timer = setTimeout(() => {
+          abort()
+          reject(new Error('live build over budget'))
+        }, opts.budgetMs)
+      }
+    })
+    try {
+      return await Promise.race([buildNow(), overBudget])
+    } finally {
+      clearTimeout(timer)
+    }
+  })
 
-export const buildSnapshot = async (): Promise<Snapshot> => {
-  for (const k of Object.keys(diagnostics)) delete diagnostics[k]
+const buildNow = async (): Promise<Snapshot> => {
   const started = Date.now()
   const now = Date.now()
   const today = new Date(now).toISOString().slice(0, 10)
 
-  // Required inputs: if any of these fail the build fails.
-  const [contracts, refdata, fx, dailyRaw, holidays, schedules] = await Promise.all([
+  // Contracts, reference data, FX and the daily series are required: if any fails the build fails.
+  // Holidays, funding schedules and trade.xyz assets are optional, and what depends on them goes
+  // null (not wrong) when they are missing; the committed snapshot then fills those sections.
+  const [contracts, refdata, fx, dailyRaw, holidaysRaw, schedules, xyz] = await Promise.all([
     fetchContracts(),
     fetchRefdata(),
     fetchUsdRates(),
     fetchDailyMetrics('2026-02-01', addDays(today, 1)),
-    noteHolidays(`${today.slice(0, 4)}-01-01`, `${today.slice(0, 4)}-12-31`),
+    // Covers every lookback (28 days of hours, 12 weekends) and the days ahead, across year ends.
+    warnOn('holidays', () => fetchHolidays(addDays(today, -130), addDays(today, 30))),
     warnOn('funding schedules', fetchFundingSchedules),
+    warnOn('trade.xyz assets', fetchXyz),
   ])
   diagnostics.fxLive = fx.live
+  const holidaysOk = holidaysRaw !== null
+  const holidays = holidaysRaw ?? new Map<string, Set<string>>()
+  if (!holidaysOk) diagnostics.holidays = 'missing: hours and weekend are left out'
+  if (schedules === null) diagnostics.fundingSchedules = 'missing: funding APR is left out'
 
   // Daily series: drop leading empty days and today's partial day.
   const firstVol = dailyRaw.findIndex((r) => r.vol > 0)
@@ -127,23 +177,43 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   const refs = new Map(refdata.map((r) => [r.ticker, r]))
   const classOf = new Map(refdata.map((r) => [r.ticker, classFor(r)]))
   const fxOf = (ticker: string) => fx.rates[refs.get(ticker)?.quote ?? 'USD'] ?? 0
+  // A market whose currency has no rate cannot be converted. Leave it out loudly, and refuse to
+  // publish if what is left out is a meaningful part of open interest.
+  const noRate = contracts.filter((c) => refs.get(c.ticker)?.status === 'ACTIVE' && !fxOf(c.ticker))
+  if (noRate.length) {
+    const skippedOi = sum(noRate.map((c) => c.oi))
+    const totalContractOi = sum(contracts.map((c) => c.oi))
+    diagnostics.skippedNoFxRate = { tickers: noRate.map((c) => c.ticker), oiLocal: round(skippedOi) }
+    if (totalContractOi > 0 && skippedOi / totalContractOi > 0.01) {
+      throw new Error(`no FX rate for markets holding ${round((skippedOi / totalContractOi) * 100, 1)}% of open interest`)
+    }
+  }
 
   // Daily candles for every market that ever traded (active, inactive, delisted).
   const histTickers = refdata.map((r) => r.ticker)
   const fromMs = Date.parse(`${launch}T00:00:00Z`)
   const toMs = startOfUtcDay(now)
-  const candleRows = await poolSettled(histTickers, CANDLE_CONCURRENCY, (t) =>
-    cachedSection(['qfex-1d', t, launch, today], SIX_HOURS, () => fetchCandles(t, '1DAY', fromMs, toMs)),
-  )
+  const fetchDay = (t: string) =>
+    cachedSection(['qfex-1d', t, launch, today], SIX_HOURS, () => fetchCandles(t, '1DAY', fromMs, toMs))
+  const candleRows = await poolSettled(histTickers, CANDLE_CONCURRENCY, fetchDay)
+  // One more try for the ones that failed, then accept only a handful of misses.
+  const failedIdx = candleRows.flatMap((r, i) => (r ? [] : [i]))
+  const retried = await poolSettled(failedIdx, CANDLE_CONCURRENCY, (i) => fetchDay(histTickers[i]))
+  failedIdx.forEach((i, k) => {
+    candleRows[i] = retried[k]
+  })
   const dayCandles = new Map<string, Candle[]>()
-  let candleFailures = 0
+  const candleMissing: string[] = []
   histTickers.forEach((t, i) => {
     const rows = candleRows[i]
     if (rows) dayCandles.set(t, rows)
-    else candleFailures += 1
+    else candleMissing.push(t)
   })
-  diagnostics.candleFailures = candleFailures
-  if (candleFailures > histTickers.length * 0.2) throw new Error(`daily candles failed for ${candleFailures} markets`)
+  diagnostics.candleFailures = candleMissing.length
+  if (candleMissing.length) diagnostics.candleMissing = candleMissing
+  if (candleMissing.length > Math.max(2, Math.ceil(histTickers.length * 0.02))) {
+    throw new Error(`daily candles failed for ${candleMissing.length} markets`)
+  }
 
   // Class daily volume from candles, in USD.
   const days = dayRange(launch, addDays(today, -1))
@@ -184,7 +254,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   // Cross-check before any scaling.
   const gapPct = (a: number, b: number) => (b > 0 ? round(((a - b) / b) * 100, 2) : null)
   const gapOver = (n: number) => {
-    const rows = dailyAdj.slice(-n)
+    const rows = lastDays(dailyAdj, n)
     const mine = sum(rows.map((r) => dayTotal(classRaw.get(r.d)!)))
     return gapPct(mine, sum(rows.map((r) => r.vol)))
   }
@@ -228,12 +298,16 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   const oiFactor = oiRawNow > 0 && oiNow > 0 ? oiNow / oiRawNow : 1
   const firstLocalDay = [...localExcess.keys()].sort()[0] ?? '9999-12-31'
   diagnostics.oiSeries = { oiFactor: round(oiFactor, 4), firstLocalDay }
-  const daily: DayPoint[] = dailyAdj.map((r, i, arr) => ({
-    d: r.d,
-    vol: round(r.vol),
-    oi: round(r.d >= firstLocalDay ? r.oi * oiFactor : r.oi),
-    vol7dAvg: i >= 6 ? round(sum(arr.slice(i - 6, i + 1).map((x) => x.vol)) / 7) : null,
-  }))
+  const volOn = new Map(dailyAdj.map((r) => [r.d, r.vol]))
+  const daily: DayPoint[] = dailyAdj.map((r) => {
+    const week = dayRange(addDays(r.d, -6), r.d).map((d) => volOn.get(d))
+    return {
+      d: r.d,
+      vol: round(r.vol),
+      oi: round(r.d >= firstLocalDay ? r.oi * oiFactor : r.oi),
+      vol7dAvg: week.every((v) => v !== undefined) ? round(sum(week as number[]) / 7) : null,
+    }
+  })
 
   // First day each market had volume.
   const firstTradedOf = new Map<string, string>()
@@ -286,15 +360,16 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     const paused = sch !== null && !inWindows(sch, now)
     const perInterval = paused ? (lastRunning.get(c.ticker) ?? null) : c.fundingRate
     const hoursPerWeek = sch ? round(weeklyHours(sch), 2) : 168
+    // Without the schedules the hours per week are unknown, and a 24/7 guess would overstate stock APR by 46%.
     const apr =
-      perInterval === null || !c.fundingIntervalMin
+      schedules === null || perInterval === null || !c.fundingIntervalMin
         ? null
         : round(perInterval * (60 / c.fundingIntervalMin) * hoursPerWeek * (365 / 7) * 100, 2)
     const v30 = last30.map((d) => round((byDay.get(d) ?? 0) * rate))
     const prev7 = sum(v30.slice(16, 23))
     const last7 = sum(v30.slice(23))
     const aprRaw =
-      perInterval === null || !c.fundingIntervalMin ? null : perInterval * (60 / c.fundingIntervalMin) * hoursPerWeek * (365 / 7) * 100
+      schedules === null || perInterval === null || !c.fundingIntervalMin ? null : perInterval * (60 / c.fundingIntervalMin) * hoursPerWeek * (365 / 7) * 100
     if (aprRaw !== null) rawApr.set(c.ticker, aprRaw)
     markets.push({
       ticker: c.ticker,
@@ -329,7 +404,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
       vol24h: sum(ms.map((m) => m.vol24h)),
       oi: sum(ms.map((m) => m.oi)),
       markets: ms.length,
-      vol30d: sum(classDaily.slice(-30).map((r) => r[cls])),
+      vol30d: sum(lastDays(classDaily, 30).map((r) => r[cls])),
     }
   })
   const volPct = percentShares(classRows.map((c) => c.vol30d))
@@ -350,19 +425,26 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
       .map((r) => r.d),
   })
 
-  const ctx: Ctx = { now, today, rates: fx.rates, refs, classOf, holidays, markets, fxOf }
+  const ctx: Ctx = { now, today, rates: fx.rates, refs, classOf, holidays, markets, fxOf, xyz }
 
   const [share, hours, weekend, execution, traders, calendar, tbill] = await Promise.all([
-    warnOn('share', () => buildShare(ctx, overview, daily)),
-    warnOn('hours', () => buildHours(ctx)),
-    warnOn('weekend', () => buildWeekend(ctx)),
-    warnOn('execution', () => buildExecution(ctx)),
-    warnOn('traders', buildTraders),
-    warnOn('calendar', () => buildCalendar(ctx)),
-    warnOn('tbill', fetchTbill),
+    section('share', () => buildShare(ctx, overview, daily)),
+    section('hours', async () => {
+      if (!holidaysOk) throw new Error('no holiday calendar')
+      return buildHours(ctx)
+    }),
+    section('weekend', async () => {
+      if (!holidaysOk) throw new Error('no holiday calendar')
+      return buildWeekend(ctx)
+    }),
+    section('execution', () => buildExecution(ctx)),
+    section('traders', buildTraders),
+    section('calendar', () => buildCalendar(ctx)),
+    section('tbill', fetchTbill),
   ])
 
   diagnostics.buildSeconds = round((Date.now() - started) / 1000, 1)
+  lastDiagnostics = { ...diagnostics }
   return {
     asOf: new Date(now).toISOString(),
     overview,
@@ -379,6 +461,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     calendar: calendar?.events ?? null,
     calendarMeta: calendar?.meta ?? null,
     listings,
+    staleSections: [],
   }
 }
 
@@ -406,9 +489,9 @@ const buildOverview = ({
   glitchDays,
 }: OverviewInput): Overview => {
   const vols = daily.map((r) => r.vol)
-  const window = (n: number, back: number) => sum(vols.slice(Math.max(0, vols.length - n - back), vols.length - back))
+  const window = (n: number, back: number) => sum(lastDays(daily, n, back).map((r) => r.vol))
   const oiOn = (d: string) => daily.find((r) => r.d === d)?.oi ?? null
-  const last30 = daily.slice(-30).filter((r) => r.oi > 0)
+  const last30 = lastDays(daily, 30).filter((r) => r.oi > 0)
   const turnover = last30.length ? sum(last30.map((r) => r.vol / r.oi)) / last30.length : null
 
   const fees = (rows: ClassDay[]) => {
@@ -423,10 +506,10 @@ const buildOverview = ({
     return { low: round(low * (1 - FEE_REBATE)), high: round(high * (1 - FEE_REBATE)) }
   }
 
-  const f30 = fees(classDaily.slice(-30))
-  const f30prev = fees(classDaily.slice(-60, -30))
-  const f7 = fees(classDaily.slice(-7))
-  const f7prev = fees(classDaily.slice(-14, -7))
+  const f30 = fees(lastDays(classDaily, 30))
+  const f30prev = fees(lastDays(classDaily, 30, 30))
+  const f7 = fees(lastDays(classDaily, 7))
+  const f7prev = fees(lastDays(classDaily, 7, 7))
   const mid = (f: { low: number; high: number }) => (f.low + f.high) / 2
   const latest = daily[daily.length - 1]
   const oi7 = oiOn(addDays(latest.d, -7))

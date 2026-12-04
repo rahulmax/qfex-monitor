@@ -148,6 +148,7 @@ export const snapshotSchema = z.object({
           depth10Bps: n.nullable(),
           depthLowerBound: z.boolean(),
           cost100kLowerBound: z.boolean(),
+          cost10kLowerBound: z.boolean(),
           session: session.nullable(),
         }),
       ),
@@ -191,6 +192,7 @@ export const snapshotSchema = z.object({
     .nullable(),
   calendarMeta: z.object({ stale: z.boolean(), fetchedAt: z.string().nullable(), from: day, to: day }).nullable(),
   listings: z.array(z.object({ d: day, markets: n })),
+  staleSections: z.array(z.string()),
 })
 
 /** Compile-time check that the schema output is assignable to the contract. */

@@ -1,12 +1,12 @@
 import { cachedSection, SIX_HOURS } from '../cache'
 import { hasReferenceMarket, holidayMarketFor, sessionAt } from '../sessions'
-import { fetchHlCandles, fetchXyz } from '../sources/hyperliquid'
+import { fetchHlCandles } from '../sources/hyperliquid'
 import { matchXyz } from './share'
 import { round, sum } from '../stats'
 import { DAY_MS, addDays, localParts, startOfUtcDay, utcDay } from '../sources/time'
 import { fetchCandles } from '../sources/qfex'
 import { poolSettled } from '../sources/http'
-import type { Ctx } from '../context'
+import { diagnostics, type Ctx } from '../context'
 import type { AssetClass, Hours, HourCell, HoursVsXyz, Session } from '../types'
 
 const SESSIONS: Session[] = ['open', 'extended', 'overnight', 'weekend', 'holiday']
@@ -35,7 +35,7 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const top = [...ctx.markets].sort((a, b) => sum(b.vol30d) - sum(a.vol30d)).slice(0, TOP_MARKETS)
 
   // Tickers both venues list, among the markets measured here.
-  const xyzAssets = await fetchXyz().catch(() => null)
+  const xyzAssets = ctx.xyz
   const same = xyzAssets
     ? matchXyz(ctx, xyzAssets).matched.filter((x) => top.some((m) => m.ticker === x.ticker) && hasReferenceMarket(ctx.refs.get(x.ticker)?.hours ?? null))
     : []
@@ -47,6 +47,10 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const candles = await poolSettled(top, 8, (m) =>
     cachedSection(['qfex-1h', m.ticker, utcDay(end)], SIX_HOURS, () => fetchCandles(m.ticker, '1HOUR', start, end)),
   )
+
+  const missing = candles.filter((r) => r === null).length
+  diagnostics.hoursCandleMissing = missing
+  if (missing > Math.ceil(top.length * 0.1)) throw new Error(`hourly candles failed for ${missing} of ${top.length} markets`)
 
   const bySession = new Map<Session, number>(SESSIONS.map((s) => [s, 0]))
   const classTotal = new Map<AssetClass, { all: number; closed: number }>()
@@ -121,10 +125,12 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
 
   let vsXyz: HoursVsXyz | null = null
   const xyzSame = new Map<string, { open: number; closed: number }>()
+  const measuredSame: string[] = []
   same.forEach((x, i) => {
     const rows = xyzCandles[i]
     const at = sessionFn.get(x.ticker)
     if (!rows || !at) return
+    measuredSame.push(x.symbol)
     for (const c of rows) {
       if (c.t < start || c.t >= end || c.usd <= 0) continue
       const d = utcDay(c.t)
@@ -146,7 +152,7 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
     const rows = (m: Map<string, { open: number; closed: number }>) =>
       [...m.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([d, v]) => ({ d, open: round(v.open), closed: round(v.closed) }))
     vsXyz = {
-      tickers: same.map((x) => x.symbol),
+      tickers: measuredSame,
       qfexClosedShare: closedShare(qfexSame),
       xyzClosedShare: closedShare(xyzSame),
       xyzDaily: rows(xyzSame),

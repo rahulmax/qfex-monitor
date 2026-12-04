@@ -1,6 +1,7 @@
 import type { AssetClass, Market } from './types'
 import type { Candle, Holidays, RefMarket } from './sources/qfex'
 import type { UsdRates } from './sources/fx'
+import type { XyzAsset } from './sources/hyperliquid'
 
 /** Everything the sections share, fetched once. */
 export type Ctx = {
@@ -14,9 +15,10 @@ export type Ctx = {
   markets: Market[]
   /** USD per unit of the market's quote currency. */
   fxOf: (ticker: string) => number
+  /** trade.xyz assets, fetched once per build. Null when Hyperliquid could not be read. */
+  xyz: XyzAsset[] | null
 }
 
 export type DayCandles = Map<string, Candle[]>
 
-/** Notes the snapshot script prints and the progress log quotes. Reset on every build. */
-export const diagnostics: Record<string, unknown> = {}
+export { diagnostics } from './scope'

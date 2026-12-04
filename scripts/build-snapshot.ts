@@ -3,8 +3,7 @@ process.env.SNAPSHOT_NO_NEXT_CACHE = '1'
 
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { buildSnapshot } from '../src/data/build'
-import { diagnostics } from '../src/data/context'
+import { buildSnapshot, lastDiagnostics } from '../src/data/build'
 import { sum } from '../src/data/stats'
 import { asSnapshot } from './snapshot-schema'
 
@@ -16,7 +15,7 @@ const main = async () => {
   const runs = Number(process.env.SNAPSHOT_RUNS) || 1
   let snap = await buildSnapshot()
   for (let i = 1; i < runs; i += 1) {
-    console.log(`run ${i} buildSeconds ${diagnostics.buildSeconds}`)
+    console.log(`run ${i} buildSeconds ${lastDiagnostics.buildSeconds}`)
     snap = await buildSnapshot()
   }
   const checked = asSnapshot(snap)
@@ -66,7 +65,7 @@ const main = async () => {
   if (checked.share) console.log('venues        ' + checked.share.venues.map((v) => `${v.key} oi ${usd(v.rwaOi)} vol ${usd(v.rwaVol24h)}`).join(' | '))
   if (checked.traders) console.log(`traders       ${checked.traders.rows.length} rows, total pnl ${usd(checked.traders.totalPnl)}, profitable ${checked.traders.profitable}`)
   if (checked.calendar) console.log(`calendar      ${checked.calendar.length} events`)
-  console.log('diagnostics   ' + JSON.stringify(diagnostics, null, 2))
+  console.log('diagnostics   ' + JSON.stringify(lastDiagnostics, null, 2))
 }
 
 main().catch((err) => {

@@ -11,12 +11,6 @@ const BUILD_BUDGET_MS = 100_000
 /** After a failed live build, serve the committed file for this long before trying again. */
 const RETRY_AFTER_MS = 5 * 60_000
 
-const withBudget = <T>(work: Promise<T>): Promise<T> =>
-  Promise.race([
-    work,
-    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('live build over budget')), BUILD_BUDGET_MS)),
-  ])
-
 /**
  * FRED refuses some cloud hosts, so a live build on Vercel can come back without the T-bill
  * yield. It moves slowly; keep the last value from the committed file rather than drop it.
@@ -27,20 +21,59 @@ const keepTbill = (snap: Snapshot): Snapshot =>
     : snap
 
 /**
- * Hyperliquid rate-limits bursts. When a live build comes back without trade.xyz data, a share
- * without the biggest venue would read far too high, so keep the committed sections instead.
+ * A section a live build could not produce (a Hyperliquid 429, a slow endpoint, a venue that was down)
+ * is filled from the committed snapshot and named in `staleSections`, so the page shows older numbers
+ * rather than none, and a share is never published with a venue counted as zero.
  */
-const keepXyz = (snap: Snapshot): Snapshot => {
-  const next = { ...snap }
-  if (snap.share?.xyzMarkets == null) next.share = committed.share
-  if (snap.hours && !snap.hours.vsXyz && committed.hours?.vsXyz) next.hours = { ...snap.hours, vsXyz: committed.hours.vsXyz }
-  if (!snap.execution) next.execution = committed.execution
+const fillFromCommitted = (snap: Snapshot): Snapshot => {
+  const next: Snapshot = { ...snap }
+  const stale: string[] = []
+  const fill = (name: string, needed: boolean, apply: () => void) => {
+    if (needed) {
+      apply()
+      stale.push(name)
+    }
+  }
+  fill('share', (!snap.share || snap.share.xyzMarkets == null || snap.share.headlineQfexShare == null) && !!committed.share, () => {
+    next.share = committed.share
+  })
+  fill('hours', !snap.hours && !!committed.hours, () => {
+    next.hours = committed.hours
+  })
+  if (next.hours && !next.hours.vsXyz && committed.hours?.vsXyz) {
+    next.hours = { ...next.hours, vsXyz: committed.hours.vsXyz }
+    if (!stale.includes('hours')) stale.push('hours')
+  }
+  fill('weekend', !snap.weekend && !!committed.weekend, () => {
+    next.weekend = committed.weekend
+  })
+  fill('execution', !snap.execution && !!committed.execution, () => {
+    next.execution = committed.execution
+  })
+  fill('traders', !snap.traders && !!committed.traders, () => {
+    next.traders = committed.traders
+  })
+  fill('calendar', !snap.calendar && !!committed.calendar, () => {
+    next.calendar = committed.calendar
+    next.calendarMeta = committed.calendarMeta
+  })
+  fill('funding', !snap.funding && !!committed.funding, () => {
+    next.funding = committed.funding
+    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
+    next.markets = snap.markets.map((m) => {
+      const o = old.get(m.ticker)
+      return o ? { ...m, fundingApr: o.fundingApr, fundingPaused: o.fundingPaused, fundingHoursPerWeek: o.fundingHoursPerWeek } : m
+    })
+  })
+  next.staleSections = stale
   return next
 }
 
-const cached = unstable_cache(async () => keepXyz(keepTbill(await withBudget(buildSnapshot()))), ['snapshot-v3'], {
-  revalidate: 3600,
-})
+const cached = unstable_cache(
+  async () => fillFromCommitted(keepTbill(await buildSnapshot({ budgetMs: BUILD_BUDGET_MS }))),
+  ['snapshot-v4'],
+  { revalidate: 3600 },
+)
 
 let failedAt = 0
 let inFlight: Promise<Snapshot> | null = null

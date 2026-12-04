@@ -1,6 +1,6 @@
 import { median, round } from '../stats'
 import { fetchOrderbook, type Book } from '../sources/qfex'
-import { fetchL2, fetchXyz } from '../sources/hyperliquid'
+import { fetchL2 } from '../sources/hyperliquid'
 import { poolSettled, sleep } from '../sources/http'
 import { matchXyz } from './share'
 import type { Ctx } from '../context'
@@ -111,7 +111,8 @@ const med = (reads: (number | null)[]): number | null => {
 }
 
 export const buildExecution = async (ctx: Ctx): Promise<Execution> => {
-  const xyz = await fetchXyz()
+  const xyz = ctx.xyz
+  if (!xyz) throw new Error('trade.xyz assets unavailable')
   const { matched } = matchXyz(ctx, xyz)
   const byTicker = new Map(ctx.markets.map((m) => [m.ticker, m]))
   const picks = matched
@@ -158,6 +159,7 @@ export const buildExecution = async (ctx: Ctx): Promise<Execution> => {
         takerFeeBps: fee === null ? null : round(fee, 2),
         depth10Bps: depth === null ? null : round(depth),
         depthLowerBound: rs.some((r) => !r.reaches),
+        cost10kLowerBound: rs.some((r) => !r.full10k),
         cost100kLowerBound: rs.some((r) => !r.full100k),
         session: p.market.sessionNow,
       })

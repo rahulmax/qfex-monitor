@@ -312,6 +312,8 @@ export type ExecutionRow = {
   depthLowerBound: boolean
   /** True when the $100k order is bigger than the visible book, so `cost100kBps` is a floor (cost to the last level). */
   cost100kLowerBound: boolean
+  /** True when the visible book could not fill $10k, so `cost10kBps` is a floor. */
+  cost10kLowerBound: boolean
   /** Session of the ticker's reference market at sample time. Null for markets with no reference market. */
   session: Session | null
 }
@@ -401,4 +403,10 @@ export type Snapshot = {
   calendar: CalendarEvent[] | null
   calendarMeta: CalendarMeta | null
   listings: ListingDay[]
+  /**
+   * Sections that this live read could not produce and that were filled from the last committed
+   * snapshot instead, by name ('share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar').
+   * Their numbers can be older than `asOf`.
+   */
+  staleSections: string[]
 }

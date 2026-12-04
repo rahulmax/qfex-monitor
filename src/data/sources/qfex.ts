@@ -251,5 +251,8 @@ export const fetchFundingHistory = async (
 ): Promise<{ t: number; rate: number }[]> => {
   const url = `${BASE}/funding/${encodeURIComponent(ticker)}?intervalMinutes=${intervalMinutes}&fromISO=${new Date(fromMs).toISOString()}&toISO=${new Date(toMs).toISOString()}`
   const res = await getJson<{ data: { windowStart: string; rate: number }[] | null }>(url)
-  return (res.data ?? []).map((r) => ({ t: Date.parse(r.windowStart), rate: Number(r.rate) })).sort((a, b) => a.t - b.t)
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.windowStart), rate: Number(r.rate) }))
+    .filter((r) => Number.isFinite(r.rate))
+    .sort((a, b) => a.t - b.t)
 }

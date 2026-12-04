@@ -1,10 +1,10 @@
 import { round, sum } from '../stats'
 import { fetchOiHistory, OI_SLUGS } from '../sources/defillama'
-import { fetchHlCandles, fetchXyz, type XyzAsset } from '../sources/hyperliquid'
+import { fetchHlCandles, type XyzAsset } from '../sources/hyperliquid'
 import { fetchLighterRwa } from '../sources/lighter'
 import { cachedSection, SIX_HOURS } from '../cache'
 import { poolSettled } from '../sources/http'
-import { startOfUtcDay, utcDay } from '../sources/time'
+import { addDays, startOfUtcDay, utcDay } from '../sources/time'
 import { fetchVariationalRwa } from '../sources/variational'
 import { diagnostics, type Ctx } from '../context'
 import type { DayPoint, Overlap, Overview, Share, ShareDay, Venue, XyzVolume } from '../types'
@@ -59,6 +59,8 @@ const RULE =
   'Classified by the underlying asset, not the wrapper. Tokenized gold (PAXG, XAUT) counts as non-crypto, like the crypto-linked stocks QFEX lists (COIN, MSTR, IBIT). Pre-IPO names count as non-crypto.'
 
 const HISTORY_KEYS = ['xyz', 'ostium'] as const
+/** A venue series older than this, against QFEX's last day, is stale. */
+const MAX_STALE_DAYS = 3
 
 /** Daily dollar volume for every trade.xyz market, summed. Hyperliquid reports base volume, so dollars are base x close. */
 const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Promise<XyzVolume | null> => {
@@ -90,7 +92,10 @@ const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Pro
       return { d: r.d, qfex: r.vol, xyz: round(x), qfexShare: r.vol + x > 0 ? round(r.vol / (r.vol + x), 5) : 0 }
     })
   const window = (n: number, back: number) => {
-    const rs = days.slice(Math.max(0, days.length - n - back), days.length - back)
+    // By date: the n days ending `back` days before the latest day, and all n must be present.
+    const end = addDays(days[days.length - 1].d, -back)
+    const start = addDays(end, -(n - 1))
+    const rs = days.filter((r) => r.d >= start && r.d <= end)
     const q = sum(rs.map((r) => r.qfex))
     const x = sum(rs.map((r) => r.xyz))
     return q + x > 0 && rs.length === n ? round(q / (q + x), 4) : null
@@ -107,7 +112,7 @@ const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Pro
 
 export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]): Promise<Share> => {
   const [xyz, variational, lighter, ...histories] = await Promise.all([
-    settle('xyz', fetchXyz()),
+    Promise.resolve(ctx.xyz),
     settle('variational', fetchVariationalRwa()),
     settle('lighter', fetchLighterRwa()),
     ...HISTORY_KEYS.map((k) => settle(`oi history ${k}`, fetchOiHistory(OI_SLUGS[k]))),
@@ -136,7 +141,9 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
   const latest = (i: number) => {
     const h = histories[i]
     if (!h?.size) return null
-    const lastKey = [...h.keys()].filter((k) => k <= lastDay).sort().pop() as string
+    const lastKey = [...h.keys()].filter((k) => k <= lastDay).sort().pop()
+    // A series that stopped a few days ago is not "now": better no figure than an old one shown as current.
+    if (!lastKey || lastKey < addDays(lastDay, -MAX_STALE_DAYS)) return null
     return round((h.get(lastKey) ?? 0) * factor[HISTORY_KEYS[i]])
   }
 
@@ -180,9 +187,13 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
   const total = sum(venues.map((v) => v.rwaOi ?? 0))
   const qfexNow = venues[0].rwaOi
   const hist = [...history.values()].sort((a, b) => a.d.localeCompare(b.d))
-  const last = hist[hist.length - 1]
+  // Latest day on which every history venue has a point, so a venue that lags a day is never counted as zero.
+  const complete = [...hist].reverse().find((r) => r.qfex != null && HISTORY_KEYS.every((k) => r[k] != null))
+  const last = complete && complete.d >= addDays(lastDay, -MAX_STALE_DAYS) ? complete : undefined
   const lastTotal = last ? sum(HISTORY_KEYS.map((k) => last[k] ?? 0)) + (last.qfex ?? 0) : 0
-  diagnostics.lighter = lighter ? { byInstance: lighter.byInstance, nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
+  const allVenuesRead = venues.every((v) => v.rwaOi != null)
+  if (!allVenuesRead) diagnostics.venuesMissing = venues.filter((v) => v.rwaOi == null).map((v) => v.key)
+  diagnostics.lighter = lighter ? { byInstance: lighter.byInstance, countedAsCrypto: lighter.largeCryptoSymbols, nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
 
   let overlap: Overlap[] = []
   if (xyz) {
@@ -212,8 +223,9 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
       'Lighter and Variational are not in the history: Lighter mixes crypto and stocks and has two instances, and Variational has no history, so neither can be split by day. The history covers QFEX, trade.xyz and Ostium.',
     historyLatestDay: last?.d ?? null,
     historyLatestQfexShare: lastTotal > 0 && last?.qfex != null ? round(last.qfex / lastTotal, 4) : null,
-    // Without trade.xyz (the biggest venue) the share would read far too high, so publish none.
-    headlineQfexShare: xyz && total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
+    // A venue that could not be read would count as zero and push QFEX's share up, so publish no
+    // headline unless all five venues were read. The committed share then fills in (marked stale).
+    headlineQfexShare: allVenuesRead && total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
     classificationRule: RULE,
     overlap,
     xyzMarkets: xyz ? xyz.length : null,
