@@ -15,6 +15,8 @@ type HistogramProps = {
   /** Labels for the edges between bins: one fewer than the bins. An empty label leaves that edge bare. */
   edges: string[]
   ariaLabel: string
+  /** On wide screens, grow past the fixed height to fill the card. */
+  fill?: boolean
   className?: string
 }
 
@@ -29,20 +31,26 @@ const TONE = {
  * A histogram with the count on every bar and the band edges labelled between
  * bars, so the axis reads as a number line and nothing needs a y-axis.
  */
-export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps) {
+export function Histogram({ bins, edges, ariaLabel, fill = false, className }: HistogramProps) {
   const max = Math.max(...bins.map((b) => b.count), 1)
   // On a phone, many edges collide: keep every other one, counted out from zero.
   const crowded = edges.filter(Boolean).length > 6
   const zero = edges.findIndex((e) => /^0(\D|$)/.test(e))
   const anchor = zero === -1 ? 0 : zero
   return (
-    <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', className)}>
-      <div className="border-line-strong grid h-56 auto-cols-fr grid-flow-col items-end gap-1 border-b sm:gap-2">
+    <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', fill && 'xl:flex-1', className)}>
+      {/* The columns stretch to the row, so the bars keep their share of the height when the row grows. */}
+      <div
+        className={cn(
+          'border-line-strong grid h-56 auto-cols-fr grid-flow-col gap-1 border-b sm:gap-2',
+          fill && 'xl:h-auto xl:min-h-56 xl:flex-1',
+        )}
+      >
         {bins.map((bin, k) => (
           <div
             key={bin.key}
             title={`${bin.label}: ${bin.count}`}
-            className="flex h-full min-w-0 flex-col items-center justify-end gap-2"
+            className="flex min-w-0 flex-col items-center justify-end gap-2"
           >
             <span
               className={cn('num draw-fade text-sm font-semibold', bin.count ? 'text-ink' : 'text-ink-4')}

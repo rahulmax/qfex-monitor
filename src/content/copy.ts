@@ -179,6 +179,9 @@ export const markets = {
     filterLabel: 'Asset class',
     all: 'All',
     count: '{n} of {total} markets',
+    big: 'OI over $1M',
+    more: 'Show all {n}',
+    less: 'Show top {n}',
     cols: {
       market: 'Market',
       price: 'Price',

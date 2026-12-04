@@ -38,6 +38,8 @@ type DataTableProps<T> = {
   className?: string
   /** Smaller rows for short tables inside cards. */
   dense?: boolean
+  /** Show only this many rows, counted after sorting. */
+  limit?: number
 }
 
 function compare(a: number | string | null | undefined, b: number | string | null | undefined, dir: Dir) {
@@ -71,6 +73,7 @@ export function DataTable<T>({
   empty,
   className,
   dense = false,
+  limit,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState<{ key: string; dir: Dir } | null>(initialSort ?? null)
   const [more, setMore] = useState(false)
@@ -87,6 +90,7 @@ export function DataTable<T>({
       .sort((a, b) => compare(by(a.row), by(b.row), sort.dir) || a.index - b.index)
       .map(({ row }) => row)
   }, [rows, columns, sort])
+  const shown = limit == null ? sorted : sorted.slice(0, limit)
 
   const toggle = (column: Column<T>) => {
     const first: Dir = column.firstDir ?? (column.align === 'right' ? 'desc' : 'asc')
@@ -244,7 +248,7 @@ export function DataTable<T>({
             </tr>
           </thead>
           <tbody>
-            {sorted.map((row, index) => (
+            {shown.map((row, index) => (
               <tr key={rowKey(row)} className="group/row t-row">
                 {columns.map((column, k) => (
                   <td

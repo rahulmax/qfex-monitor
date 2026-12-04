@@ -47,6 +47,38 @@ export function Chips<T extends string>({ label, options, value, onChange, class
   )
 }
 
+/** One on-off filter, drawn like the chips it sits beside. */
+export function Chip({
+  label,
+  count,
+  pressed,
+  onChange,
+  className,
+}: {
+  label: string
+  count?: number
+  pressed: boolean
+  onChange: (next: boolean) => void
+  className?: string
+}) {
+  return (
+    <button
+      type="button"
+      aria-pressed={pressed}
+      onClick={() => onChange(!pressed)}
+      className={cn(
+        'pressable hit flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
+        'transition-colors duration-150',
+        pressed ? 'surface-raised text-ink' : 'text-ink-2 bg-grey-750 hover:text-ink',
+        className,
+      )}
+    >
+      {label}
+      {count != null ? <span className="num text-ink-3 text-xs">{count}</span> : null}
+    </button>
+  )
+}
+
 type SearchInputProps = {
   label: string
   placeholder?: string

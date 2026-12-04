@@ -36,8 +36,9 @@ export function FundingHistogram({ buckets }: { buckets: Funding['buckets'] }) {
     .slice(0, -1)
     .map((b, k) => (isPoint(b) || isPoint(buckets[k + 1]) ? '' : pct(b.to, 0, b.to !== 0)))
   return (
-    <Draw>
+    <Draw className="xl:flex xl:flex-1 xl:flex-col">
       <Histogram
+        fill
         bins={bins}
         edges={edges}
         ariaLabel={`${t.hist.title}. ${bins.map((b) => `${b.label}: ${b.count}`).join(', ')}.`}

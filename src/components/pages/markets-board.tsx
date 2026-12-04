@@ -9,7 +9,7 @@ import { cn } from '@/lib/cn'
 import { Spark } from '@/components/charts/spark'
 import { SessionBadge } from '@/components/ui/badge'
 import { Card } from '@/components/ui/card'
-import { Chips, SearchInput } from '@/components/ui/controls'
+import { Chip, Chips, SearchInput } from '@/components/ui/controls'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { Delta } from '@/components/ui/delta'
 import { Button, Empty } from '@/components/ui/empty'
@@ -19,6 +19,10 @@ type View = 'table' | 'funding' | 'earnings'
 type Filter = 'all' | AssetClass
 
 const VIEWS: View[] = ['table', 'funding', 'earnings']
+/** Rows shown before "Show all". Past it the table is mostly markets with next to no volume. */
+const TOP = 50
+/** The floor for the open interest filter, in US dollars. */
+const OI_FLOOR = 1_000_000
 const SESSION_RANK = { open: 0, extended: 1, overnight: 2, weekend: 3, holiday: 4 } as const
 
 /** Runs as the page is parsed: a link to a view shows that view before the scripts load. */
@@ -243,44 +247,56 @@ export function marketColumns(maxVol: number): Column<Market>[] {
 function MarketsTable({ markets }: { markets: Market[] }) {
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
+  const [big, setBig] = useState(false)
+  const [all, setAll] = useState(false)
   const maxVol = useMemo(() => Math.max(...markets.map((m) => m.vol24h), 0), [markets])
+  const bigCount = useMemo(() => markets.filter((m) => (m.oi ?? 0) > OI_FLOOR).length, [markets])
 
-  const rows = useMemo(() => {
-    const q = query.trim().toLowerCase()
-    return markets.filter(
-      (m) =>
-        (filter === 'all' || m.class === filter) &&
-        (!q || m.symbol.toLowerCase().includes(q) || m.ticker.toLowerCase().includes(q)),
-    )
-  }, [markets, filter, query])
+  const q = query.trim().toLowerCase()
+  const rows = useMemo(
+    () =>
+      markets.filter(
+        (m) =>
+          (filter === 'all' || m.class === filter) &&
+          (!big || (m.oi ?? 0) > OI_FLOOR) &&
+          (!q || m.symbol.toLowerCase().includes(q) || m.ticker.toLowerCase().includes(q)),
+      ),
+    [markets, filter, big, q],
+  )
+  // A search looks through every market, so its results are never cut short.
+  const capped = !all && !q && rows.length > TOP
+  const shown = capped ? TOP : rows.length
 
   const columns = marketColumns(maxVol)
 
   const reset = () => {
     setFilter('all')
+    setBig(false)
     setQuery('')
   }
 
   return (
     <>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:p-6">
-        <Chips
-          label={t.table.filterLabel}
-          value={filter}
-          onChange={setFilter}
-          className="min-w-0 flex-1 basis-80"
-          options={[
-            { value: 'all' as Filter, label: t.table.all, count: markets.length },
-            ...CLASS_ORDER.map((cls) => ({
-              value: cls as Filter,
-              label: classes[cls].label,
-              dot: CLASS_DOT[cls],
-              count: markets.filter((m) => m.class === cls).length,
-            })).filter((o) => o.count > 0),
-          ]}
-        />
+        <div className="flex min-w-0 flex-1 basis-80 flex-wrap items-center gap-x-6 gap-y-2 pointer-coarse:gap-y-3">
+          <Chips
+            label={t.table.filterLabel}
+            value={filter}
+            onChange={setFilter}
+            options={[
+              { value: 'all' as Filter, label: t.table.all, count: markets.length },
+              ...CLASS_ORDER.map((cls) => ({
+                value: cls as Filter,
+                label: classes[cls].label,
+                dot: CLASS_DOT[cls],
+                count: markets.filter((m) => m.class === cls).length,
+              })).filter((o) => o.count > 0),
+            ]}
+          />
+          <Chip label={t.table.big} count={bigCount} pressed={big} onChange={setBig} />
+        </div>
         <p className="num text-ink-3 hidden text-xs whitespace-nowrap 2xl:block" aria-live="polite">
-          {t.table.count.replace('{n}', String(rows.length)).replace('{total}', String(markets.length))}
+          {t.table.count.replace('{n}', String(shown)).replace('{total}', String(markets.length))}
         </p>
         <SearchInput
           label={t.table.search}
@@ -296,6 +312,7 @@ function MarketsTable({ markets }: { markets: Market[] }) {
         rows={rows}
         rowKey={(m) => m.ticker}
         initialSort={{ key: 'volume', dir: 'desc' }}
+        limit={capped ? TOP : undefined}
         empty={
           <Empty
             title={empty.table.title}
@@ -304,6 +321,13 @@ function MarketsTable({ markets }: { markets: Market[] }) {
           />
         }
       />
+      {!q && rows.length > TOP ? (
+        <div className="border-line flex justify-center border-t p-4">
+          <Button aria-expanded={all} onClick={() => setAll(!all)}>
+            {(all ? t.table.less : t.table.more).replace('{n}', String(all ? TOP : rows.length))}
+          </Button>
+        </div>
+      ) : null}
     </>
   )
 }
