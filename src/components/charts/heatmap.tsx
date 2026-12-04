@@ -12,17 +12,17 @@ const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
 
 /**
- * Seven steps sampled from magma (t = 0.15 to 1), a perceptually even scale from deep purple to pale yellow.
- * The darkest part of magma is skipped so the quietest hours still read against the card.
+ * Seven steps sampled from viridis (t = 0.1 to 1): purple through blue and teal to yellow, perceptually even.
+ * Each step is mixed a little toward the card so the scale sits quietly on the dark surface.
  */
-const STEPS = ['#2c115f', '#5f187f', '#982d80', '#d3436e', '#f8765c', '#febb81', '#fcfdbf']
+const STEPS = ['#482475', '#3b528b', '#2a788e', '#1f988b', '#44bf70', '#9bd93c', '#fde725']
 
 function level(v: number, max: number) {
   if (max <= 0 || v <= 0) return 0
   return Math.min(STEPS.length - 1, Math.floor(Math.sqrt(v / max) * STEPS.length))
 }
 
-const tint = (step: number) => STEPS[step]
+const tint = (step: number) => `color-mix(in oklab, ${STEPS[step]} 85%, var(--color-grey-750))`
 
 /**
  * Hour-of-week heatmap: seven rows (Monday first), 24 columns, New York time.
