@@ -24,6 +24,8 @@ import { Legend } from '@/components/ui/legend'
 import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
+import { cardPictograms } from '@/components/ui/card-pictograms'
+import { Pictogram } from '@/components/ui/pictogram'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -76,6 +78,7 @@ export default async function ComparePage() {
           xyz={sides.xyz}
           execution={execution?.rows ?? []}
           sharedTickers={shared?.tickers.length ?? null}
+          pictogram={<Pictogram icon={cardPictograms.scales} />}
           i={0}
           className="md:col-span-12"
         />
@@ -243,6 +246,7 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
           nested
           title={s.venues.title}
           lede={s.venues.lede}
+          pictogram={<Pictogram icon={cardPictograms.globe} />}
           footnote={s.venues.footnote}
           i={10}
           flush

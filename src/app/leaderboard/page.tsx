@@ -11,6 +11,8 @@ import { Figure } from '@/components/ui/figure'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { PageHeader } from '@/components/ui/page-header'
+import { cardPictograms } from '@/components/ui/card-pictograms'
+import { Pictogram } from '@/components/ui/pictogram'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -67,7 +69,7 @@ export default async function LeaderboardPage() {
         }
       />
       <Grid>
-        <Card i={1} hero className="md:col-span-12 xl:col-span-5">
+        <Card i={1} hero pictogram={<Pictogram icon={cardPictograms.trophy} />} className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.pnl.label}</p>
           <Figure value={usd(data.totalPnl, true)} size="xl" count i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 text-xs">{t.kpi.pnl.note.replace('{n}', String(data.rows.length))}</p>

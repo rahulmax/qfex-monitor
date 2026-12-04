@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState, type CSSProperties } from 'react'
+import { useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { share as t, venues } from '@/content/copy'
 import type { ExecutionRow, Overlap, ShareDay, Venue, VolumeVenueDay } from '@/data/types'
 import { cn } from '@/lib/cn'
@@ -55,6 +55,7 @@ export function Scorecard({
   xyz,
   execution,
   sharedTickers,
+  pictogram,
   i,
   className,
 }: {
@@ -63,6 +64,8 @@ export function Scorecard({
   execution: ExecutionRow[]
   /** How many tickers the off-hours line was measured on. */
   sharedTickers: number | null
+  /** The card's mark, drawn by the page. */
+  pictogram?: ReactNode
   i?: number
   className?: string
 }) {
@@ -124,6 +127,7 @@ export function Scorecard({
   return (
     <Card
       title={c.title}
+      pictogram={pictogram}
       i={i}
       className={className}
       bodyClassName="mt-4"
