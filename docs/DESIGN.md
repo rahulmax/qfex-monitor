@@ -241,4 +241,4 @@ Copy rules, on top of the Copy section:
 
 ## Copy
 
-All visible text is in `src/content/copy.ts` and `src/content/method.ts`, under stable keys. Labels sit next to their values.
+All visible text is in `src/content/copy.ts`, `src/content/method.ts` and `src/content/design.ts`, under stable keys. Client components import `copy.ts`, so all of it ships to every page: text that only one page needs and that runs long (the Method page, the design page) gets its own file. Labels sit next to their values.

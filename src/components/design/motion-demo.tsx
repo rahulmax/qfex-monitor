@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useSyncExternalStore } from 'react'
-import { design as t } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { Card } from '@/components/ui/card'
 import { Button } from '@/components/ui/empty'
 import { Chips } from '@/components/ui/controls'

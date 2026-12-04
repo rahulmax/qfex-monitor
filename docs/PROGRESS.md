@@ -305,3 +305,4 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - First Load JS, same machine, before and after: Overview 291 to 296 kB, Compare 288 to 293, Trading hours 283 to 288, Leaderboard 279 to 283, Markets 160 to 165, Method 123 to 122. The 5 kB is the five state marks and Carbon's icon wrapper, which client components need.
 - DESIGN.md: new Pictograms and Empty and error states sections; Tables, Motion and Loading updated.
 - Shots refreshed for all six pages at 1440 and 390, plus `sort-icon-before/after.png` and `card-pictogram-before/after.png`. typecheck, lint and build pass. Not deployed.
+- Added after the merge of `/design`: its text moved from `copy.ts` to `src/content/design.ts`. In `copy.ts` it shipped to every page (about 3 kB each: Overview 299 kB, Method 126). Now only `/design` loads it, and the other pages are back to 296, 293, 288, 283, 165 and 122 kB. The footer label is `site.designLink`.

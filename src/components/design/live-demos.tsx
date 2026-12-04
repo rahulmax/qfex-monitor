@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { design as t } from '@/content/copy'
+import { design as t } from '@/content/design'
 import type { HourCell } from '@/data/types'
 import { usd } from '@/lib/format'
 import { Heatmap } from '@/components/charts/heatmap'

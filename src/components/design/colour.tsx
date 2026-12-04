@@ -1,5 +1,6 @@
 import { chartColors } from '@/components/charts/tremor/chartColors'
-import { classes, design as t, sessions, venues } from '@/content/copy'
+import { classes, sessions, venues } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { CLASS_COLOR, CLASS_ORDER, SESSION_DOT, SESSION_ORDER, VENUE_COLOR, VENUE_ORDER } from '@/lib/series'
 import { Delta } from '@/components/ui/delta'
 import { Card } from '@/components/ui/card'

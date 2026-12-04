@@ -1,4 +1,4 @@
-import { design as t } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { CLASS_DOT, VENUE_DOT } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import { SessionBadge, ClassTag } from '@/components/ui/badge'

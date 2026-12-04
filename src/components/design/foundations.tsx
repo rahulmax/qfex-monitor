@@ -1,4 +1,4 @@
-import { design as t } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { Card } from '@/components/ui/card'
 import { Stage } from './specimen'
 import { animations, durations, easings, radii, shadows, typeScale } from './tokens'

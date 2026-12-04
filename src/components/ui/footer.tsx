@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { design, site } from '@/content/copy'
+import { site } from '@/content/copy'
 
 export function Footer() {
   return (
@@ -17,7 +17,7 @@ export function Footer() {
           href="/design"
           className="hit text-ink-3 hover:text-ink w-fit transition-colors duration-150"
         >
-          {design.link}
+          {site.designLink}
         </Link>
       </div>
       <div className="flex flex-col gap-2">

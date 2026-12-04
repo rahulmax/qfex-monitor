@@ -1,5 +1,6 @@
 import Link from 'next/link'
-import { design as t, empty } from '@/content/copy'
+import { empty } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { Card } from '@/components/ui/card'
 import { cardPictograms } from '@/components/ui/card-pictograms'
 import { Button, buttonClass, Empty } from '@/components/ui/empty'

@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
-import { design as t, pageMeta } from '@/content/copy'
+import { pageMeta } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { Gallery } from '@/components/design/gallery'
 import { HeatScaleCard, MappingCard, RampsCard, RolesCard, SeriesCard, SeriesKeysCard, SignedCard, TextCard } from '@/components/design/colour'
 import { ElevationCard, MotionTokensCard, RadiusCard, SpacingCard, TypeSampleCard, TypeScaleCard } from '@/components/design/foundations'

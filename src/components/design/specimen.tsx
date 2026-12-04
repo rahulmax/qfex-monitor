@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { design as t } from '@/content/copy'
+import { design as t } from '@/content/design'
 import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
 
