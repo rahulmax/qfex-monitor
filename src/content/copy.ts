@@ -115,7 +115,7 @@ export const pageMeta = (title: string, description: string) => {
 export const empty = {
   section: {
     title: 'No data for this section',
-    body: 'The source returned no data on the last hourly update.',
+    body: 'The source returned no data on the last update. This section is checked again every hour.',
   },
   chart: { title: 'No data for this range', body: 'No values were recorded in this range. Try a wider range.' },
   table: { title: 'No matching rows', body: 'Clear the search or choose another filter.', action: 'Clear filters' },

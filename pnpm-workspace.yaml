@@ -1,4 +1,6 @@
 allowBuilds:
+  '@carbon/icon-helpers': false
+  '@carbon/pictograms-react': false
   esbuild: true
   sharp: true
   unrs-resolver: true

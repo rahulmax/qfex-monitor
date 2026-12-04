@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { common, empty } from '@/content/copy'
+import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { FORMATTERS, axisScale, axisTick, dateDay, dateLong, dateShort, daysBetween, niceMax, pct, type FormatKey } from '@/lib/format'
 import { DOT } from '@/lib/series'
@@ -129,7 +129,7 @@ export function TimeChart({
   }
 
   if (data.length === 0 || max === 0) {
-    return <Empty title={empty.chart.title} body={empty.chart.body} className={HEIGHTS[height]} />
+    return <Empty kind="none" className={HEIGHTS[height]} />
   }
 
   const shared = {

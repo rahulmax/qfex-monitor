@@ -54,6 +54,7 @@ export function MarketsBoard({
   earnings,
   now,
   funding,
+  earningsMark,
 }: {
   markets: Market[]
   /** Null when the calendar could not be read. */
@@ -62,6 +63,8 @@ export function MarketsBoard({
   now: string
   /** The funding view, rendered on the server. */
   funding: ReactNode
+  /** The mark on the earnings card, drawn by the page. */
+  earningsMark?: ReactNode
 }) {
   const [view, setView] = useState<View>('table')
 
@@ -107,6 +110,7 @@ export function MarketsBoard({
         <Card
           title={t.earnings.title}
           lede={t.earnings.lede}
+          pictogram={earningsMark}
           footnote={t.earnings.footnote}
           i={3}
           flush
@@ -332,11 +336,7 @@ function MarketsTable({ markets }: { markets: Market[] }) {
         initialSort={{ key: 'volume', dir: 'desc' }}
         limit={capped ? TOP : undefined}
         empty={
-          <Empty
-            title={empty.table.title}
-            body={empty.table.body}
-            action={<Button onClick={reset}>{empty.table.action}</Button>}
-          />
+          <Empty kind="search" action={<Button onClick={reset}>{empty.table.action}</Button>} />
         }
       />
       {!q && rows.length > TOP ? (
@@ -409,7 +409,7 @@ function EarningsTable({ events, now }: { events: CalendarEvent[] | null; now: s
     },
   ]
   if (!events) return <Empty />
-  if (!events.length) return <Empty title={t.earnings.empty.title} body={t.earnings.empty.body} />
+  if (!events.length) return <Empty kind="none" title={t.earnings.empty.title} body={t.earnings.empty.body} />
   return (
     <DataTable
       caption={t.earnings.title}

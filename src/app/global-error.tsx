@@ -22,13 +22,7 @@ export default function GlobalError({ error, reset }: { error: Error & { digest?
       <body>
         <title>{site.titleTemplate.replace('%s', empty.error.title)}</title>
         <main role="alert" className="surface-card mx-auto my-4 w-[calc(100%-2rem)] max-w-3xl sm:my-12">
-          <Empty
-            titleAs="h1"
-            title={empty.error.title}
-            body={empty.error.body}
-            className="py-24"
-            action={<Button onClick={reset}>{empty.error.action}</Button>}
-          />
+          <Empty kind="error" size="page" action={<Button onClick={reset}>{empty.error.action}</Button>} />
         </main>
       </body>
     </html>
