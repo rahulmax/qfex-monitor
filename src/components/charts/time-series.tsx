@@ -41,7 +41,7 @@ type TimeChartProps = {
   /** Start the y axis at the lowest value instead of zero. Lines only. */
   autoMin?: boolean
   /** Tooltip rows for a day, in place of the plotted values. Lets a ratio show its parts. */
-  tip?: (d: string) => { rows: TipRow[]; total?: { label: string; value: string } } | null
+  tip?: (d: string) => { rows: TipRow[]; total?: { label: string; value: string }; title?: string } | null
   className?: string
 }
 
@@ -101,8 +101,12 @@ export function TimeChart({
 
   const Tip = ({ active, payload }: TooltipProps) => {
     if (!active || !payload?.length) return null
-    const custom = tip?.(String(payload[0].payload._d))
-    if (custom) return <ChartTip title={dateDay(String(payload[0].payload._d))} rows={custom.rows} total={custom.total} />
+    // A chart with its own rows shows nothing on a day without them, rather than switching layout.
+    if (tip) {
+      const d = String(payload[0].payload._d)
+      const custom = tip(d)
+      return custom ? <ChartTip title={custom.title ?? dateDay(d)} rows={custom.rows} total={custom.total} /> : null
+    }
     const items = payload.filter((p) => typeof p.value === 'number')
     const sum = items.reduce((a, p) => a + p.value, 0)
     const shown = kind === 'stacked' || kind === 'percent' ? [...items].reverse() : items

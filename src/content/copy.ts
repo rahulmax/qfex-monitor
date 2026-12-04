@@ -268,8 +268,9 @@ export const share = {
   sharePct: {
     title: 'QFEX share over time',
     lede: { oi: 'Open interest: QFEX ÷ ({venues}).', vol: 'Volume, trailing 7 days: QFEX ÷ ({venues}).' },
-    total: 'Total',
-    split: 'Split on {date}',
+    total: { oi: 'Total', vol: 'Total, 7 days' },
+    split: { oi: 'Split on {date}', vol: 'Split over the 7 days to {date}' },
+    window: '7 days to {date}',
     measure: { label: 'Measure', oi: 'Open interest', vol: 'Volume' },
     series: 'QFEX share',
     stat: { now: 'Latest', high: 'High in range', low: 'Low in range', avg: 'Average in range' },
