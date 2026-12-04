@@ -173,8 +173,8 @@ export const method = {
       {
         key: 'cost',
         term: 'Execution cost',
-        body: 'Estimated cost of an immediate market buy, in basis points. Simulates filling the order across resting ask levels and compares the average fill price to the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each book is sampled three times, one second apart, and the median is kept. A cost marked as a floor means the visible book could not fill the whole order, so the real cost is at least that high.',
-        formula: ['book cost = (average fill price ÷ mid price − 1) × 10,000', 'cost with fee = book cost + taker fee'],
+        body: 'Estimated cost of an immediate market buy, in basis points. Simulates filling the order across resting ask levels and compares the average fill price to the mid price. Spread is the gap between the best bid and the best ask, in basis points of the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each book is sampled three times, one second apart, and the median is kept. A cost marked as a floor means the visible book could not fill the whole order, so the real cost is at least that high.',
+        formula: ['spread = (best ask − best bid) ÷ mid price × 10,000', 'book cost = (average fill price ÷ mid price − 1) × 10,000', 'cost with fee = book cost + taker fee'],
       },
       {
         key: 'qfexFee',

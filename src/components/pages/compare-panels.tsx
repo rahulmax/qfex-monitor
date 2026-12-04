@@ -2,8 +2,9 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import { share as t, venues } from '@/content/copy'
-import type { Overlap, ShareDay, Venue, VolumeVenueDay } from '@/data/types'
-import { DASH, change, dateShort, pct, times, usd } from '@/lib/format'
+import type { ExecutionRow, Overlap, ShareDay, Venue, VolumeVenueDay } from '@/data/types'
+import { cn } from '@/lib/cn'
+import { DASH, bps, change, dateShort, int, pct, share as shareOf, times, usd } from '@/lib/format'
 import { VENUE_COLOR, VENUE_DOT } from '@/lib/series'
 import { TimeChart } from '@/components/charts/time-series'
 import { Card } from '@/components/ui/card'
@@ -15,9 +16,183 @@ import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { sliceRange, useRange } from '@/components/ui/range'
 import { Segmented } from '@/components/ui/segmented'
+import { cost, median } from './execution-panels'
 
 type Key = Venue['key']
 type Row = { d: string } & Partial<Record<Key, number | null>>
+
+/** One venue's side of the scorecard. Null is a measure the source could not give. */
+export type ScoreSide = {
+  /** Percent. */
+  oiGrowth: number | null
+  volGrowth: number | null
+  vol30: number | null
+  oi: number | null
+  /** Fraction 0-1. */
+  offHours: number | null
+  listed: number | null
+}
+
+type ScoreLine = {
+  key: string
+  label: string
+  hint?: string
+  qfex: number | null
+  xyz: number | null
+  text: (v: number | null) => string
+  lowerWins?: boolean
+}
+
+const SCORE_VENUES = ['qfex', 'xyz'] as const
+
+/**
+ * The same measures for QFEX and trade.xyz, side by side. The figure that is
+ * ahead on each line sits on a raised chip; nothing else is said about it.
+ */
+export function Scorecard({
+  qfex,
+  xyz,
+  execution,
+  i,
+  className,
+}: {
+  qfex: ScoreSide
+  xyz: ScoreSide
+  execution: ExecutionRow[]
+  i?: number
+  className?: string
+}) {
+  const c = t.score
+  const of = (venue: 'qfex' | 'xyz') => execution.filter((r) => r.venue === venue)
+  const spread = (venue: 'qfex' | 'xyz') => median(of(venue).map((r) => r.spreadBps))
+  const book = (venue: 'qfex' | 'xyz') => median(of(venue).map((r) => cost(r, 'cost10kBps', 'book')))
+  const lines: ScoreLine[] = [
+    {
+      key: 'oiGrowth',
+      label: c.rows.oiGrowth,
+      qfex: qfex.oiGrowth,
+      xyz: xyz.oiGrowth,
+      text: (v) => pct(v, 1, true),
+    },
+    {
+      key: 'volGrowth',
+      label: c.rows.volGrowth,
+      qfex: qfex.volGrowth,
+      xyz: xyz.volGrowth,
+      text: (v) => pct(v, 1, true),
+    },
+    { key: 'vol30', label: c.rows.vol30, qfex: qfex.vol30, xyz: xyz.vol30, text: (v) => usd(v) },
+    { key: 'oi', label: c.rows.oi, qfex: qfex.oi, xyz: xyz.oi, text: (v) => usd(v) },
+    {
+      key: 'spread',
+      label: c.rows.spread,
+      qfex: spread('qfex'),
+      xyz: spread('xyz'),
+      text: (v) => bps(v),
+      lowerWins: true,
+    },
+    {
+      key: 'cost',
+      label: c.rows.cost,
+      hint: c.hints.cost,
+      qfex: book('qfex'),
+      xyz: book('xyz'),
+      text: (v) => bps(v),
+      lowerWins: true,
+    },
+    {
+      key: 'offHours',
+      label: c.rows.offHours,
+      qfex: qfex.offHours,
+      xyz: xyz.offHours,
+      text: (v) => shareOf(v),
+    },
+    { key: 'listed', label: c.rows.listed, qfex: qfex.listed, xyz: xyz.listed, text: (v) => int(v) },
+  ]
+  const ahead = (line: ScoreLine) => {
+    if (line.qfex == null || line.xyz == null || line.text(line.qfex) === line.text(line.xyz)) return null
+    return line.qfex > line.xyz !== !!line.lowerWins ? 'qfex' : 'xyz'
+  }
+  const half = Math.ceil(lines.length / 2)
+  // With nothing from trade.xyz there is no comparison to show.
+  if (!lines.some((line) => line.xyz != null)) return null
+
+  return (
+    <Card
+      title={c.title}
+      i={i}
+      className={className}
+      bodyClassName="mt-4"
+      actions={
+        <p className="text-ink-2 flex items-center gap-2 text-xs">
+          <span aria-hidden="true" className="bg-grey-700 h-5 w-8 rounded-md" />
+          {c.ahead}
+        </p>
+      }
+    >
+      <div className="grid gap-x-12 md:grid-cols-2">
+        {[lines.slice(0, half), lines.slice(half)].map((group, g) => (
+          <table key={g} className="w-full table-fixed text-sm">
+            <caption className="sr-only">{c.title}</caption>
+            <colgroup>
+              <col />
+              <col className="w-22 sm:w-28" />
+              <col className="w-22 sm:w-28" />
+            </colgroup>
+            {/* On a phone the two halves stack into one list, so the second header is for screen readers only. */}
+            <thead className={cn(g > 0 && 'max-md:sr-only')}>
+              <tr>
+                <td />
+                {SCORE_VENUES.map((venue) => (
+                  <th
+                    key={venue}
+                    scope="col"
+                    className="text-ink-2 h-8 pr-2 text-right align-middle text-xs font-medium"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <span aria-hidden="true" className={`size-2 rounded-full ${VENUE_DOT[venue]}`} />
+                      {venues[venue].label}
+                    </span>
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {group.map((line, k) => {
+                const lead = ahead(line)
+                const last = k === group.length - 1
+                return (
+                  <tr
+                    key={line.key}
+                    className={cn('border-line border-b', last && (g > 0 ? 'border-b-0' : 'md:border-b-0'))}
+                  >
+                    <th scope="row" className="text-ink-2 h-11 py-2 pr-3 text-left font-normal text-balance">
+                      {line.label}
+                      {line.hint ? <Hint text={line.hint} className="ml-2 align-[-3px]" /> : null}
+                    </th>
+                    {SCORE_VENUES.map((venue) => (
+                      <td key={venue} className="num text-right">
+                        <span
+                          className={cn(
+                            'inline-block rounded-md px-2 py-1',
+                            lead === venue ? 'bg-grey-700 text-ink font-semibold' : 'text-ink-2',
+                          )}
+                        >
+                          {line.text(line[venue])}
+                          {lead === venue ? <span className="sr-only">, {c.ahead}</span> : null}
+                        </span>
+                      </td>
+                    ))}
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        ))}
+      </div>
+    </Card>
+  )
+}
 
 type Measure = 'oi' | 'vol'
 
@@ -210,6 +385,7 @@ export function VenueLinesCard({
         kind="line"
         ranged={false}
         height="md"
+        fill
         ariaLabel={title}
       />
     </Card>

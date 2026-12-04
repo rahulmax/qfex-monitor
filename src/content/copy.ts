@@ -232,6 +232,21 @@ export const compare = {
 }
 
 export const share = {
+  score: {
+    title: 'QFEX next to trade.xyz',
+    ahead: 'Ahead',
+    rows: {
+      oiGrowth: 'Open interest growth, 30 days',
+      volGrowth: 'Volume growth, 30 days',
+      vol30: 'Volume, 30 days',
+      oi: 'Open interest',
+      spread: 'Median spread',
+      cost: 'Median cost, $10k order',
+      offHours: 'Off-hours share, shared tickers',
+      listed: 'Listed markets',
+    },
+    hints: { cost: 'Order book only, before fees.' },
+  },
   kpi: {
     share: {
       label: 'QFEX share of tracked open interest',
@@ -253,7 +268,7 @@ export const share = {
     measure: { label: 'Measure', oi: 'Open interest', vol: 'Volume' },
     series: 'QFEX share',
     stat: { now: 'Latest', high: 'High in range', low: 'Low in range', avg: 'Average in range' },
-    differs: 'The live figure above counts {n} venues and reads {live}. This chart covers the {m} with daily history and reads {history} on {date}.',
+    differs: 'Above: {live}, live, across {n} venues. Here: {history} on {date}, across the {m} with daily history.',
   },
   lines: {
     oi: { title: 'Open interest by venue', lede: 'Daily one-sided open interest.' },
@@ -261,8 +276,8 @@ export const share = {
     scale: { label: 'Scale', index: 'Indexed', usd: 'Dollars' },
     index: 'Each line starts at 100',
     footnote: {
-      oi: 'Sources: QFEX API (QFEX) and DefiLlama (others). Venues start on their first reported day.',
-      vol: 'trade.xyz volume is base volume × close from Hyperliquid daily candles, all markets.',
+      oi: 'Lighter and Variational have no daily history that can be split, so they are left out.',
+      vol: 'trade.xyz volume is base volume × close from Hyperliquid daily candles.',
     },
   },
   venues: {
@@ -274,6 +289,7 @@ export const share = {
       vs: 'QFEX open interest divided by the venue’s.',
     },
     mixed: 'Also lists crypto',
+    footnote: 'Classified by the underlying asset: tokenized gold and crypto-linked stocks count as non-crypto.',
   },
   overlap: {
     title: 'Shared tickers',
@@ -368,7 +384,7 @@ export const execution = {
     book: 'Order book only',
     fee: 'With taker fee',
     bookNote: 'Order-book slippage from mid price for one market buy. Fees are left out.',
-    feeNote: 'Adds the taker fee. QFEX: {qfex} trade.xyz: {xyz}',
+    feeNote: 'Adds each venue’s base-tier taker fee, with no discounts. The rates are on the Method page.',
   },
   kpi: {
     spread: { label: 'Median spread', note: 'Best bid to best ask across shared tickers. Unchanged by basis.' },
@@ -392,19 +408,14 @@ export const execution = {
   dots: {
     title: 'Cost by ticker',
     lede: 'Execution cost in basis points. Lower is cheaper.',
-    off: 'A hollow dot is past the end of the scale; its value is on the right.',
-    bound: '≥ means the book ran out before the order filled, so the true cost is higher.',
-    footnote: {
-      spread: 'Spread is the difference between the best bid and best ask.',
-      book: 'Order-book cost is average fill price vs mid price for one market buy, excluding fees.',
-      fee: 'Total cost is order-book slippage from mid price plus the taker fee for one market buy.',
-    },
+    off: 'A hollow dot is off the scale; its value is on the right.',
+    bound: '≥ means at least: the book ran out before the order filled.',
   },
   depth: {
     title: 'Order-book depth',
     lede: 'Dollars resting within 10 bps of mid price, both sides combined.',
-    shown: 'Top {n} of {total} by QFEX depth. The rest are in the table below.',
-    bound: '≥ means the read stopped before 10 bps, so the true depth is larger.',
+    shown: 'Top {n} of {total} by QFEX depth.',
+    bound: '≥ means at least: the read stopped short of 10 bps.',
   },
   table: {
     title: 'All readings',

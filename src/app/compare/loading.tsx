@@ -11,12 +11,27 @@ import {
   TableBones,
 } from '@/components/ui/skeleton'
 
-/** Compare while it loads: the share tiles, the charts under the range control, the venue table, shared tickers, then execution. */
+/** Compare while it loads: the scorecard, the share tiles, the charts under the range control, the venue table, shared tickers, then execution. */
 export default function Loading() {
   return (
     <SkeletonPage>
       <HeaderBones />
       <Grid>
+        <CardBones className="md:col-span-12">
+          <div className="-mt-2 grid gap-x-12 md:grid-cols-2">
+            {[0, 1].map((g) => (
+              <div key={g} className={g ? 'max-md:hidden' : undefined}>
+                {Array.from({ length: 5 }, (_, k) => (
+                  <div key={k} className={k ? 'flex h-11 items-center gap-6' : 'flex h-8 items-center gap-6'}>
+                    <Bone className={k ? (k % 2 ? 'h-2.5 w-40' : 'h-2.5 w-32') : 'h-2.5 w-0'} />
+                    <Bone className="ml-auto h-2.5 w-14" />
+                    <Bone className="h-2.5 w-14" />
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </CardBones>
         <KpiBones size="xl" className="md:col-span-12 xl:col-span-5">
           <div className="flex flex-col gap-3 pt-2">
             <Bone className="h-2 w-full rounded-full" />

@@ -37,7 +37,7 @@ const atLeast = (text: string, bound: boolean) =>
  * The cost of an order on the chosen basis. The snapshot stores cost with the
  * fee included, so the book-only figure takes the fee back out.
  */
-function cost(row: ExecutionRow | null, size: Size, basis: Basis): number | null {
+export function cost(row: ExecutionRow | null, size: Size, basis: Basis): number | null {
   const withFee = row?.[size]
   if (row == null || withFee == null) return null
   if (basis === 'fee') return withFee
@@ -47,7 +47,7 @@ function cost(row: ExecutionRow | null, size: Size, basis: Basis): number | null
 /** A $100k order that ran past the visible book: its cost is a floor. */
 const bounded = (row: ExecutionRow | null, size: Size) => size === 'cost100kBps' && !!row?.cost100kLowerBound
 
-function median(values: (number | null)[]): number | null {
+export function median(values: (number | null)[]): number | null {
   const xs = values.filter((v): v is number => v != null).sort((a, b) => a - b)
   if (!xs.length) return null
   const mid = Math.floor(xs.length / 2)
@@ -181,9 +181,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         className="text-ink-3 -mt-1 max-w-4xl text-xs text-pretty md:col-span-12 xl:-mt-3"
         aria-live="polite"
       >
-        {basis === 'book'
-          ? t.basis.bookNote
-          : t.basis.feeNote.replace('{qfex}', data.feeBasis.qfex).replace('{xyz}', data.feeBasis.xyz)}
+        {basis === 'book' ? t.basis.bookNote : t.basis.feeNote}
       </p>
 
       <Card
@@ -284,7 +282,7 @@ function CostDotsCard({
       nested
       title={t.dots.title}
       lede={t.dots.lede}
-      footnote={`${metric === 'spreadBps' ? t.dots.footnote.spread : t.dots.footnote[basis]}${off ? ` ${t.dots.off}` : ''}${floor ? ` ${t.dots.bound}` : ''}`}
+      footnote={[off ? t.dots.off : null, floor ? t.dots.bound : null].filter(Boolean).join(' ') || undefined}
       i={i}
       className={className}
       actions={

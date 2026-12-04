@@ -1,10 +1,17 @@
 import type { Metadata } from 'next'
-import { common, compare as t, share as s, venues } from '@/content/copy'
+import { common, compare as t, overview as home, share as s, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { dateShort, int, pct, usd } from '@/lib/format'
+import { change, dateShort, int, pct, usd } from '@/lib/format'
 import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
-import { OverlapCard, SharePctCard, VenueLinesCard, VenueTable } from '@/components/pages/compare-panels'
+import {
+  OverlapCard,
+  Scorecard,
+  SharePctCard,
+  VenueLinesCard,
+  VenueTable,
+  type ScoreSide,
+} from '@/components/pages/compare-panels'
 import { ExecutionSection } from '@/components/pages/execution-panels'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
@@ -55,10 +62,51 @@ export default async function ComparePage() {
           .replace('{date}', dateShort(data.historyLatestDay))
       : undefined
 
+  // The scorecard: the same measure, the same window, for both venues.
+  const o = snapshot.overview
+  const xyz = data.venues.find((v) => v.key === 'xyz')
+  const oiGrowth = (key: 'qfex' | 'xyz') => {
+    const series = data.history.filter((day) => day[key] != null)
+    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
+  }
+  const days = volume?.days ?? []
+  const xyzVol = (from: number, to?: number) =>
+    days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null
+  const sides: Record<'qfex' | 'xyz', ScoreSide> = {
+    qfex: {
+      oiGrowth: oiGrowth('qfex'),
+      volGrowth: o.growth.volume.mom,
+      vol30: o.vol30d,
+      oi: qfex?.rwaOi ?? null,
+      offHours: snapshot.hours?.vsXyz?.qfexClosedShare ?? null,
+      listed: snapshot.markets.length,
+    },
+    xyz: {
+      oiGrowth: oiGrowth('xyz'),
+      volGrowth: change(xyzVol(-30), xyzVol(-60, -30)),
+      vol30: xyzVol(-30),
+      oi: xyz?.rwaOi ?? null,
+      offHours: snapshot.hours?.vsXyz?.xyzClosedShare ?? null,
+      listed: data.xyzMarkets,
+    },
+  }
+  const close = {
+    latest: usd(o.oiSeriesLatest),
+    day: dateShort(o.oiSeriesLatestDay),
+    before: usd(o.oi30dAgo),
+  }
+
   return (
     <RangeProvider>
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
       <Grid>
+        <Scorecard
+          qfex={sides.qfex}
+          xyz={sides.xyz}
+          execution={execution?.rows ?? []}
+          i={0}
+          className="md:col-span-12"
+        />
         <Card i={1} hero className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{s.kpi.share.label}</p>
           <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
@@ -102,9 +150,14 @@ export default async function ComparePage() {
           <Kpi
             i={3}
             label={s.kpi.qfexOi.label}
+            hint={home.kpi.oi.hint
+              .replace('{latest}', close.latest)
+              .replace('{day}', close.day)
+              .replace('{before}', close.before)}
             value={usd(qfex?.rwaOi)}
-            delta={snapshot.overview.growth.oi.mom}
+            delta={o.growth.oi.mom}
             deltaLabel={common.vs.d30}
+            note={home.kpi.oi.close.replace('{value}', close.latest).replace('{day}', close.day)}
           >
             <Spark
               values={snapshot.daily.slice(-30).map((day) => day.oi)}
@@ -142,7 +195,7 @@ export default async function ComparePage() {
         <VenueLinesCard
           title={s.lines.oi.title}
           lede={s.lines.oi.lede}
-          footnote={`${s.lines.footnote.oi} ${data.historyNote}`}
+          footnote={now.some((v) => !v.inHistory) ? s.lines.footnote.oi : undefined}
           rows={data.history}
           keys={keys}
           i={7}
@@ -166,7 +219,7 @@ export default async function ComparePage() {
           nested
           title={s.venues.title}
           lede={s.venues.lede}
-          footnote={data.classificationRule}
+          footnote={s.venues.footnote}
           i={10}
           flush
           className="md:col-span-12"
