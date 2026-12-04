@@ -143,3 +143,29 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Tooltips and hints are 13px with `ink` values; the hint icon is `ink-3`. Rank numbers and "paused" are `ink-3`.
 - Phone heatmap: cells are taller than wide, so the day labels fit at 12px without touching. Phone cost plot: the "10" tick is hidden so it no longer runs into "15 bps".
 - `docs/DESIGN.md` has the number rule, the contrast rule, the 12px floor, the bar rule and the nav rule. Shots refreshed for all nine pages at 1440 and 390. typecheck, lint and build pass. Not deployed.
+
+## 2026-12-04 · data, accuracy fixes and new data
+
+Contract changes are additive (`src/data/types.ts`, `scripts/snapshot-schema.ts`). Live build 31 to 35 s (`diagnostics.buildSeconds`), snapshot 263 KB.
+
+Fixes
+- Funding: APR = hourly rate x funding hours per week x 52.18, from `/funding-schedules` (US stocks 120 h/week, no schedule = 168). `fundingHoursPerWeek`, `fundingPaused`. Paused markets show the last rate from while funding ran (from `/funding/{symbol}`), never 0%. OI-weighted average -1.23% to -4.08% (partly a fresher snapshot).
+- Weekend vs Monday: pre-IPO names excluded (`excluded`), `weekends`, `perWeekend`, `slope`/`intercept`, `leaveOneOut` ranges. The Sunday time already matched the Method page (18:00 ET, close of the 17:00 candle); now stated in `sundayTime`.
+- Market share: Ostium halved (DefiLlama adds both sides). Lighter now from Lighter's own API, classified by symbol, `open_interest_usd` halved (two-sided); crypto OI excluded ($239M). Lighter and Variational are not in the history (`inHistory`, `historyNote`). Rule for gold tokens and crypto-linked stocks in `classificationRule`. `historyLatestQfexShare` (4.1%, last complete day, 3 venues) vs `headlineQfexShare` (3.95%, live, 5 venues) are separate labelled fields.
+- Prices: `price` is always USD; `localPrice` is the market's own currency.
+- Depth: Hyperliquid books re-read with `nSigFigs` when 20 levels stop short of 10 bps. Still short: `depthLowerBound`, `cost100kLowerBound` instead of null. QFEX's book has no depth parameter.
+- Fee basis: QFEX tier 5 (10 bps stocks, 5 bps others), trade.xyz 0.9 bps growth / 9 bps standard; `execution.feeBasis`.
+- Traders: `returnPctBasis`, `profitableOnly`.
+- Cumulative volume: the local-currency excess is now removed on all days (on 10x candle days it is scaled down first). $35.636B to $35.600B. `volumeNote.candleDiscrepancy` (2026-04-16 to 2026-07-24, 67 days).
+- Sessions: each hourly candle is split into 5-minute slices; pre-IPO markets have `sessionNow: null` and are out of off-hours share (`excludedMarkets`). Early closes are not in QFEX's calendar, so not handled.
+- OI deltas: series to series (`oiSeriesLatest`, `oiChange7dPct`, `oiChange30dPct`); `oi` stays the live headline.
+- Calendar: high impact AND FOMC/CPI/NFP/central-bank only (39 to 14 economic rows). `calendarMeta` has `stale` and `fetchedAt` (feed stale since 2026-11-29).
+- Class mix: `volShare30dPct`, `oiSharePct`, largest remainder, sum to 100.0.
+
+New data
+- `share.xyzVolume`: daily QFEX vs trade.xyz volume (all 104 trade.xyz markets, USD = base volume x close), 7d/30d/prior-30d QFEX share (12.1% / 10.1% / 11.6%).
+- `hours.vsXyz`: off-hours share on the shared tickers, same window and session logic (QFEX 17.6%, trade.xyz 36.3%).
+- `overview.growth` (WoW, MoM for volume, OI, active markets, fees), `overview.concentration`, `daily[].vol7dAvg`, per market `oiShare`, `vol7dChange`, `firstTraded`, `listings` (market count over time).
+- Execution: `closedAtSampleShare`, per-row `session`, `readGapMs`.
+
+Not built, and why: hourly spread/depth time series (needs a sampler that stores history; no store in this app), trader counts (no public source), liquidations (no public source), per-market OI history (QFEX per-symbol history endpoints return empty).
