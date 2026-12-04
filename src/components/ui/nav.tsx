@@ -8,6 +8,7 @@ import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { AsOf } from './as-of'
 import { Brand } from './brand'
+import { buttonClass } from './empty'
 
 const ICONS: Record<NavKey, LucideIcon> = {
   overview: LayoutGrid,
@@ -29,10 +30,10 @@ export function SideFoot({ asOf }: { asOf?: string }) {
         href={site.join.href}
         target="_blank"
         rel="sponsored noopener"
-        className="pressable hit bg-accent-400 hover:bg-accent-300 text-accent-900 flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors duration-150"
+        className={cn(buttonClass, 'w-full justify-center gap-1.5')}
       >
         {site.join.label}
-        <ArrowUpRight aria-hidden="true" className="size-3.5" />
+        <ArrowUpRight aria-hidden="true" className="text-accent-400 size-3.5" />
       </a>
       <div className="text-ink-3 text-2xs flex flex-col gap-2 px-3">
         {asOf ? <AsOf at={asOf} stacked small /> : null}
