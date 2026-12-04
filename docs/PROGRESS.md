@@ -95,3 +95,17 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Everything derived follows: `overview.oi`, `oi7dAgo`, `oi30dAgo`, `turnover30d`, `classes[].oi`, venue `rwaOi`, `overlap.qfexOi`, funding OI weights, calendar `oi`.
 - trade.xyz (Hyperliquid `openInterest` x mark) is one-sided. Variational is the average of long and short. Ostium and Lighter come from DefiLlama, one-sided.
 - New numbers: OI $184.3M, turnover30d 2.30, QFEX is 3.88% of the OI tracked across the five venues.
+
+## 2026-12-04 · ui, swap to live data and polish pass
+
+- Swap done. Every page and the layout read `getSnapshot` from `@/data`. `src/lib/dev-fixture.ts` and `src/lib/snapshot.ts` are deleted. `pnpm typecheck`, `pnpm lint` and `pnpm build` pass (14 static pages).
+- `src/app/layout.tsx` sets `revalidate = 3600`. The data layer returns the committed snapshot during the build, so nothing registered a revalidate time and the pages would have stayed frozen at the build snapshot.
+- Execution now compares order-book cost by default (cost minus the taker fee read for the market). A "Cost basis" control adds the fee and names the tiers. The medians, the "Cheaper on QFEX" count, the plot and its footnote all follow it. The table shows book cost, fee and cost with fee side by side. On this snapshot QFEX is cheaper on 3 of 10 tickers at $10k and 2 of 9 at $100k on book cost; with fees, fewer. One thin book (PLTR, 54.8 bps) is pinned to the end of the plot's scale and drawn hollow.
+- Overview fees tile shows the low end as "$1.24M+" with the high end beside it and the basis in a hint.
+- Capped bars: the body now fades from the cap to the baseline instead of a flat 30%, on every capped bar in the kit. The sparkline cap is a fixed 2px.
+- Rows: hollow tiles on Market share carry a 30-day trend, the largest venue and rank pips; the overlap card shows ten tickers; a footnote that repeated its lede is gone. Around the clock uses larger class gauges and its daily chart grows to its neighbour's height. Funding adds average funding by asset class. Traders adds the median and last-ranked account.
+- Sidebar: the "As of" block is anchored to the bottom of the viewport-high sticky column. It looked mid-height only in full-page screenshots, which are taller than a viewport. The new shots grow the viewport to the page first.
+- Motion, measured in a production build with Playwright: the staggered entrance and chart draw-in play once, on the first page of a visit (15 cards, done in about 1.3s). A later page runs one 160ms fade with no stagger and no chart draw-in. A range change runs only the segmented thumb (220ms). A basis toggle re-settles only the changed digits in 200ms. The loading skeleton is held back 240ms so a fast page never flashes it.
+- Screenshots in `docs/shots/` retaken on the committed snapshot at 1440 and 390. Also checked at 1024 and 1800: no overflow, no console errors.
+- Open, data side: when the QFEX API returns 500, the live build fails and the fallback is served. During this pass `api.qfex.com/md/contracts` returned 500 for a while, so the review ran on the committed snapshot through `pnpm build && pnpm start`.
+- Left as is: the 90-day bars are hairline-thin on phones; the "10" and "15 bps" axis labels sit close on the phone cost plot; the venue chart defaults to all venues, which flattens everyone but trade.xyz until the control sets it aside.

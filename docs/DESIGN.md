@@ -60,7 +60,7 @@ Hierarchy comes from weight (500, 600) and ink colour before size. In large figu
 ## Charts
 
 - Tremor Raw on recharts 2, in `src/components/charts/tremor`, restyled to the tokens. `TimeChart` and `CategoryBars` wrap them.
-- Bars are capped: a body at 30% with a 2px full-colour cap, at most 24px wide. Lines are 2px. Stacked segments keep a 1.5px gap.
+- Bars are capped: a 2px full-colour cap on a body that fades from about 60% under the cap to about 15% at the baseline, at most 24px wide. The fade keeps a field of thin bars from reading as a flat dark block. The same fade runs on every capped bar: time charts, sparkline bars, bar lists, paired bars, the bullet and the histogram. Lines are 2px. Stacked segments keep a 1.5px gap.
 - One y-axis per chart. Dollar axes show bare numbers under a "Unit: $M" label. Axis maxima are rounded so gridlines land on round numbers.
 - Two or more series get a legend. Every chart has a text name (`role="img"`), and a hover tooltip.
 - Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, bullet, histogram, gauge, sparkline.
@@ -72,8 +72,12 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 - An asset class with no markets, or no volume in the range shown, is left out of the chart, its legend and its filter chip. The other classes keep their colours.
 - A share that is real but rounds to zero reads `<0.1%`, never `0.0%`.
 - One outlier must not flatten the rest. The weekend scatter frames about 97% of the moves and pins the few beyond it to the edge, with a count under the plot. The profit chart leaves off a top account that earned more than three times the next one and says so above the plot. Tooltips and tables always keep the true value.
+- On the cost plot, a reading more than 2.5 times the next one is pinned to the end of the scale and drawn hollow. Its figure stays in the value column and the footnote says what a hollow dot means.
 - When one venue dwarfs the others, a control sets it aside. The scale never goes logarithmic and never gets a second axis.
 - A total is only printed where its parts add up to it. The class donut shows the leading class's share in the centre, not a dollar total.
+- A comparison uses the basis that is the same for both sides. Execution compares order-book cost by default, because the taker fee depends on a trader's tier. A control adds the fee read for each market and names the tiers. Every figure on the page follows the control, and the table shows both bases side by side.
+- An estimate with a wide range shows its low end as the figure, marked `+`, with the high end beside it and the basis in a hint.
+- Cards in a row share a height. A card that would be hollow gets content that earns the space (a trend, the other end of a list, a breakdown) or its neighbour's chart grows to match (`TimeChart fill`). A footnote that repeats the lede is removed.
 - On a phone, axis labels thin to every other one, counted from zero so zero stays. A column that is derived from its neighbour (funding per day) is dropped before the table scrolls.
 
 ## Motion
@@ -82,14 +86,18 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out`
 
 | What | How |
 | --- | --- |
-| Cards on page load | Fade and 8px rise, 280ms, staggered 45ms by `--i` |
-| KPI figures | Characters settle in turn (`settle`) |
-| Chart series | Draw in once when first scrolled into view (`Draw`, 900ms). Never again: range changes and refreshes are instant. |
+| Cards, first page of a visit | Fade and 8px rise, 280ms, staggered 45ms by `--i` |
+| Cards, every later page | One 160ms fade, no rise, no stagger |
+| KPI figures | Characters settle in turn (`settle`) on the first page. After that a figure that changes re-settles in 200ms with no stagger, and only the characters that changed move. |
+| Chart series | Draw in once when first scrolled into view on the first page (`Draw`, 900ms). Range changes, toggles and later pages are instant. |
+| Loading skeleton | Held back 240ms, so a fast page never flashes it |
 | Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard and on first paint |
 | Pressables | `scale(0.97)` on `:active`, 140ms |
 | Hover | Only under `(hover: hover) and (pointer: fine)` |
 | Tooltips | 160ms from their origin; instant once one is open |
 | Mobile sheet | 280ms slide, native `<dialog>` |
+
+`Providers` sets two flags on the root element: `data-loaded` once the first entrance is over, `data-nav` once the visitor has moved to another page. The stylesheet shortens the entrance under the first and turns chart draw-in off under the second. Only timing and distance change, never the animation name, so nothing already on screen replays when a flag lands.
 
 Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-motion` everything becomes a short fade.
 
