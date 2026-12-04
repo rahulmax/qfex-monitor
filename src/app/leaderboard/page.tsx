@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { traders as t } from '@/content/copy'
+import { pageMeta, traders as t } from '@/content/copy'
 import { getSnapshot } from '@/data'
 import { dateShort, pct, share, sharesOf, usd } from '@/lib/format'
 import { Leaderboard, PnlByRank } from '@/components/pages/leaderboard-panels'
@@ -12,7 +12,7 @@ import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { PageHeader } from '@/components/ui/page-header'
 
-export const metadata: Metadata = { title: t.title, description: t.description }
+export const metadata: Metadata = pageMeta(t.title, t.description)
 
 export default async function LeaderboardPage() {
   const snapshot = await getSnapshot()

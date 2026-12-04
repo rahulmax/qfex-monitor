@@ -1,11 +1,15 @@
+import type { Metadata } from 'next'
 import Link from 'next/link'
 import { empty } from '@/content/copy'
 import { Empty } from '@/components/ui/empty'
+
+export const metadata: Metadata = { title: empty.notFound.title }
 
 export default function NotFound() {
   return (
     <div className="surface-card enter mt-2">
       <Empty
+        titleAs="h1"
         title={empty.notFound.title}
         body={empty.notFound.body}
         className="py-24"

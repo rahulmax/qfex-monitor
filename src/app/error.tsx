@@ -11,7 +11,7 @@ export default function PageError({ error, reset }: { error: Error & { digest?: 
 
   return (
     <div role="alert" className="surface-card enter mt-2">
-      <Empty title={empty.error.title} body={empty.error.body} className="py-24" action={<Button onClick={reset}>{empty.error.action}</Button>} />
+      <Empty titleAs="h1" title={empty.error.title} body={empty.error.body} className="py-24" action={<Button onClick={reset}>{empty.error.action}</Button>} />
     </div>
   )
 }
