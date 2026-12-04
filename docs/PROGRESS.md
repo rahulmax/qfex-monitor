@@ -259,3 +259,12 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - Scorecard key: the empty pill is now a sample cell reading "Ahead", same fill and weight as the leading cells.
 - Shots refreshed for Overview, Compare and Markets. typecheck, lint and build pass. Not deployed.
 
+
+## 2026-12-04, 08:55 UTC · Orchestrator: review fixes deployed
+
+- Deployed cd84449 to https://qfex-monitor.vercel.app. Six pages and the API checks return 200, the five old routes return 308 to their new homes, and unknown paths return 404.
+- Final verification ran on a local production build. Core numbers: all items fixed. Derived numbers: all items fixed. UX: no console errors, no overflow, layout shift at most 0.0002. The last UI nits were fixed in cd84449.
+- Still open:
+  - Confirm the first hourly live refresh on Vercel. It should move "As of" past 08:15 UTC and must not log "[snapshot] live build failed". This is the first run of the nested section caches in the Next runtime.
+  - Ask QFEX two questions: which source is right for the April to July volume (candles run 10x the daily series), and whether ETFs are charged at the single-stock fee.
+  - Spread and depth over time, per-market OI history, and a new-listings timeline need stored history. That needs a storage decision first.
