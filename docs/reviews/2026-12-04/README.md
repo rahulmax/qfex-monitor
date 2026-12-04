@@ -16,5 +16,6 @@ Accuracy, value and UX reviews of QFEX Monitor, the fix reports that answered th
 | `06-copy-brief-argon.md` | Brief for the first copy pass (Antigravity, Orchestrator Argon) |
 | `06-copy-brief-hydrogen.md`, `06-copy-report-hydrogen.md` | Second copy pass (Gemini 4 Hydrogen): brief, and every string before and after |
 | `07-code-review-data.md`, `07-code-review-ui-parts.md`, `07-code-review-pages.md` | Whole-repo code review at f2d6a08: data layer, charts and UI parts, pages and routes |
+| `09-pictograms-states.md` | UI round: IBM pictograms on cards, the sort icon, and the loading, empty and error states |
 
 Paths under `/private/tmp/...` in these files point to the session scratchpad and no longer exist.

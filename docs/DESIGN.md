@@ -119,7 +119,7 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 - A table runs at page height. There is no inner scroll box. Its header is a separate strip that sticks to the top of the viewport (below the top bar on phones) and follows the rows sideways. The real column headers sit in the table for screen readers, with `aria-sort`.
 - Columns have fixed widths (`w`) that fit their widest value and their header. On the Markets table they add up to the card at 1440px, so nothing scrolls sideways on a desktop.
 - When the table is wider than its card, the first column stays put, with a fill of its own only then (`data-wide`, `.t-pin`), and a fade on the right edge says there is more (`data-more`, `.t-fade`).
-- The sorted column has a tinted body and an accent arrow in its header. Unsorted sortable headers show their arrow on hover and on focus.
+- The sorted column has a tinted body and an accent arrow in its header (`ArrowUp` or `ArrowDown`). Unsorted sortable headers show a two-way arrow (`ArrowUpDown`) on hover and on focus. Both sit in one 14px slot, so a header is the same width sorted or not. The two icons are tuned to read as one size and weight: the single arrow is 14px at stroke 2.5 (8.2px of ink, 1.46px line), the pair is 12px at stroke 2.75 (9 by 8px of ink, 1.38px line). A pair of chevrons was dropped because its ink was 5 by 8px beside the arrow's 8 by 8.
 - Short tables inside cards (`sticky={false}`, `dense`) keep their header in place.
 - Dollar figures are US dollars everywhere. A market quoted in another currency carries its currency code next to the symbol and its local price in the cell's title.
 - Rows that are over (a past event) drop to `ink-3`. The next one carries an accent chip.
@@ -141,6 +141,18 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 - The footer has no rule above it. Space (64px) separates it from the page. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
 - Funding signs: longs pay is accent, shorts pay is coral, exactly zero is grey. Periwinkle stays for venues. In the histogram zero is a bar of its own with its label centred under it, so the bars above zero add up to the "longs pay" tile.
 
+## Pictograms
+
+IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawings on a 32-unit grid. They are decoration. Lucide stays the icon set for anything that is pressed or that carries meaning.
+
+- A card gets a pictogram only when its subject has a literal picture. Today that is eight cards: a calendar on This week, a dated calendar on Upcoming earnings, a moon on the off-hours share card, a clock on Volume by hour of the week, scales on the QFEX vs trade.xyz scorecard, a globe on Tracked venues, a trophy on the leaderboard's lead tile, a bank on Funding rate vs risk-free rate. No obvious picture, no pictogram: KPI tiles, charts, tables with controls and the Method page have none.
+- At most two on a screen, and never two of the same.
+- Placement is fixed: the top right corner of the card, on the card's padding (`Card pictogram={…}`). 40px, 32px below `sm`. The mark is positioned, so it adds no height; the header keeps 48px clear on the right (56px from `sm`) so a title or a control never runs under it. On a phone a long lede can wrap one line more for that reason.
+- One colour, `grey-500`, no fill, no accent. It is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything. Never on a figure, never in a table row, never animated.
+- `Pictogram` (`src/components/ui/pictogram.tsx`) sets size, colour and `aria-hidden`. Sizes: `sm` 32, `md` 40, `lg` 48, `xl` 64.
+- Two short lists, and nothing else from the library. `statePictograms` (five marks for the states below) may be imported anywhere. `cardPictograms` (`card-pictograms.ts`) is server-only: a card mark is drawn on the server and costs the browser no script. A client component that renders a marked card takes the node as a prop from its page. Do not build a name-to-glyph map in a file a client component imports; the bundler then keeps every glyph in it.
+- Adding one: import it by name in one of the two lists. The package's install script is IBM telemetry and stays off (`allowBuilds: false` in `pnpm-workspace.yaml`).
+
 ## Missing data and floors
 
 - A section the snapshot does not carry shows the "No data for this section" state in its own card; the rest of the page still renders. Compare keeps the scorecard and Execution without share data, Hours keeps the weekend study without the hours data, and a calendar that could not be read says so rather than "none scheduled".
@@ -159,7 +171,7 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances and for things t
 | KPI figures | Characters settle in turn (`settle`, 380ms, 18ms apart) on the first page. The first character leaves 20ms after its card, so a tile is never up with an empty figure. After that a figure that changes re-settles in 200ms with no stagger, and only the characters that changed move. |
 | Lead figure | Counts up from zero in 600ms (`CountUp`, quartic ease-out), once, on the first page of a visit. The server sends the final value; the count starts only if the figure is still fading in when the script arrives, so a number already on screen never drops back to zero. No count under reduced motion. |
 | Chart series | Draw in once when first scrolled into view on the first page (`Draw`, 900ms). Range changes, toggles and later pages are instant. |
-| Loading skeleton | Held back 240ms, then a 240ms fade. Bars pulse in opacity, 1.6s there and back. See Loading. |
+| Loading skeleton | Held back 240ms, then a 240ms fade. Bars pulse in opacity, 1.6s there and back; each block of the page grid starts 90ms after the one before. See Loading. |
 | Page progress bar | 2px accent bar at the top. Appears 150ms after a click on an internal link if the page has not arrived, creeps to 82% (`scaleX`), finishes in 180ms and fades. |
 | Hover lift | 120ms `--ease-out`, opacity only |
 | Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard, on first paint and under reduced motion |
@@ -182,9 +194,50 @@ Pages are prerendered and links prefetch, so most visits never see a loader. A s
 - A placeholder is at least one screen tall (`SkeletonPage`), so the footer never appears above the fold and then jumps. With a short placeholder that jump was a layout shift of 0.09 to 0.11 on any page whose shell painted before its content.
 - Held back 240ms (`held`). A page that arrives quickly never flashes one.
 - Bars (`Bone`) are darker than the card they sit on (`grey-900`), lighter than the page (`grey-800`), and sized to the line of text they replace. They pulse in opacity only. Dense grids (heatmap cells, tracks) hold still. Under reduced motion nothing pulses.
+- The pulse travels. Inside `SkeletonPage` (`.wave`), each direct child of the page grid starts 90ms after the one before, up to the ninth, so the eye reads one slow movement down the page and not a screen blinking at once. The header pulses first. No shimmer sweep: a moving gradient repaints, and it reads as busier than the wait deserves.
+- Loading is the wordless member of the state family (see Empty and error states): same place, same footprint, no pictogram and no sentence, because there is nothing to say yet. A whole page uses its `loading.tsx`. One card uses `CardBones` with the body shape that matches (`PlotBones`, `TableBones`, `BarListBones`, `HeatBones`, `TextBones`), a KPI tile uses `KpiBones`.
 - Shapes, not words: a KPI is a label bar, a figure bar at the figure's height and 60% width, and a context bar. A chart is its gridlines and axis ticks, with no series (`PlotGhost`). A table is a header row and rows of cell bars, with a narrow pill for a sparkline column. A gauge is a thin ring at 12%. The heatmap is 7 by 24 wells. A section heading is a title bar with its control (`SectionBones`).
 - Inside a loaded page, a mark that waits for its script keeps its frame. Time and bar charts show `PlotGhost` under the plot until recharts has measured itself (`.plot:has(.recharts-wrapper)` hides it). A split bar shows its track, heatmap cells their wells (`ghost-mark`, hidden once the chart draws).
 - Placeholders carry no text. The page announces "Loading" once, through `role="status"`.
+
+## Empty and error states
+
+One component, `Empty` (`src/components/ui/empty.tsx`), for everything that is not data. Loading is the same family without words (`skeleton.tsx`).
+
+Anatomy, top to bottom, centred:
+
+1. A pictogram, 48px in a card and 64px on a page. `grey-500`, hidden from readers.
+2. A title: what happened, in a few words. `ink`, 14px medium in a card; 20px semibold and the page's `h1` when the state is the whole page.
+3. One sentence, at most two: why, and what the reader can do. `ink-3`, 13px, at most 320px wide (384px on a page).
+4. One action, when there is something to do. A raised button (`Button`, or `buttonClass` on a link). Never two.
+
+Gaps are 16px between the parts (24px on a page) and 4px between title and sentence. In a card the state has 40px above and below and fills the height the content would have had, so a row of cards stays level.
+
+| Kind | When | Pictogram | Default words (`empty` in `copy.ts`) | Action |
+| --- | --- | --- | --- | --- |
+| `unavailable` | A section the snapshot does not carry: its source failed on the last update | Cloud with a bolt | `empty.section` | None. It is checked again every hour, and the sentence says so |
+| `none` | A chart, list or table with nothing in it, and nothing wrong | Folder | `empty.chart`, or the card's own words | None, or a way to widen the view |
+| `search` | A search or filter that matches nothing | Magnifier | `empty.table`, or the table's own words | Clear the search or the filters |
+| `error` | The page failed to render (`error.tsx`, `global-error.tsx`) | Warning triangle | `empty.error` | Try again |
+| `notFound` | No page at this address (`not-found.tsx`) | Binoculars | `empty.notFound` | Go to overview |
+| loading | The page or card has not arrived | None | None; "Loading" once for readers | None |
+
+Rules:
+
+- `kind` picks the pictogram and the default words. Pass `title` and `body` when the card can be more specific ("No matching accounts", "No earnings in the next 14 days").
+- `size="page"` only when the state is the whole page, at most once per page, because its title is the `h1`. Everything inside a card uses the default.
+- A state replaces the content, not the card. The card keeps its title, lede and pictogram, so the reader knows what is missing. A section with no card of its own gets one.
+- Never use `none` for a failure or `unavailable` for a quiet week. "None scheduled" and "could not be read" are different facts.
+- No red. An error state is grey like the rest; red and green stay with deltas. No illustration larger than the pictogram, no colour fill.
+- The state does not animate in on its own. It arrives with its card.
+
+Copy rules, on top of the Copy section:
+
+- The title names the state, not a feeling: "No data for this section", "Could not load this page". No "Oops", no "Sorry", no exclamation mark, no "we".
+- The sentence says what happened and what to do, in that order. If the reader can do nothing, say when it will be tried again.
+- The action is a verb that says what it does: "Clear filters", "Try again", "Go to overview". Not "OK", not "Retry?".
+- Say "data", "source", "page", "rows", "accounts". Do not name an API, a status code or a stack trace.
+- A title is at most five words; the body at most two short sentences.
 
 ## Copy
 
