@@ -4,6 +4,7 @@ import { design as t, pageMeta } from '@/content/copy'
 import { Gallery } from '@/components/design/gallery'
 import { HeatScaleCard, MappingCard, RampsCard, RolesCard, SeriesCard, SeriesKeysCard, SignedCard, TextCard } from '@/components/design/colour'
 import { ElevationCard, MotionTokensCard, RadiusCard, SpacingCard, TypeSampleCard, TypeScaleCard } from '@/components/design/foundations'
+import { EmptyCard, LoadingCard, PictogramsCard } from '@/components/design/states'
 import { MotionDemo } from '@/components/design/motion-demo'
 import { easings } from '@/components/design/tokens'
 import { Grid } from '@/components/ui/card'
@@ -78,6 +79,13 @@ export default function DesignPage() {
         <Grid>
           <SectionHead id="components" title={t.components.title} note={t.components.note} />
           <Gallery />
+        </Grid>
+
+        <Grid>
+          <SectionHead id="states" title={t.states.title} note={t.states.note} />
+          <PictogramsCard className="md:col-span-12" />
+          <EmptyCard className="md:col-span-12" />
+          <LoadingCard className="md:col-span-12" />
         </Grid>
       </div>
     </>

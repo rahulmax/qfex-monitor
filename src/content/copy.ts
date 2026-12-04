@@ -737,6 +737,34 @@ export const design = {
   },
   states: {
     title: 'States',
-    note: 'What a section shows while it loads, when it has nothing, and when it fails.',
+    note: 'What a section shows while it loads, when it has nothing, and when it fails. Pictograms are from the Carbon set, in grey-500.',
+    pictograms: {
+      title: 'Pictograms',
+      lede: 'One mark per card subject and one per empty state kind. Import from src/components/ui/pictogram.tsx and card-pictograms.ts.',
+      path: "import { Pictogram, statePictograms } from '@/components/ui/pictogram'\nimport { cardPictograms } from '@/components/ui/card-pictograms'",
+      sizes: 'Sizes: sm 32, md 40, lg 48, xl 64 px',
+    },
+    empty: {
+      title: 'Empty and error',
+      lede: 'Each kind says what happened and what the reader can do. Pass kind, and an action where there is one.',
+      path: "import { Empty, Button } from '@/components/ui/empty'",
+      kinds: {
+        unavailable: 'unavailable',
+        none: 'none',
+        search: 'search',
+        error: 'error',
+        notFound: 'notFound',
+      },
+    },
+    loading: {
+      title: 'Loading',
+      lede: 'Placeholders have the shape and size of what they stand for, so nothing moves when the content arrives. They appear after 240 ms, pulse in opacity only, and stay still under reduced motion.',
+      path: "import { CardBones, KpiBones, PlotBones, TableBones } from '@/components/ui/skeleton'",
+      kpi: 'KpiBones',
+      plot: 'CardBones with PlotBones',
+      table: 'CardBones flush with TableBones',
+      list: 'CardBones with BarListBones',
+      heat: 'CardBones with HeatBones',
+    },
   },
 }
