@@ -9,6 +9,7 @@ import {
   OverlapCard,
   Scorecard,
   SharePctCard,
+  growthOver,
   VenueLinesCard,
   VenueTable,
   type ScoreSide,
@@ -43,10 +44,7 @@ export default async function ComparePage() {
   // The scorecard: the same measure, the same window, for both venues.
   const o = snapshot.overview
   const venue = (key: 'qfex' | 'xyz') => data?.venues.find((v) => v.key === key)
-  const oiGrowth = (key: 'qfex' | 'xyz') => {
-    const series = data?.history.filter((day) => day[key] != null) ?? []
-    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
-  }
+  const oiGrowth = (key: 'qfex' | 'xyz') => growthOver(data?.history ?? [], key, 30)
   const days = data?.xyzVolume?.days ?? []
   const xyzVol = (from: number, to?: number) =>
     days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null

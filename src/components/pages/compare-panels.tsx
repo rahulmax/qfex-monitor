@@ -444,15 +444,25 @@ export function VenueLinesCard({
   )
 }
 
+/**
+ * Change in a venue's daily value over `days` calendar days, picked by date: the latest point against
+ * the last point on or before the date `days` earlier. A gap in the series cannot stretch the window.
+ */
+export function growthOver(history: ShareDay[], key: Key, days: number) {
+  const series = history.filter((day) => day[key] != null)
+  const last = series.at(-1)
+  if (!last) return null
+  const cutoff = new Date(Date.parse(`${last.d}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
+  const base = series.findLast((day) => day.d <= cutoff)
+  return base ? change(last[key], base[key]) : null
+}
+
 /** Every tracked venue as it stands now: size, share, growth, and how QFEX compares. */
 export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay[] }) {
   const c = t.venues.cols
   const total = rows.reduce((a, v) => a + (v.rwaOi ?? 0), 0)
   const qfex = rows.find((v) => v.key === 'qfex')?.rwaOi ?? null
-  const growth = (key: Key) => {
-    const series = history.filter((day) => day[key] != null)
-    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
-  }
+  const growth = (key: Key) => growthOver(history, key, 30)
   const columns: Column<Venue>[] = [
     {
       key: 'venue',
