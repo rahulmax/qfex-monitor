@@ -29,7 +29,7 @@ export function SideFoot({ asOf }: { asOf?: string }) {
         href={site.join.href}
         target="_blank"
         rel="sponsored noopener"
-        className="pressable bg-accent-400 hover:bg-accent-300 text-accent-900 flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors duration-150"
+        className="pressable hit bg-accent-400 hover:bg-accent-300 text-accent-900 flex h-9 items-center justify-center gap-1.5 rounded-lg px-4 text-sm font-semibold transition-colors duration-150"
       >
         {site.join.label}
         <ArrowUpRight aria-hidden="true" className="size-3.5" />
@@ -45,7 +45,7 @@ export function SideFoot({ asOf }: { asOf?: string }) {
             href={site.builtBy.href}
             target="_blank"
             rel="noopener"
-            className="text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
+            className="hit text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
           >
             {site.builtBy.name}
           </a>

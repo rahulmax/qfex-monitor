@@ -59,7 +59,7 @@ Rules for numbers:
 - A number is one string at one size, one weight and one colour: "$184M", "1.8 bps", "3.88%", "−5.56 pts". The currency sign, the decimals, the K/M/B suffix and the unit are never smaller, lighter or dimmer than the digits. `Figure` takes the formatted string and nothing else.
 - No split numerals anywhere: not in tiles, stats, gauges, tables or tooltips. What qualifies a number (a range, a comparison, a date) goes on its own line under it, in `ink-3`.
 - Large figures are semibold `ink` at 0 tracking. Tighter tracking makes "$519M" and "1.8" close up.
-- Nothing is set below 12px. There is no 11px step.
+- Nothing is set below 12px, with one exception: the small print at the foot of the sidebar is 10px (`text-2xs`, see Sidebar foot). There is no 11px step.
 
 ## Space, radius, depth
 
@@ -106,10 +106,11 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 - The sidebar and the phone menu end with the same foot (`SideFoot` in `src/components/ui/nav.tsx`): the Join QFEX button, then the data time, the disclaimer and the credit.
 - The button is the one solid accent fill on the site. It is a referral link, so it carries `rel="sponsored"` and the disclaimer under it says so. Keep that note whenever the button is shown.
 - Everything under the button is `text-2xs` (10px), the only use of that size.
+- The button and the credit link carry `hit`, so each is a 44px target under a finger: the button draws at 36px and the link is one line of 10px text.
 
 ## Pages
 
-Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.
+Six pages, in nav order: Overview, Trading hours, Compare, Markets, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.
 
 - A page opens with what a reader came for, then how it changed, then the detail. Fixed-window figures come first; charts that follow a control come after it.
 - A control sits with what it drives. The range selector is in a section heading (`SectionHead`, "Over time") above the charts that follow it, never in the page header: the tiles above it are fixed windows and say so in their labels. Cards under a section heading are `nested`, so their titles drop to `h3`.
