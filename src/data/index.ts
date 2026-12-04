@@ -4,16 +4,42 @@ import { buildSnapshot } from './build'
 import fallback from '../../data/snapshot.json'
 import type { Snapshot } from './types'
 
-const cached = unstable_cache(buildSnapshot, ['snapshot-v1'], { revalidate: 3600 })
+const committed = fallback as unknown as Snapshot
+
+/** A hosted function gets cut off anyway, so a live build gets this long. */
+const BUILD_BUDGET_MS = 25_000
+/** After a failed live build, serve the committed file for this long before trying again. */
+const RETRY_AFTER_MS = 5 * 60_000
+
+const withBudget = <T>(work: Promise<T>): Promise<T> =>
+  Promise.race([
+    work,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error('live build over budget')), BUILD_BUDGET_MS)),
+  ])
+
+const cached = unstable_cache(() => withBudget(buildSnapshot()), ['snapshot-v1'], { revalidate: 3600 })
+
+let failedAt = 0
+let inFlight: Promise<Snapshot> | null = null
+
+const load = async (): Promise<Snapshot> => {
+  try {
+    return await cached()
+  } catch (err) {
+    failedAt = Date.now()
+    console.warn('[snapshot] live build failed, serving data/snapshot.json:', (err as Error).message)
+    return committed
+  }
+}
 
 /** The one entry point for the UI. Live data, cached an hour; the committed snapshot if a build fails. */
 export const getSnapshot = async (): Promise<Snapshot> => {
   // Every build worker would otherwise fetch live data and blow the build time limit.
-  if (process.env.NEXT_PHASE === 'phase-production-build') return fallback as unknown as Snapshot
-  try {
-    return await cached()
-  } catch (err) {
-    console.warn('[snapshot] live build failed, serving data/snapshot.json:', (err as Error).message)
-    return fallback as unknown as Snapshot
-  }
+  if (process.env.NEXT_PHASE === 'phase-production-build') return committed
+  if (Date.now() - failedAt < RETRY_AFTER_MS) return committed
+  // Concurrent callers (layout and page) share one attempt.
+  inFlight ??= load().finally(() => {
+    inFlight = null
+  })
+  return inFlight
 }
