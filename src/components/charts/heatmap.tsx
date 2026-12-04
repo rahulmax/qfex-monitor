@@ -38,8 +38,9 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
   const summary = peak && quiet ? `${copy.heatmap.peak}: ${name(peak)}, ${usd(peak.vol)}. ${copy.heatmap.quiet}: ${name(quiet)}, ${usd(quiet.vol)}.` : ''
 
   return (
-    <Draw>
-      <div className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2.5rem_1fr]">
+    // On a wide screen the rows share whatever height the card has, so a taller neighbour leaves no gap under the grid.
+    <Draw className="xl:flex xl:flex-1 xl:flex-col">
+      <div className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2.5rem_1fr] xl:max-h-80 xl:flex-1 xl:grid-rows-[auto_1fr]">
         <div />
         <div className="num text-ink-3 mb-2 grid grid-cols-24 text-xs">
           {HOURS.map((h) => (
@@ -58,13 +59,13 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
             ))}
           </div>
         </div>
-        <div className="relative self-start" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
-          <div className="grid grid-cols-24">
+        <div className="relative self-start xl:self-stretch" role="img" aria-label={`${copy.heatmap.title}. ${summary}`} onMouseLeave={() => setHover(null)}>
+          <div className="grid grid-cols-24 xl:h-full xl:min-h-44 xl:grid-rows-7">
             {grid.flatMap((row, dow) =>
               row.map((cell, hour) => (
                 <div
                   key={`${dow}-${hour}`}
-                  className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5"
+                  className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5 xl:aspect-auto"
                   onMouseEnter={() => setHover(cell)}
                 >
                   {/* The well gives the grid its shape before the tints fade in. The busiest hour gets a soft halo. */}

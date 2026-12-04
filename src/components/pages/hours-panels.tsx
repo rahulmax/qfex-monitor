@@ -62,7 +62,6 @@ export function OffHoursTrendCard({
     <Card
       title={c.title}
       lede={(both ? c.lede.shared : c.lede.all).replace('{n}', String(both ? shared.tickers : markets))}
-      footnote={c.footnote}
       i={i}
       className={className}
       actions={
@@ -108,6 +107,7 @@ export function OffHoursTrendCard({
         kind="line"
         ranged={false}
         height="lg"
+        fill
         ariaLabel={c.title}
       />
     </Card>
@@ -168,6 +168,9 @@ export function ByWeekendCard({
 export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: number; className?: string }) {
   const w = t.weekend
   const loo = weekend.leaveOneOut
+  const range = (r: { min: number; max: number } | null | undefined, text: (v: number) => string) =>
+    r ? w.stat.range.replace('{low}', text(r.min)).replace('{high}', text(r.max)) : undefined
+  const two = (v: number) => v.toFixed(2)
   // One wild move would flatten every other dot, so the frame covers 97% of the
   // moves and the few beyond it sit on the edge. The tooltip keeps the true value.
   const sizes = weekend.points
@@ -201,52 +204,45 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
       i={i}
       className={className}
       summary={
-        <div className="grid grid-cols-2 items-start gap-x-6 gap-y-4 sm:grid-cols-3 xl:grid-cols-5">
-          <Stat
-            label={w.stat.hit.label}
-            hint={w.stat.hit.note}
-            value={share(weekend.directionHitRate, 0)}
-            note={
-              loo.hitRate
-                ? w.stat.range
-                    .replace('{low}', share(loo.hitRate.min, 0))
-                    .replace('{high}', share(loo.hitRate.max, 0))
-                : undefined
-            }
-          />
-          <Stat
-            label={w.stat.corr.label}
-            hint={w.stat.corr.note}
-            value={weekend.correlation == null ? '–' : weekend.correlation.toFixed(2)}
-            note={
-              loo.correlation
-                ? w.stat.range
-                    .replace('{low}', loo.correlation.min.toFixed(2))
-                    .replace('{high}', loo.correlation.max.toFixed(2))
-                : undefined
-            }
-          />
-          <Stat
-            label={w.stat.slope.label}
-            hint={w.stat.slope.note}
-            value={weekend.slope == null ? '–' : weekend.slope.toFixed(2)}
-          />
-          <Stat
-            label={w.stat.err.label}
-            hint={w.stat.err.note}
-            value={
-              weekend.medianError == null
-                ? '–'
-                : t.weekend.points.replace('{n}', weekend.medianError.toFixed(2))
-            }
-          />
-          <Stat
-            label={w.stat.n.label}
-            value={int(weekend.n)}
-            note={w.stat.n.note
-              .replace('{markets}', String(weekend.markets))
-              .replace('{weekends}', String(weekend.weekends))}
-          />
+        // Sized by the card, not the screen: the card is narrower on a wide screen than on a tablet.
+        <div className="@container">
+          <div className="grid grid-cols-2 items-start gap-x-6 gap-y-4 @md:grid-cols-3 @[37rem]:grid-cols-[repeat(5,auto)] @[37rem]:justify-between">
+            <Stat
+              label={w.stat.hit.label}
+              hint={w.stat.hit.note}
+              value={share(weekend.directionHitRate, 0)}
+              note={range(loo.hitRate, (v) => share(v, 0))}
+            />
+            <Stat
+              label={w.stat.corr.label}
+              hint={w.stat.corr.note}
+              value={weekend.correlation == null ? '–' : two(weekend.correlation)}
+              note={range(loo.correlation, two)}
+            />
+            <Stat
+              label={w.stat.slope.label}
+              hint={w.stat.slope.note}
+              value={weekend.slope == null ? '–' : two(weekend.slope)}
+              note={range(loo.slope, two)}
+            />
+            <Stat
+              label={w.stat.err.label}
+              hint={w.stat.err.note}
+              value={
+                weekend.medianError == null
+                  ? '–'
+                  : t.weekend.points.replace('{n}', weekend.medianError.toFixed(2))
+              }
+            />
+            <Stat
+              label={w.stat.n.label}
+              hint={w.stat.n.hint
+                .replace('{markets}', String(weekend.markets))
+                .replace('{weekends}', String(weekend.weekends))}
+              value={int(weekend.n)}
+              note={w.stat.n.note.replace('{weekends}', String(weekend.weekends))}
+            />
+          </div>
         </div>
       }
     >

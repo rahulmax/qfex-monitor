@@ -1,12 +1,13 @@
 import type { Metadata } from 'next'
+import type { CSSProperties } from 'react'
 import { classes, hours as t, sessions, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
+import { cn } from '@/lib/cn'
 import { dateShort, pct, share, sharesOf, times, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER, SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import { heatmapExtremes } from '@/lib/hours'
 import { Heatmap } from '@/components/charts/heatmap'
 import { ByWeekendCard, OffHoursTrendCard, WeekendCard } from '@/components/pages/hours-panels'
-import { BarList } from '@/components/ui/bar-list'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
@@ -57,52 +58,81 @@ export default async function HoursPage() {
     <>
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} meta={window} />
       <Grid>
-        {/* The share, then the same measure on trade.xyz: without the second number the first has nothing to stand against. */}
-        <Card title={t.closed.title} lede={t.closed.lede} i={1} hero className="md:col-span-12 xl:col-span-5">
-          <div className="flex flex-1 flex-col gap-6">
-            <div className="flex flex-col items-center gap-6 sm:flex-row sm:gap-8">
-              <Draw className="shrink-0">
-                <Gauge value={closed} size="lg" label={`${share(closed)} ${t.closed.gauge}`}>
-                  <Figure value={pct(closed * 100)} size="lg" settle i={1} />
-                  <p className="text-ink-3 mt-1 text-xs">{t.closed.gauge}</p>
-                </Gauge>
-              </Draw>
-              <Stat
-                label={t.closed.volume}
-                value={usd(closedVol)}
-                note={t.closed.of.replace('{total}', usd(totalVol))}
-              />
-            </div>
+        {/* Like for like leads: the same tickers on both venues. The all-markets figure has no rival to stand against, so it sits under it. */}
+        <Card
+          title={vs ? t.vs.title : t.closed.title}
+          lede={vs ? t.vs.lede.replace('{n}', String(vs.tickers.length)) : t.closed.lede}
+          i={1}
+          hero
+          className="md:col-span-12 xl:col-span-5"
+        >
+          <div className="flex flex-1 flex-col justify-between gap-8">
             {vs ? (
-              <div className="mt-auto">
-                <h3 className="text-ink text-sm font-semibold">{t.vs.title}</h3>
-                <p className="text-ink-3 mt-1 text-sm text-pretty">
-                  {t.vs.lede.replace('{n}', String(vs.tickers.length))}
-                </p>
-                <Draw className="mt-4">
-                  <BarList
-                    ariaLabel={t.vs.title}
-                    max={1}
-                    items={[
-                      {
-                        key: 'qfex',
-                        label: venues.qfex.label,
-                        value: vs.qfexClosedShare,
-                        display: share(vs.qfexClosedShare),
-                        tone: 'accent',
-                      },
-                      {
-                        key: 'xyz',
-                        label: venues.xyz.label,
-                        value: vs.xyzClosedShare,
-                        display: share(vs.xyzClosedShare),
-                        tone: 'peri',
-                      },
-                    ]}
-                  />
-                </Draw>
-              </div>
+              <Draw>
+                <ol aria-label={t.vs.title} className="flex flex-col gap-6">
+                  {[
+                    {
+                      key: 'qfex',
+                      label: venues.qfex.label,
+                      value: vs.qfexClosedShare,
+                      dot: 'bg-accent-400',
+                      body: 'bg-accent-400/45',
+                    },
+                    {
+                      key: 'xyz',
+                      label: venues.xyz.label,
+                      value: vs.xyzClosedShare,
+                      dot: 'bg-peri-400',
+                      body: 'bg-peri-400/45',
+                    },
+                  ].map((row, k) => (
+                    <li key={row.key}>
+                      <p className="text-ink-2 flex items-center gap-2 text-sm font-medium">
+                        <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', row.dot)} />
+                        {row.label}
+                      </p>
+                      <Figure value={share(row.value)} size="xl" settle i={1 + k} className="mt-1" />
+                      <div className="bg-grey-750 relative mt-3 h-2 rounded-xs">
+                        <div
+                          className="draw-w absolute inset-y-0 left-0 flex min-w-0.5 items-center justify-end"
+                          style={
+                            {
+                              width: `${Math.min(1, Math.max(0, row.value)) * 100}%`,
+                              '--n': k * 45,
+                            } as CSSProperties
+                          }
+                        >
+                          <span className={cn('absolute inset-0 rounded-xs', row.body)} />
+                          <span className={cn('relative h-3.5 w-0.5 shrink-0 rounded-full', row.dot)} />
+                        </div>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </Draw>
             ) : null}
+            <div className={cn('flex items-center gap-6', !vs && 'flex-col sm:flex-row sm:gap-8')}>
+              <Draw className="shrink-0">
+                {vs ? (
+                  <Gauge value={closed} size="sm" label={`${share(closed)} ${t.closed.gauge}`} />
+                ) : (
+                  <Gauge value={closed} size="lg" label={`${share(closed)} ${t.closed.gauge}`}>
+                    <Figure value={pct(closed * 100)} size="lg" settle i={1} />
+                    <p className="text-ink-3 mt-1 text-xs">{t.closed.gauge}</p>
+                  </Gauge>
+                )}
+              </Draw>
+              <StatRow>
+                {vs ? (
+                  <Stat label={t.closed.all.replace('{n}', String(hours.markets))} value={share(closed)} />
+                ) : null}
+                <Stat
+                  label={t.closed.volume}
+                  value={usd(closedVol)}
+                  note={t.closed.of.replace('{total}', usd(totalVol))}
+                />
+              </StatRow>
+            </div>
           </div>
         </Card>
 
@@ -171,7 +201,7 @@ export default async function HoursPage() {
         <Card
           title={t.heatmap.title}
           lede={t.heatmap.lede}
-          footnote={`${t.heatmap.footnote} ${hours.method}`}
+          footnote={t.heatmap.footnote}
           i={4}
           className="md:col-span-12 xl:col-span-7"
           summary={
