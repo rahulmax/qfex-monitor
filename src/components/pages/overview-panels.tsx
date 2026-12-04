@@ -249,7 +249,7 @@ export function TopMarketsCard({ markets, i, className }: { markets: Market[]; i
       }
     >
       <DataTable caption={t.title} columns={columns} rows={rows} rowKey={(m) => m.ticker} sticky={false} />
-      <p className="border-line border-t px-4 py-4 sm:px-6">
+      <p className="px-4 py-4 sm:px-6">
         <Link
           href="/markets"
           className="hit text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit items-center gap-1 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150"

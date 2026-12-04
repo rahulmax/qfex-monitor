@@ -124,10 +124,8 @@ export function Scorecard({
       className={className}
       bodyClassName="mt-4"
       actions={
-        <p className="text-ink-2 flex items-center gap-2 text-xs">
-          <span aria-hidden="true" className="bg-grey-700 h-5 w-8 rounded-md" />
-          {c.ahead}
-        </p>
+        // The key is one of the cells it explains: same fill, same weight.
+        <p className="bg-grey-700 text-ink rounded-md px-2 py-1 text-xs font-semibold">{c.ahead}</p>
       }
     >
       <div className="grid gap-x-12 md:grid-cols-2">

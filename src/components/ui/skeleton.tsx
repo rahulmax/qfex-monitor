@@ -208,7 +208,7 @@ const COLUMNS = ['w-24', 'w-14', 'w-12', 'w-14', 'w-14', 'w-12'] as const
 /** A table: a header row, then rows of cell bars. The first column is left-aligned, the rest right. */
 export function TableBones({ rows = 8, columns = COLUMNS, spark, dense = false, className }: TableBonesProps) {
   const row = (head: boolean, r: number) => (
-    <div key={r} className={cn('flex items-center gap-6 px-4 sm:px-6', head ? 'h-10' : dense ? 'h-10' : 'h-12')}>
+    <div key={r} className={cn('flex items-center gap-6 px-4 sm:px-6', head ? 'h-10 pointer-coarse:h-11' : dense ? 'h-10' : 'h-12')}>
       {columns.map((w, k) => (
         <span key={k} className={cn('flex', k === 0 ? 'flex-1' : 'shrink-0 justify-end', k > 2 && 'hidden sm:flex', k === 0 ? '' : w)}>
           {k === spark && !head ? (

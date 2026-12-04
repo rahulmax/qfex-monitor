@@ -199,7 +199,7 @@ export function DataTable<T>({
                   <td
                     key={column.key}
                     className={cn(
-                      'border-line text-ink-3 h-10 border-b text-xs font-medium whitespace-nowrap',
+                      'border-line text-ink-3 h-10 border-b text-xs font-medium whitespace-nowrap pointer-coarse:h-11',
                       right ? 'text-right' : 'text-left',
                       k === 0 && 't-pin sticky left-0 z-[1]',
                       pad(k),

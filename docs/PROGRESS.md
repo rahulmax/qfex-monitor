@@ -250,3 +250,12 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - Leaderboard header: the window and the profitable-only note are two lines of their own. Run together they wrapped at a point that moved when Inter arrived (layout shift 0.0097 at 1440). Now 0 at 390, 1024, 1280, 1440 and 1728; the placeholder header has two lines to match. Layout shift is 0.0001 or less on all six pages at 1440 and 390.
 - The files this round touched were first formatted with the repo's prettier config in a commit of their own, so the feature commits read cleanly.
 - Shots refreshed for all six pages at 1440 and 390. No horizontal overflow at 390, 768, 1024, 1280, 1440 or 1728. typecheck, lint and build pass. Not deployed.
+
+## 2026-12-04 · ui, last round before deploy
+
+- Touch targets: the hint button's pad was covered by the figure under it (39px effective on the Overview fees tile and the Compare open interest tile); it now sits one layer up and measures 44px. Sort headers were 40px because the header strip clips their pad; header cells are 44px under a coarse pointer, and the table placeholder matches. Every button, link, radio and input on all six pages and the three Markets views measures 44px or more at 390, hit-tested after scrolling each into view.
+- The wrapped "Indices" chip could not be reproduced below 44px at 320 to 1024. At 390 by 844 it sits at y 814 to 846, across the bottom edge of the first screen, which cuts a hit-test taken without scrolling to about 38px. No change made.
+- Rules removed above "All markets" on the Overview table card and above "Show all" under the Markets table.
+- Scorecard key: the empty pill is now a sample cell reading "Ahead", same fill and weight as the leading cells.
+- Shots refreshed for Overview, Compare and Markets. typecheck, lint and build pass. Not deployed.
+

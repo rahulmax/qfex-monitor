@@ -322,7 +322,7 @@ function MarketsTable({ markets }: { markets: Market[] }) {
         }
       />
       {!q && rows.length > TOP ? (
-        <div className="border-line flex justify-center border-t p-4">
+        <div className="flex justify-center p-4">
           <Button aria-expanded={all} onClick={() => setAll(!all)}>
             {(all ? t.table.less : t.table.more).replace('{n}', String(all ? TOP : rows.length))}
           </Button>
