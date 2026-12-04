@@ -175,12 +175,15 @@ IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawi
 
 - One rule for every card and tile: the drawn ink of the mark sits in the top right corner of the content. Its distance to the card's top edge equals its distance to the right edge, and both equal the card's padding: 24px, and 16px below `sm`. So the ink's right edge is in line with the chart, the legend and everything else in the card, and its top is in line with the title's line.
 - The gap is measured to the ink, not to the drawing's 32-unit square. The drawings keep different margins inside that square (a receipt is 20 units wide, a clock 31), so a mark placed by its square is never the same distance from two edges. `CardMark` crops each drawing to its ink (`INK` in `card-pictograms.ts`, the path's `getBBox()`), and the element's box is then the ink's box.
-- One size: the 32-unit drawing at 28px, so no ink is over 27.2px either way. From the content's top that ends 6px above the capitals of the lede on a card of any width. At 32px it would end under 3px above them, and the lede would have to make room.
-- The mark is positioned, so it adds no height. Only the title keeps 40px clear (27px of ink and a 13px gap); the lede keeps its full width, so adding a mark never rewraps a lede or shifts a card out of line with its neighbour. A header that also holds something on its right keeps the 40px clear as a whole.
-- On a KPI tile the label gives up 28px while the mark shows, and the info icon stays beside the label.
+- One size: the 32-unit drawing at 36px, 1.125px to the unit, so no ink is over 36px either way. At 28px the marks were not seen.
+- The line is doubled. Each drawing is the filled outline of a 0.72-unit line, 0.8px on screen. `CardMark` adds a stroke of the same width in the same colour with round joins, which makes it 1.6px. Six drawings with rows of text or close bars (`contracts`, `fees`, `pays`, `price`, `treasury`, `histogram`) take a 0.5-unit stroke, a 1.4px line: at the full weight their gaps close on a standard screen. A stroke adds half its width to the ink on every side, and the crop takes that in.
+- The box is a whole number of pixels, and the crop starts at the ink's top right corner. A browser paints an inline SVG from a whole pixel: a box 35.4px wide, placed from the right, starts on a fraction and is moved by up to half a pixel sideways. The spare part of a pixel falls on the left and the bottom, the two sides nothing is measured from.
+- The mark is positioned, so it adds no height. The title and the first line of the lede keep 48px clear (36px of ink and a 12px gap) through a float in the header's text column: text gives way only where it would reach the mark, and a lede's second line runs the full width. A lede that would have reached the mark takes one more line. A header that also holds something on its right keeps the 48px clear as a whole.
+- Where two cards sit side by side with the same kind of row under the header, keep both ledes on the same number of lines, or the rows fall out of line. The Open interest lede is short for that reason: beside Daily volume at 1280px it has 212px.
+- On a KPI tile the label gives up 44px while the mark shows, and the info icon stays beside the label.
 - A tile shows its mark only when it is at least 260px wide (212px inside its padding), measured on the tile with a container query. Below that the label needs the whole line. So the marks show on two-up rows from 640px and on four-up rows from 1416px; a four-up row between 1280 and 1415px and a two-up row on a phone have none. Every tile in a row is the same width, so a row never shows some and hides others.
-- A KPI label that should keep one line beside a mark stays under 184px, about 26 characters. "Median cost, $100k order" with its info icon is 182px.
-- Checked by measuring: for each mark, the path's box on screen against the card's box. Top and right gaps match to 0.01px on every marked card at 1440, 1024 and 390.
+- A KPI label that should keep one line beside a mark stays under 168px with its info icon, about 23 characters. "Markets where longs pay" is the widest. "Fees, 30 days (est.)", "Median cost, $10k" and "Median cost, $100k" were shortened to fit.
+- Checked by rendering: each mark at 8 device pixels to the pixel with the filter off, the box of the painted ink against the card's box. Top and right gaps are 24.00px (16.00px below `sm`) on a card that starts on a whole pixel, and within 0.5px on a card that starts on a fraction of one (a grid column, a row under a fractional height). On a standard screen that card's own edge is painted on the same whole pixel as the mark.
 
 **Engraving**
 
@@ -188,12 +191,13 @@ A card or tile mark looks cut into the surface, not drawn on it. One utility, `e
 
 | Part | Token | Value |
 | --- | --- | --- |
-| The groove: the line itself, darker than the card | `--engrave-groove` | `hsl(210 30% 2% / 0.8)` |
-| The lit wall: a copy of the line 1px lower | `--engrave-light` | `hsl(210 30% 96% / 0.14)` |
-| The shaded wall: a copy half a pixel higher | `--engrave-shade` | `hsl(210 30% 2% / 0.5)` |
+| The groove: the line itself, darker than the card | `--engrave-groove` | `hsl(210 16% 6%)` |
+| The lit wall: a copy of the line 1px lower | `--engrave-light` | `hsl(210 30% 96% / 0.24)` |
+| The shaded wall: a copy half a pixel higher | `--engrave-shade` | `hsl(210 30% 2% / 0.55)` |
 
 - The light comes from above, as it does on the card's own top edge, so the lower wall of a groove is the one that catches it. The two walls are `drop-shadow` filters with no blur, in that order.
-- The groove is a dark with alpha, so it takes the tint of what is under it: the same recipe holds on a card, a KPI tile, the off-hours band and a lead tile with the accent wash.
+- The groove is a solid dark, not a dark with alpha: the fill and the stroke overlap, and an alpha colour would be darker where they do. At 6% lightness it is under every card surface (12.5% to 14.5%, and the lead tile's accent wash), so the same recipe holds on a card, a KPI tile, the off-hours band and a lead tile.
+- The lit wall does most of the work of making the mark visible: at 0.14 the marks were lost on a standard screen, at 0.24 they read at arm's length and still look cut in. A lighter fill (`grey-600`) with the same walls was tried and read fainter than the dark groove.
 - It is for a card surface only. On the page background a groove has nothing to be darker than.
 - No accent, no glow, no blur. Never on a figure, never in a table row, never animated. The mark is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
 - With `forced-colors: active` or `prefers-contrast: more` the filters are off and the mark is a plain line (`CanvasText`, `grey-400`).

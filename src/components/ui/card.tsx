@@ -67,16 +67,21 @@ export function Card({
             'flex flex-wrap items-start justify-between gap-x-6 gap-y-3',
             flush && 'p-4 pb-0 sm:p-6 sm:pb-0',
             // A header with something on its right keeps all of it clear of the mark.
-            pictogram && actions && (flush ? 'pr-14 sm:pr-16' : 'pr-10'),
+            pictogram && actions && (flush ? 'pr-16 sm:pr-18' : 'pr-12'),
           )}
         >
-          <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
+          <div className="min-w-0 flex-1 basis-48">
+            {/*
+              Room for the mark: 48px of the title's line and, under it, of the lede's first line. It is a float,
+              so text gives way only where it would reach the mark; a lede that ends short of it keeps its lines.
+            */}
+            {pictogram && !actions ? <span aria-hidden="true" className={cn('float-right w-12', lede ? 'h-9' : 'h-6')} /> : null}
             {title ? (
-              <Title id={headingId} className={cn('text-md text-ink font-semibold', pictogram && !actions && 'pr-10')}>
+              <Title id={headingId} className="text-md text-ink font-semibold">
                 {title}
               </Title>
             ) : null}
-            {lede ? <p className="text-ink-3 max-w-md text-sm text-pretty">{unbroken(lede)}</p> : null}
+            {lede ? <p className={cn('text-ink-3 max-w-md text-sm text-pretty', title && 'mt-1')}>{unbroken(lede)}</p> : null}
           </div>
           {actions ? <div className="flex shrink-0 items-center gap-2">{actions}</div> : null}
         </header>

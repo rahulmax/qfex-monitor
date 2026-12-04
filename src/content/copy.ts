@@ -142,7 +142,7 @@ export const overview = {
     },
     cumulative: { label: 'Volume since launch', note: 'Since {date}.' },
     fees: {
-      label: 'Estimated fees, 30 days',
+      label: 'Fees, 30 days (est.)',
       low: '{value}+',
       hint: 'QFEX does not report fee income. This is the low estimate: every trade at the lowest fee tier. At the base tier it would be {high}. See Method for the formula.',
     },
@@ -164,7 +164,7 @@ export const overview = {
   },
   oi: {
     title: 'Open interest',
-    lede: 'One-sided open interest at UTC day close.',
+    lede: 'One-sided, at UTC day close.',
     series: 'Open interest',
     stat: { now: 'Latest close', high: 'High in range' },
   },
@@ -413,8 +413,8 @@ export const execution = {
   },
   kpi: {
     spread: { label: 'Median spread', note: 'Best bid to best ask across the {n} tickers read. Unchanged by basis.' },
-    cost10k: { label: 'Median cost, $10k order', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
-    cost100k: { label: 'Median cost, $100k order', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
+    cost10k: { label: 'Median cost, $10k', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
+    cost100k: { label: 'Median cost, $100k', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
     wins: {
       label: 'Cheaper on QFEX',
       note: 'Tickers read that are cheaper on QFEX under the selected basis. Counts only tickers where both order books can fill the order.',

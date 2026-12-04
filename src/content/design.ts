@@ -194,7 +194,7 @@ export const design = {
       title: 'Pictograms',
       lede: 'One mark per card or tile subject, one per chart form, and one per empty state kind. On a card or tile the mark is engraved in the top right corner, as on the Card and Kpi samples above. A state mark is a plain line.',
       path: "import { Pictogram, statePictograms } from '@/components/ui/pictogram'\nimport { CardMark } from '@/components/ui/card-pictograms'",
-      sizes: 'State marks: lg 48 and xl 64 px. CardMark draws a card or tile mark at 28 px, cropped to its ink.',
+      sizes: 'State marks: lg 48 and xl 64 px. CardMark draws a card or tile mark at 36 px with a doubled line, cropped to its ink.',
     },
     empty: {
       title: 'Empty and error',

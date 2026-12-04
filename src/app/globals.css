@@ -175,9 +175,9 @@
 
 :root {
   /* Engraving: a groove darker than its surface, its lower edge catching the light from above. */
-  --engrave-groove: hsl(210 30% 2% / 0.8);
-  --engrave-light: hsl(210 30% 96% / 0.14);
-  --engrave-shade: hsl(210 30% 2% / 0.5);
+  --engrave-groove: hsl(210 16% 6%);
+  --engrave-light: hsl(210 30% 96% / 0.24);
+  --engrave-shade: hsl(210 30% 2% / 0.55);
   --dur-press: 140ms;
   --dur-fast: 160ms;
   --dur-draw: 900ms;

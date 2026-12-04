@@ -323,3 +323,11 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - The marks are 28px for the 32-unit drawing (they were 32px). At that size the ink ends 6px above the lede's capitals, so the lede still keeps its full width; at 32px it would not. The title's reserve went from 48px to 40px. The KPI hide rule is unchanged (260px).
 - `/design`: the Card and Kpi samples carry a mark, so the page shows the engraving in place. The pictogram grid stays plain, as a catalogue.
 - First Load JS unchanged on every page (Overview 296 kB, Compare 293, Trading hours 288, Leaderboard 284, Markets 165, /design 296, Method 123). No title, lede or KPI label wraps differently at 1440, 1280, 1024, 768, 390 or 375. Shots refreshed; new `pictogram-engraved.png`. typecheck, lint and build pass. Not deployed.
+
+## 2026-12-04 · ui, pictograms larger, heavier and easier to see
+
+- The marks were not seen at 28px. They are now 36px for the 32-unit drawing, with the line doubled (a stroke on top of the filled outline: 1.6px on screen, 1.4px on six fine drawings whose gaps would close) and a stronger engraving: solid groove `hsl(210 16% 6%)`, lit wall 0.14 to 0.24, shaded wall 0.5 to 0.55. A lighter fill was tried and read fainter than the dark groove.
+- Equal inset holds with the stroke: the crop takes in half the stroke on each side. The box is now a whole number of pixels, anchored at the ink's top right, because a browser paints an SVG from a whole pixel and a fractional box was moved up to half a pixel sideways. Rendered at 8x: top and right are 24.00px (16.00px on a phone) on whole-pixel cards, within 0.5px on cards that start on a fraction of a pixel.
+- The title and the first line of the lede give way to the mark (48px, a float), where before only the title did. Ledes that take one more line: Asset class mix and Order-book depth at 1440; Volume by session at 1280; Asset class mix, Volume by session and Volume by hour of the week on a phone; at 375 also Off-hours share, shared tickers and the funding Distribution. No title wraps.
+- Copy: "Estimated fees, 30 days" is "Fees, 30 days (est.)"; "Median cost, $10k order" and "$100k order" lose "order" on the tiles; the Open interest lede is "One-sided, at UTC day close." so its figures stay level with Daily volume's at 1280. KPI label reserve 28px to 44px, limit 168px. The 260px hide rule is unchanged.
+

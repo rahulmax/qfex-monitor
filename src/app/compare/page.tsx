@@ -144,7 +144,7 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
   return (
     <>
         <Card i={1} hero pictogram={<CardMark name="share" />} className="md:col-span-12 xl:col-span-5">
-          <p className="text-ink-2 pr-10 text-sm font-medium">{s.kpi.share.label}</p>
+          <p className="text-ink-2 pr-12 text-sm font-medium">{s.kpi.share.label}</p>
           <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 max-w-sm text-xs">
             {s.kpi.share.note.replace('{n}', String(now.length))}

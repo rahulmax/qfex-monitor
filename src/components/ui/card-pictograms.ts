@@ -97,7 +97,7 @@ export const cardPictograms = {
 export type CardPictogramName = keyof typeof cardPictograms
 
 /*
- * The drawn part of each mark inside its 32-unit square: left, top, width, height.
+ * The filled part of each mark inside its 32-unit square: left, top, width, height.
  * The drawings keep different margins (a receipt is 20 units wide, a clock 31), so a mark
  * placed by its square never sits the same distance from two edges. `CardMark` crops the
  * square to these numbers, and the corner of the ink is then the corner of the element.
@@ -131,8 +131,21 @@ const INK: Record<CardPictogramName, readonly [number, number, number, number]> 
   scatter: [1, 1, 30, 30],
 }
 
-/** Screen pixels per unit of the drawing: the 32-unit square at 28px. No mark's ink is over 27.2px either way. */
-const SCALE = 0.875
+/** Screen pixels per unit of the drawing: the 32-unit square at 36px. */
+const SCALE = 1.125
+
+/**
+ * The drawings are outlines of a 0.72-unit line, filled. A stroke of the same width in the same
+ * colour doubles the line: 1.6px on screen. It adds half its width to the ink on every side.
+ */
+const STROKE = 0.72
+
+/**
+ * Drawings with rows of text or close bars, where a doubled line closes the gaps between them
+ * on a standard screen. They take a lighter stroke: a 1.4px line.
+ */
+const FINE_STROKE = 0.5
+const FINE: ReadonlySet<CardPictogramName> = new Set(['contracts', 'fees', 'pays', 'price', 'treasury', 'histogram'])
 
 /**
  * The mark of a card or a KPI tile: `<Card pictogram={<CardMark name="clock" />}>`.
@@ -140,12 +153,23 @@ const SCALE = 0.875
  */
 export function CardMark({ name }: { name: CardPictogramName }) {
   const [x, y, w, h] = INK[name]
+  const stroke = FINE.has(name) ? FINE_STROKE : STROKE
+  const pad = stroke / 2
+  const r = (n: number) => +n.toFixed(4)
+  // The crop takes in the stroke, and starts at the top right corner of the ink: the two edges the card measures from.
+  // A browser paints an SVG from a whole pixel, so the box is a whole number of pixels and the spare part of
+  // a pixel falls on the left and the bottom. A box of 35.4px would be moved by up to half a pixel sideways.
+  const width = Math.ceil((w + stroke) * SCALE)
+  const height = Math.ceil((h + stroke) * SCALE)
   return createElement(cardPictograms[name], {
     'aria-hidden': true,
     focusable: false,
-    viewBox: `${x} ${y} ${w} ${h}`,
-    width: +(w * SCALE).toFixed(2),
-    height: +(h * SCALE).toFixed(2),
+    viewBox: `${r(x + w + pad - width / SCALE)} ${r(y - pad)} ${r(width / SCALE)} ${r(height / SCALE)}`,
+    width,
+    height,
+    stroke: 'currentColor',
+    strokeWidth: stroke,
+    strokeLinejoin: 'round',
     className: 'engraved pointer-events-none block overflow-visible',
   })
 }
