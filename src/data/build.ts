@@ -470,7 +470,8 @@ const BUCKETS: { label: string; from: number; to: number }[] = [
   { label: 'Below -20%', from: -1e6, to: -20 },
   { label: '-20% to -5%', from: -20, to: -5 },
   { label: '-5% to 0%', from: -5, to: 0 },
-  { label: '0% to 5%', from: 0, to: 5 },
+  { label: 'Zero', from: 0, to: 0 },
+  { label: 'Above 0% to 5%', from: 0, to: 5 },
   { label: '5% to 20%', from: 5, to: 20 },
   { label: '20% to 50%', from: 20, to: 50 },
   { label: 'Above 50%', from: 50, to: 1e6 },
@@ -483,7 +484,9 @@ const buildFunding = (markets: Market[], tbill: number | null): Funding | null =
   return {
     buckets: BUCKETS.map((b) => ({
       ...b,
-      count: withFunding.filter((m) => m.fundingApr >= b.from && m.fundingApr < b.to).length,
+      count: withFunding.filter((m) =>
+        b.from === b.to ? m.fundingApr === 0 : b.from === 0 ? m.fundingApr > 0 && m.fundingApr < b.to : m.fundingApr >= b.from && m.fundingApr < b.to,
+      ).length,
     })),
     oiWeightedApr: oi > 0 ? round(sum(withFunding.map((m) => m.fundingApr * m.oi)) / oi, 2) : null,
     tbill,

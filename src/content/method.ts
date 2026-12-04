@@ -120,13 +120,13 @@ export const method = {
       {
         key: 'closedShare',
         term: 'Off-hours share',
-        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the top 40 markets by 30-day volume over the last 28 complete UTC days. An hour that straddles an open or close is split in proportion to the minutes in each session. Markets open around the clock with no reference market (pre-IPO names such as OPENAI and ANTHROPIC) are left out. Early-close days are not in the exchange calendar and are not adjusted for. The trade.xyz figure applies the same rules to trade.xyz’s hourly candles, on the tickers both venues list. The chart over time uses a trailing 7 days, because a single weekend day is 100% off-hours.',
+        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays). Measured from hourly candles across the 40 busiest markets by 30-day volume (38 once the pre-IPO names are left out) over the last 28 complete UTC days. An hour that straddles an open or close is split in proportion to the minutes in each session. Markets open around the clock with no reference market (pre-IPO names such as OPENAI and ANTHROPIC) are left out. Early-close days are not in the exchange calendar and are not adjusted for. The trade.xyz figure applies the same rules to trade.xyz’s hourly candles, on the tickers both venues list. The chart over time uses a trailing 7 days, because a single weekend day is 100% off-hours.',
         formula: ['share while closed = volume outside regular hours ÷ all volume'],
       },
       {
         key: 'heatmap',
         term: 'Hour-of-week volume',
-        body: 'Average US dollar volume in each hour of the week (New York time), summed across the top 40 markets. Each cell is divided by how many times that hour occurred in the 28-day window to adjust for daylight-saving changes.',
+        body: 'Average US dollar volume in each hour of the week (New York time), summed across the 40 busiest markets by 30-day volume, less any with no reference market (the pre-IPO names OPENAI and ANTHROPIC), so 38 at present. Each cell is divided by how many times that hour occurred in the 28-day window to adjust for daylight-saving changes.',
         formula: ['cell = volume in that hour of the week ÷ times the hour occurred'],
       },
       {
