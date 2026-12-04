@@ -9,6 +9,8 @@ import { Draw } from '@/components/ui/draw'
 import { Empty } from '@/components/ui/empty'
 import { Kpi, Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
+import { cardPictograms } from '@/components/ui/card-pictograms'
+import { Pictogram } from '@/components/ui/pictogram'
 
 /** A market this small can post any rate; the ranked lists leave it out. */
 const MIN_OI = 500_000
@@ -89,7 +91,7 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
         <FundingHistogram buckets={data.buckets} />
       </Card>
 
-      <Card title={t.bullet.title} lede={t.bullet.lede} i={8} className="md:col-span-12 xl:col-span-5">
+      <Card title={t.bullet.title} lede={t.bullet.lede} pictogram={<Pictogram icon={cardPictograms.bank} />} i={8} className="md:col-span-12 xl:col-span-5">
         <div className="grid grid-cols-2 gap-x-8 gap-y-4">
           <Stat label={t.bullet.median} dot="bg-accent-400" value={pct(med, 2, true)} />
           <Stat label={t.bullet.funding} dot="bg-grey-50" value={pct(avg, 2, true)} />

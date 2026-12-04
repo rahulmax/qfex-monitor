@@ -16,6 +16,8 @@ import { Figure } from '@/components/ui/figure'
 import { Gauge } from '@/components/ui/gauge'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
+import { cardPictograms } from '@/components/ui/card-pictograms'
+import { Pictogram } from '@/components/ui/pictogram'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -78,6 +80,7 @@ export default async function HoursPage() {
         <Card
           title={vs ? t.vs.title : t.closed.title}
           lede={vs ? t.vs.lede.replace('{n}', String(vs.tickers.length)) : t.closed.lede}
+          pictogram={<Pictogram icon={cardPictograms.night} />}
           i={1}
           hero
           className="md:col-span-12 xl:col-span-5"
@@ -217,6 +220,7 @@ export default async function HoursPage() {
         <Card
           title={t.heatmap.title}
           lede={t.heatmap.lede}
+          pictogram={<Pictogram icon={cardPictograms.clock} />}
           footnote={t.heatmap.footnote}
           i={4}
           className="md:col-span-12 xl:col-span-7"

@@ -572,6 +572,46 @@
   }
 }
 
+/*
+ * A page of placeholders pulses in order: each block of the grid starts 90 ms after the one
+ * before it, so the eye reads one slow wave down the page and not a screen blinking at once.
+ */
+.wave > .grid > :nth-child(n + 2) {
+  --beat: 1;
+}
+
+.wave > .grid > :nth-child(n + 3) {
+  --beat: 2;
+}
+
+.wave > .grid > :nth-child(n + 4) {
+  --beat: 3;
+}
+
+.wave > .grid > :nth-child(n + 5) {
+  --beat: 4;
+}
+
+.wave > .grid > :nth-child(n + 6) {
+  --beat: 5;
+}
+
+.wave > .grid > :nth-child(n + 7) {
+  --beat: 6;
+}
+
+.wave > .grid > :nth-child(n + 8) {
+  --beat: 7;
+}
+
+.wave > .grid > :nth-child(n + 9) {
+  --beat: 8;
+}
+
+.wave .animate-pulse-soft {
+  animation-delay: calc(var(--beat, 0) * 90ms);
+}
+
 /* Every placeholder waits a quarter of a second, so a page that arrives quickly never flashes one. */
 @utility held {
   animation: fade 240ms var(--ease-out) both;

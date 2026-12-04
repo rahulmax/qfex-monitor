@@ -9,6 +9,8 @@ type CardProps = {
   unit?: string
   /** Controls on the right of the header. */
   actions?: ReactNode
+  /** A quiet mark in the top right corner, for a card whose subject has a literal picture: `<Pictogram icon={cardPictograms.calendar} />`. Decoration only. */
+  pictogram?: ReactNode
   /** Legend or summary figures between the header and the body. */
   summary?: ReactNode
   footnote?: ReactNode
@@ -32,6 +34,7 @@ export function Card({
   lede,
   unit,
   actions,
+  pictogram,
   summary,
   footnote,
   i = 0,
@@ -51,10 +54,18 @@ export function Card({
       id={id}
       aria-labelledby={title && headingId ? headingId : undefined}
       style={{ '--i': i } as CSSProperties}
-      className={cn(hero ? 'surface-hero lift' : 'surface-card', 'enter flex min-w-0 flex-col', !flush && 'p-4 sm:p-6', className)}
+      className={cn(hero ? 'surface-hero lift' : 'surface-card', 'enter flex min-w-0 flex-col', pictogram && 'relative', !flush && 'p-4 sm:p-6', className)}
     >
+      {pictogram ? <span className="absolute top-4 right-4 sm:top-6 sm:right-6 [&>svg]:size-8 sm:[&>svg]:size-10">{pictogram}</span> : null}
       {title || actions ? (
-        <header className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', flush && 'p-4 pb-0 sm:p-6 sm:pb-0')}>
+        <header
+          className={cn(
+            'flex flex-wrap items-start justify-between gap-x-6 gap-y-3',
+            flush && 'p-4 pb-0 sm:p-6 sm:pb-0',
+            // Room for the mark, so a title or a control never runs under it.
+            pictogram && (flush ? 'pr-16 sm:pr-20' : 'pr-12 sm:pr-14'),
+          )}
+        >
           <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
             {title ? (
               <Title id={headingId} className="text-md text-ink font-semibold">

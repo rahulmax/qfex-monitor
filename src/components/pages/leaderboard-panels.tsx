@@ -92,7 +92,7 @@ export function Leaderboard({ rows, returnHint, i, className }: { rows: Trader[]
         rows={visible}
         rowKey={(r) => String(r.rank)}
         initialSort={{ key: 'rank', dir: 'asc' }}
-        empty={<Empty title={empty.table.title} body={empty.table.body} action={<Button onClick={() => setQuery('')}>{empty.table.action}</Button>} />}
+        empty={<Empty kind="search" action={<Button onClick={() => setQuery('')}>{empty.table.action}</Button>} />}
       />
     </Card>
   )
