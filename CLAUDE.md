@@ -9,3 +9,4 @@ Independent analytics site for QFEX (24/7 perps on stocks, indices, commodities,
 - Named exports only (except pages/layouts). 2-space indent, single quotes, no semicolons. Lucide icons. Inter is the only typeface.
 - Dark theme only. Accent is teal-green. Green/red are reserved for up/down deltas only where they can't be confused with the accent.
 - Branching: commit straight to `main`; no remote yet.
+- Reviews: accuracy, value and UX review reports and the fix reports that answered them live in `docs/reviews/<date>/`, each with a README index. Read the latest before changing figures or page structure.
