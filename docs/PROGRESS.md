@@ -268,3 +268,9 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
   - Confirm the first hourly live refresh on Vercel. It should move "As of" past 08:15 UTC and must not log "[snapshot] live build failed". This is the first run of the nested section caches in the Next runtime.
   - Ask QFEX two questions: which source is right for the April to July volume (candles run 10x the daily series), and whether ETFs are charged at the single-stock fee.
   - Spread and depth over time, per-market OI history, and a new-listings timeline need stored history. That needs a storage decision first.
+
+## 2026-12-04, 10:00 UTC · Orchestrator: live refresh confirmed
+
+- The first hourly live refresh on Vercel ran at 09:57 UTC. All six pages moved from "As of 08:15" to "As of 09:57".
+- The refresh was complete, not a fallback: trade.xyz OI ($4.14B), rank 3 of 5, a new order-book read (median spread 1.5 vs 1.0 bps) and the T-bill (4.33%) were all present.
+- The deployment logs from the last 2 hours have no errors or warnings: no "[snapshot] live build failed" and no cache-size errors.
