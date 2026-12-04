@@ -65,13 +65,24 @@ const fillFromCommitted = (snap: Snapshot): Snapshot => {
       return o ? { ...m, fundingApr: o.fundingApr, fundingPaused: o.fundingPaused, fundingHoursPerWeek: o.fundingHoursPerWeek } : m
     })
   })
+  fill('flows', !snap.flows && !!committed.flows, () => {
+    next.flows = committed.flows
+    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
+    next.markets = next.markets.map((m) => {
+      const o = old.get(m.ticker)
+      return o ? { ...m, longs: o.longs ?? null, shorts: o.shorts ?? null, net7d: o.net7d ?? null } : m
+    })
+  })
+  fill('premium', !snap.premium && !!committed.premium, () => {
+    next.premium = committed.premium
+  })
   next.staleSections = stale
   return next
 }
 
 const cached = unstable_cache(
   async () => fillFromCommitted(keepTbill(await buildSnapshot({ budgetMs: BUILD_BUDGET_MS }))),
-  ['snapshot-v4'],
+  ['snapshot-v5'],
   { revalidate: 3600 },
 )
 

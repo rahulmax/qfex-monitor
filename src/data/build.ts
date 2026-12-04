@@ -4,7 +4,9 @@ import { fetchXyz } from './sources/hyperliquid'
 import { cachedSection, SIX_HOURS } from './cache'
 import { hasReferenceMarket, holidayMarketFor, inWindows, sessionAt, weeklyHours } from './sessions'
 import { buildExecution } from './sections/execution'
+import { buildFlows } from './sections/flows'
 import { buildHours } from './sections/hours'
+import { buildPremium } from './sections/premium'
 import { buildShare } from './sections/share'
 import { buildWeekend } from './sections/weekend'
 import { fetchUsdRates } from './sources/fx'
@@ -30,6 +32,7 @@ import type {
   CalendarEvent,
   CalendarMeta,
   ListingDay,
+  Milestone,
   ClassDay,
   ClassTotal,
   DayPoint,
@@ -390,6 +393,9 @@ const buildNow = async (): Promise<Snapshot> => {
       vol7dChange: prev7 >= MIN_PREV_WEEK_VOL ? round(((last7 - prev7) / prev7) * 100, 1) : null,
       firstTraded: firstTradedOf.get(c.ticker) ?? null,
       vol30d: v30,
+      longs: null,
+      shorts: null,
+      net7d: null,
     })
   }
   const totalOi = sum(markets.map((m) => m.oi))
@@ -427,7 +433,7 @@ const buildNow = async (): Promise<Snapshot> => {
 
   const ctx: Ctx = { now, today, rates: fx.rates, refs, classOf, holidays, markets, fxOf, xyz }
 
-  const [share, hours, weekend, execution, traders, calendar, tbill] = await Promise.all([
+  const [share, hours, weekend, execution, traders, calendar, tbill, flowsOut, premium] = await Promise.all([
     section('share', () => buildShare(ctx, overview, daily)),
     section('hours', async () => {
       if (!holidaysOk) throw new Error('no holiday calendar')
@@ -441,7 +447,16 @@ const buildNow = async (): Promise<Snapshot> => {
     section('traders', buildTraders),
     section('calendar', () => buildCalendar(ctx)),
     section('tbill', fetchTbill),
+    section('flows', () => buildFlows(ctx, { launch, dayCandles, classDaily, daily })),
+    section('premium', async () => {
+      if (!holidaysOk) throw new Error('no holiday calendar')
+      return buildPremium(ctx)
+    }),
   ])
+  for (const m of markets) {
+    const f = flowsOut?.markets.get(m.ticker)
+    if (f) Object.assign(m, f)
+  }
 
   diagnostics.buildSeconds = round((Date.now() - started) / 1000, 1)
   lastDiagnostics = { ...diagnostics }
@@ -461,8 +476,41 @@ const buildNow = async (): Promise<Snapshot> => {
     calendar: calendar?.events ?? null,
     calendarMeta: calendar?.meta ?? null,
     listings,
+    milestones: buildMilestones(launch, firstTradedOf, classOf, listings),
+    flows: flowsOut?.flows ?? null,
+    premium,
     staleSections: [],
   }
+}
+
+/** Market counts that get a marker on the time charts. */
+const MARKET_MARKS = [50, 100, 150, 200, 250, 300]
+
+/**
+ * Dated markers for the time charts, taken from the data: the first market of each asset class, and
+ * the days the number of markets that had traded reached a round number. The first week is left
+ * out, since every class that opened with the exchange would crowd its first day.
+ */
+const buildMilestones = (
+  launch: string,
+  firstTradedOf: Map<string, string>,
+  classOf: Map<string, AssetClass>,
+  listings: ListingDay[],
+): Milestone[] => {
+  const settled = addDays(launch, 7)
+  const firstOf = new Map<AssetClass, string>()
+  for (const [ticker, d] of firstTradedOf) {
+    const cls = classOf.get(ticker)
+    if (cls && (!firstOf.has(cls) || d < firstOf.get(cls)!)) firstOf.set(cls, d)
+  }
+  const out: Milestone[] = [...firstOf.entries()]
+    .filter(([, d]) => d >= settled)
+    .map(([cls, d]) => ({ d, class: cls, markets: null }))
+  for (const n of MARKET_MARKS) {
+    const hit = listings.find((r) => r.markets >= n)
+    if (hit && hit.d >= settled) out.push({ d: hit.d, class: null, markets: n })
+  }
+  return out.sort((a, b) => a.d.localeCompare(b.d))
 }
 
 type OverviewInput = {

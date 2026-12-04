@@ -9,6 +9,15 @@ const day = z.string().regex(/^\d{4}-\d{2}-\d{2}$/)
 const range = z.object({ low: n, high: n })
 const change = z.object({ wow: n.nullable(), mom: n.nullable() })
 const openClosed = z.array(z.object({ d: day, open: n, closed: n }))
+const classValueDay = z.object({
+  d: day,
+  all: n.nullable().optional(),
+  us: n.nullable().optional(),
+  world: n.nullable().optional(),
+  index: n.nullable().optional(),
+  commodity: n.nullable().optional(),
+  fx: n.nullable().optional(),
+})
 const minMax = z.object({ min: n, max: n }).nullable()
 
 export const snapshotSchema = z.object({
@@ -63,6 +72,9 @@ export const snapshotSchema = z.object({
       vol7dChange: n.nullable(),
       firstTraded: day.nullable(),
       vol30d: z.array(n).length(30),
+      longs: n.nullable(),
+      shorts: n.nullable(),
+      net7d: n.nullable(),
     }),
   ),
   share: z
@@ -192,6 +204,27 @@ export const snapshotSchema = z.object({
     .nullable(),
   calendarMeta: z.object({ stale: z.boolean(), fetchedAt: z.string().nullable(), from: day, to: day }).nullable(),
   listings: z.array(z.object({ d: day, markets: n })),
+  milestones: z.array(z.object({ d: day, class: cls.nullable(), markets: n.nullable() })),
+  flows: z
+    .object({
+      from: day,
+      to: day,
+      days: z.array(z.object({ d: day, longs: n, shorts: n, buy: n, sell: n })),
+      buyShare7d: z.array(classValueDay),
+      concentration: z.array(z.object({ d: day, vol7d: n.nullable(), oi: n.nullable() })),
+      turnover7d: z.array(classValueDay),
+      oiCheckPct: n.nullable(),
+    })
+    .nullable(),
+  premium: z
+    .object({
+      from: day,
+      to: day,
+      markets: n,
+      dropped: n,
+      sessions: z.array(z.object({ session, hours: n, medianAbsBps: n, p90AbsBps: n, meanBps: n })),
+    })
+    .nullable(),
   staleSections: z.array(z.string()),
 })
 

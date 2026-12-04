@@ -61,6 +61,11 @@ export type Market = {
   firstTraded: string | null
   /** Last 30 complete UTC days of volume, oldest first (sparkline). */
   vol30d: number[]
+  /** Accounts holding a long / a short position in this market now. Null when QFEX reports none. */
+  longs: number | null
+  shorts: number | null
+  /** Taker buy minus taker sell notional over the last 7 complete days, USD. */
+  net7d: number | null
 }
 
 export type Overview = {
@@ -387,6 +392,67 @@ export type CalendarMeta = {
   to: string
 }
 
+/** One day of positioning and order flow, summed over every market. */
+export type FlowDay = {
+  d: string
+  /** Positions held at the day's close: accounts long, accounts short, summed over markets (an account long two markets counts twice). */
+  longs: number
+  shorts: number
+  /** Taker buy and taker sell notional, USD. */
+  buy: number
+  sell: number
+}
+
+/** A value per asset class for one day. A class is missing on a day it has no figure. */
+export type ClassValueDay = { d: string; all?: number | null } & Partial<Record<AssetClass, number | null>>
+
+export type Flows = {
+  /** First and last UTC day covered. */
+  from: string
+  to: string
+  days: FlowDay[]
+  /** Taker buy notional as a share of taker volume, trailing 7 days, fraction 0-1, by class and for all markets. */
+  buyShare7d: ClassValueDay[]
+  /**
+   * Share held by the ten largest markets, fraction 0-1. `vol7d` ranks markets by their volume over the
+   * trailing 7 days; `oi` by one-sided open interest at the day's close.
+   */
+  concentration: { d: string; vol7d: number | null; oi: number | null }[]
+  /** Mean daily volume over the trailing 7 days divided by mean one-sided OI over the same days, by class. Null while a class's OI is under $1M. */
+  turnover7d: ClassValueDay[]
+  /** Per-market OI from the history endpoints, summed, against the exchange's daily series on the latest day, percent. */
+  oiCheckPct: number | null
+}
+
+/** A dated marker on the time charts. */
+export type Milestone = {
+  d: string
+  /** The first market of this class traded on `d`. */
+  class: AssetClass | null
+  /** The number of markets that had traded reached this on `d`. */
+  markets: number | null
+}
+
+/** How far QFEX's last trade sits from QFEX's own index price, by the reference market's session. */
+export type Premium = {
+  from: string
+  to: string
+  markets: number
+  /** Market-hours left out because the gap was over 10%: bad index prints, not prices. */
+  dropped: number
+  sessions: {
+    session: Session
+    /** Market-hours with a trade. */
+    hours: number
+    /** Median absolute gap, basis points. */
+    medianAbsBps: number
+    /** 90th percentile of the absolute gap, basis points. */
+    p90AbsBps: number
+    /** Mean signed gap, basis points: positive when the last trade is above the index. */
+    meanBps: number
+  }[]
+}
+
 export type Snapshot = {
   asOf: string
   overview: Overview
@@ -403,9 +469,13 @@ export type Snapshot = {
   calendar: CalendarEvent[] | null
   calendarMeta: CalendarMeta | null
   listings: ListingDay[]
+  milestones: Milestone[]
+  flows: Flows | null
+  premium: Premium | null
   /**
    * Sections that this live read could not produce and that were filled from the last committed
-   * snapshot instead, by name ('share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar').
+   * snapshot instead, by name ('share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar',
+   * 'flows', 'premium').
    * Their numbers can be older than `asOf`.
    */
   staleSections: string[]

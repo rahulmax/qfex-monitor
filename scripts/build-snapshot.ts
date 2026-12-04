@@ -25,6 +25,8 @@ const main = async () => {
     !checked.share?.xyzVolume && 'share.xyzVolume',
     !checked.hours?.vsXyz && 'hours.vsXyz',
     !checked.execution && 'execution',
+    !checked.flows && 'flows',
+    !checked.premium && 'premium',
   ].filter(Boolean)
   if (missing.length) {
     console.error(`Refusing to write data/snapshot.json, missing: ${missing.join(', ')} (Hyperliquid rate limit? wait a few minutes and retry)`)
@@ -35,7 +37,7 @@ const main = async () => {
   writeFileSync(OUT, json)
 
   const o = checked.overview
-  const sections = ['share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar'] as const
+  const sections = ['share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar', 'flows', 'premium'] as const
   console.log('\n=== snapshot report ===')
   console.log(`file          ${OUT}`)
   console.log(`size          ${(json.length / 1024).toFixed(0)} KB (limit 1536 KB)`)

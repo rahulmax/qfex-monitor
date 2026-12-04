@@ -1,4 +1,4 @@
-import { getJson } from './http'
+import { getJson, HttpError } from './http'
 
 const BASE = 'https://api.qfex.com'
 
@@ -254,5 +254,80 @@ export const fetchFundingHistory = async (
   return (res.data ?? [])
     .map((r) => ({ t: Date.parse(r.windowStart), rate: Number(r.rate) }))
     .filter((r) => Number.isFinite(r.rate))
+    .sort((a, b) => a.t - b.t)
+}
+
+/* ---------- per-market history ---------- */
+
+/** These endpoints answer 404 with an empty body for a market with no rows in the window. */
+const orEmpty = async <T>(p: Promise<{ data: T[] | null }>): Promise<{ data: T[] | null }> => {
+  try {
+    return await p
+  } catch (err) {
+    if (err instanceof HttpError && err.status === 404) return { data: [] }
+    throw err
+  }
+}
+
+const span = (fromMs: number, toMs: number) => `fromISO=${new Date(fromMs).toISOString()}&toISO=${new Date(toMs).toISOString()}`
+
+/** Open interest per UTC day, in contracts, long plus short (halve it for one-sided). Oldest first. */
+export const fetchOiHistory = async (ticker: string, fromMs: number, toMs: number): Promise<{ t: number; oi: number }[]> => {
+  const res = await orEmpty(
+    getJson<{ data: { windowStart: string; openInterest: number }[] | null }>(
+      `${BASE}/open-interest/${encodeURIComponent(ticker)}?intervalMinutes=1440&${span(fromMs, toMs)}`,
+    ),
+  )
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.windowStart), oi: Number(r.openInterest) }))
+    .filter((r) => Number.isFinite(r.oi))
+    .sort((a, b) => a.t - b.t)
+}
+
+/** Taker buy and sell notional per UTC day, in the market's quote currency. Oldest first. */
+export const fetchTakerVolume = async (
+  ticker: string,
+  fromMs: number,
+  toMs: number,
+): Promise<{ t: number; buy: number; sell: number }[]> => {
+  const res = await orEmpty(
+    getJson<{ data: { windowStart: string; takerBuyNotional: number; takerSellNotional: number }[] | null }>(
+      `${BASE}/taker-volume/${encodeURIComponent(ticker)}?intervalMinutes=1440&${span(fromMs, toMs)}`,
+    ),
+  )
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.windowStart), buy: Number(r.takerBuyNotional) || 0, sell: Number(r.takerSellNotional) || 0 }))
+    .sort((a, b) => a.t - b.t)
+}
+
+/** Accounts holding a long and a short position in the market, per UTC day. Oldest first. */
+export const fetchLongShort = async (
+  ticker: string,
+  fromMs: number,
+  toMs: number,
+): Promise<{ t: number; long: number; short: number }[]> => {
+  const res = await orEmpty(
+    getJson<{ data: { windowStart: string; longUsers: number; shortUsers: number }[] | null }>(
+      `${BASE}/symbol-long-short/${encodeURIComponent(ticker)}?interval=1d&${span(fromMs, toMs)}`,
+    ),
+  )
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.windowStart), long: Number(r.longUsers) || 0, short: Number(r.shortUsers) || 0 }))
+    .sort((a, b) => a.t - b.t)
+}
+
+/**
+ * QFEX's index price for the market, hourly. It is QFEX's own estimate of the underlying: it keeps
+ * moving while the reference market is shut, so it is not the reference market's last price.
+ */
+export const fetchIndexHourly = async (ticker: string, fromMs: number, toMs: number): Promise<{ t: number; c: number }[]> => {
+  const res = await orEmpty(
+    getJson<{ data: { windowStart: string; closePrice: number }[] | null }>(
+      `${BASE}/underlier/${encodeURIComponent(ticker)}?interval=1h&${span(fromMs, toMs)}`,
+    ),
+  )
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.windowStart), c: Number(r.closePrice) }))
+    .filter((r) => Number.isFinite(r.c) && r.c > 0)
     .sort((a, b) => a.t - b.t)
 }
