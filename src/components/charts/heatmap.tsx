@@ -11,15 +11,18 @@ import { ChartTip } from './chart-tip'
 const HOURS = Array.from({ length: 24 }, (_, h) => h)
 const hh = (h: number) => `${String(h).padStart(2, '0')}:00`
 
-/** Seven steps of one hue. Low values stay near the surface; the top step is the full accent. */
-const STEPS = [0.06, 0.14, 0.26, 0.42, 0.6, 0.8, 1]
+/**
+ * Seven steps sampled from magma (t = 0.15 to 1), a perceptually even scale from deep purple to pale yellow.
+ * The darkest part of magma is skipped so the quietest hours still read against the card.
+ */
+const STEPS = ['#2c115f', '#5f187f', '#982d80', '#d3436e', '#f8765c', '#febb81', '#fcfdbf']
 
 function level(v: number, max: number) {
   if (max <= 0 || v <= 0) return 0
   return Math.min(STEPS.length - 1, Math.floor(Math.sqrt(v / max) * STEPS.length))
 }
 
-const tint = (step: number) => `color-mix(in oklab, var(--color-accent-400) ${STEPS[step] * 100}%, var(--color-grey-750))`
+const tint = (step: number) => STEPS[step]
 
 /**
  * Hour-of-week heatmap: seven rows (Monday first), 24 columns, New York time.
