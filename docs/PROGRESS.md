@@ -30,3 +30,52 @@ Newest last. Each entry: date, who, what changed, what's open.
 - Open, needs the data layer: `data/snapshot.json` and `scripts/build-snapshot.ts` do not exist, so `src/data/index.ts` fails typecheck and the build. Pages still read `src/lib/snapshot.ts` (fixture). Swap to `@/data` and delete `src/lib/dev-fixture.ts` and `src/lib/snapshot.ts` once the fallback file lands.
 - Data questions passed to the data agent: class 30-day volumes sum to $12.3B against $13.8B overall; DefiLlama's QFEX open interest is about half the QFEX API figure and has gaps, so share over time (4.15%) and the headline share (7.33%) disagree; LITS funding reads -1226%.
 - Checked in a scratch copy outside the repo: with a `data/snapshot.json` present, `pnpm typecheck`, `pnpm lint` and `pnpm build` pass on the fixture indirection. After the swap to `@/data`, typecheck and lint pass but the build times out: each build worker runs `buildSnapshot()` itself and four pages exceed the 60-second limit. The data layer should serve the committed snapshot during the production build.
+
+## 2026-12-04 · data agent
+
+Data layer is in: `src/data/**`, `scripts/**`, `data/snapshot.json` (about 195 KB). `pnpm snapshot` takes about 20 seconds. `types.ts` is unchanged. Typecheck passes for my files; the remaining typecheck errors are in the UI files.
+
+**Conventions the contract left open**
+- `share` fields (`bySession.share`, `closedShareByClass.share`) and `directionHitRate` are fractions from 0 to 1, not percent. `returnPct`, `fundingApr`, `change24h`, weekend moves and `tbill` are percent numbers. `turnover30d` is a plain ratio (1.15 means volume is 115% of OI per day).
+- Funding bucket ends are -1e6 and 1e6 for the open-ended buckets. Use `label`.
+- `closedShareByClass[].vol` is the volume traded while the reference market was closed (not the class total).
+- Prices are rounded to 6 significant digits. Money is whole dollars.
+
+**Sources by section**
+- `overview`, `daily`: `/md/contracts` (vol24h, OI, active markets), `/defillama/metrics` (daily series, 7d and 30d windows, OI deltas). Today's partial day and leading empty days are dropped, so launch is 2026-02-26.
+- `markets`: `/md/contracts` + `/refdata` (status ACTIVE only), `1DAY` candles for `vol30d`, market hours for `sessionNow`.
+- `classDaily`, `classes`: `1DAY` candles for every market in refdata (active, inactive, delisted), mapped to classes: INDEX is index, COMMODITY is commodity, FX is fx, EQUITY quoted in USD is us, other EQUITY is world. Class names follow `types.ts`; there are no active fx markets today, so fx is zero.
+- `share`: QFEX OI is QFEX's own daily series. trade.xyz, Ostium and Lighter Robinhood OI history is `api.llama.fi/summary/open-interest/{slug}`. Venue figures: QFEX API, Hyperliquid `metaAndAssetCtxs` (dex `xyz`, OI = openInterest x markPx), DefiLlama (Ostium, Lighter), Variational `/metadata/stats`.
+- `hours`, `weekend`: `1HOUR` candles plus `market_hours` and `/market-holidays`.
+- `execution`: QFEX `/md/orderbook/{ticker}` and Hyperliquid `l2Book`, 3 reads 1 second apart, median of each metric.
+- `funding`: `/md/contracts` funding rates, FRED `DGS3MO` (last non-blank value).
+- `traders`: `/public/leaderboard?duration=1m` (top 100 by absolute PnL over 30 days). Only the username is kept.
+- `calendar`: `/calendar` for the next 14 days.
+
+**Things the raw data gets wrong, and what I did**
+1. **Non-USD markets are in local currency.** For KRW, JPY, SEK and CNY markets, `/md/contracts` volume and `open_interest_usd`, and the candles' `usdVolume`, are in the market's own currency despite the name (HYUNDAI-KRW: OI 7.71 base x 281,800 won = 2.17M, reported as "usd"). Everything is converted at today's rate from `open.er-api.com` (hard-coded fallback if it is down). History uses today's rate. These markets are tiny in dollars (class `world` is about $25k a day).
+2. **QFEX's DefiLlama series includes those local-currency numbers unconverted.** On the last 7, 30 and 90 days, candle volume minus that excess matches the series to the dollar (0.00% gap). I subtract the excess from `daily` volume, which lowers the cumulative total from $37.78B to $35.64B. The same excess sits in the series' OI (about 3%): `daily.oi` is scaled by (converted OI now / unconverted OI now) = 0.97 from 2026-04-02, the first day a non-USD market traded. This is approximate for earlier days.
+3. **Candle volume is about 10 times the series on 67 days, 2026-04-16 to 2026-07-24** (interleaved with days that match exactly). Turnover on those days would be 4x OI with the candle numbers and 0.4x with the series, so I treat the series as right. `classDaily` keeps the candle mix but each day is scaled to add up to that day's `daily.vol` (72 days scaled, any day where the two differ by more than 0.5%). Class 30-day volumes now add up to the headline 30-day volume. Worth asking QFEX what changed.
+4. **DefiLlama's QFEX OI series is about half QFEX's own figure and has gaps** (152 of 282 days). `share.history.qfex` uses QFEX's daily OI instead.
+5. `/calendar` economic events are flagged `stale: true` by the API (fetched 2026-11-29). 44 events in 14 days, so only `impact: high` are kept (39).
+
+**Fees formula (for the Method page)**
+Fee income = sum over days and classes of `volume x (maker + taker rate) x (1 - 0.1)`.
+Volume is counted once and each trade has one maker and one taker, so the rate is maker plus taker, in basis points of notional.
+- Low: tier 1 for every trade. Single stocks 0 + 1.5 = 1.5 bps; indices, commodities and FX 0 + 0.6 = 0.6 bps.
+- High: tier 5 (the base tier) for every trade. Single stocks 5 + 10 = 15 bps; indices, commodities and FX 2 + 5 = 7 bps.
+- The 10% standard trader rebate comes off both ends. FX has no listed rate and uses the index rate. Builder codes and referral shares are ignored. Source: docs.qfex.com/qfex/fees.md.
+- 30 days: $1.24M to $12.9M. All time: $4.0M to $40.8M.
+
+**Other decisions**
+- Sessions: `open` is `open`; `pre_market` and `post_market` are `extended`; `weekend` is `weekend`; a weekday time no session covers is `overnight`; a weekday date in the reference market's holiday list is `holiday`. Holiday calendars: `us_equities` for US stocks and ETFs, `us_futures` for commodities and Chicago-hours indices (US100, US500), `kr`/`jp`/`cn`/`se_equities` by time zone, none for FX. An hour is classified by the session at its start in the market's own time zone (Intl, DST-aware). Window: the last 28 complete UTC days, top 40 markets by 30-day volume.
+- Heatmap: New York time, average per occurrence of that hour of the week in the window, summed over the 40 markets.
+- Weekend: the 25 biggest US stocks plus US100 and US500 by 30-day volume, last 12 complete weekends. Friday close = close of the 15:00 ET candle, weekend price = close of the 17:00 ET candle on Sunday, Monday price = open of the 10:00 ET candle. Skipped when Friday or Monday is a US equity holiday or candles are missing. Result: 284 points, direction hit rate 58.0%, correlation 0.61, median gap 1.33 points.
+- Variational: non-crypto listings are picked by name (company or ETF suffixes, "Swap on ... Index", plus a short list of metals and energy tickers; names with Zcash, Bitcoin and the like excluded). OI per listing is the average of the long and short sides, in US dollars as the API reports them, summed. Not all names are certain, so treat the figure as an estimate. Result: about $151M OI.
+- trade.xyz overlap: symbols match by name, plus aliases US100 to XYZ100, US500 to SP500, BRENT to BRENTOIL, SKHYNIX to SKHX, SAMSUNG to SMSN. Every pair must agree on price within 10%. NIKKEI to JP225 failed that test (ratio 0.002, different units) and is excluded. KOSPI (xyz lists KR200), HSI, TAIEX and the QFEX ETF-style indices (XLF, UVXY and so on) have no verified twin. 84 active QFEX markets match; the top 15 by QFEX volume go in `overlap`.
+- Execution fees: QFEX taker fee is the lowest tier (1.5 bps stocks, 0.6 bps indices) on the products named on the fee page, otherwise the base tier (10 bps stocks, 5 bps others). trade.xyz taker fee is an estimate: 4.5 bps base rate x 2 at the default deployer fee scale of 1.0, x 0.1 when growth mode is on (all xyz markets we read) = 0.9 bps. The 2x rule is my reading of Hyperliquid's fee docs and not confirmed against a real fill, so treat 0.9 as an estimate. Cost = average fill against mid, walking the asks, plus the taker fee. Depth is dollars within 10 bps of mid, both sides.
+- Ostium's DefiLlama OI falls from about $251M on launch day to $7.2M now. I did not check whether that is real or a change in what DefiLlama counts.
+- `index.ts` returns the committed snapshot during `next build` (`NEXT_PHASE=phase-production-build`), so build workers do not each run a live build.
+
+**Open**
+- Run `pnpm snapshot` and commit `data/snapshot.json` whenever the live numbers should refresh the fallback.

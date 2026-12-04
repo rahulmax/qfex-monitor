@@ -1,0 +1,55 @@
+import { mkdirSync, writeFileSync } from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { buildSnapshot } from '../src/data/build'
+import { diagnostics } from '../src/data/context'
+import { sum } from '../src/data/stats'
+import { asSnapshot } from './snapshot-schema'
+
+const OUT = resolve(__dirname, '../data/snapshot.json')
+const usd = (n: number | null | undefined) => (n === null || n === undefined ? 'null' : `$${Math.round(n).toLocaleString('en-US')}`)
+
+const main = async () => {
+  const snap = await buildSnapshot()
+  const checked = asSnapshot(snap)
+  const json = JSON.stringify(checked)
+  mkdirSync(dirname(OUT), { recursive: true })
+  writeFileSync(OUT, json)
+
+  const o = checked.overview
+  const sections = ['share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar'] as const
+  console.log('\n=== snapshot report ===')
+  console.log(`file          ${OUT}`)
+  console.log(`size          ${(json.length / 1024).toFixed(0)} KB (limit 1536 KB)`)
+  console.log(`asOf          ${checked.asOf}   launch ${o.launch}`)
+  console.log(`24h volume    ${usd(o.vol24h)}   OI ${usd(o.oi)}   active markets ${o.activeMarkets}`)
+  console.log(`cumulative    ${usd(o.cumulativeVolume)}`)
+  console.log(`7d / prev     ${usd(o.vol7d)} / ${usd(o.vol7dPrev)}   30d / prev ${usd(o.vol30d)} / ${usd(o.vol30dPrev)}`)
+  console.log(`OI 7d/30d ago ${usd(o.oi7dAgo)} / ${usd(o.oi30dAgo)}   turnover30d ${o.turnover30d}`)
+  console.log(`fees 30d      ${usd(o.fees30d?.low)} to ${usd(o.fees30d?.high)}   all-time ${usd(o.feesAllTime?.low)} to ${usd(o.feesAllTime?.high)}`)
+  console.log(`daily rows ${checked.daily.length}, classDaily ${checked.classDaily.length}, markets ${checked.markets.length}`)
+  console.log(`market vol sum ${usd(sum(checked.markets.map((m) => m.vol24h)))}   class vol24h sum ${usd(sum(checked.classes.map((c) => c.vol24h)))}`)
+  console.log('classes       ' + checked.classes.map((c) => `${c.class}: ${c.markets} mkts, vol24h ${usd(c.vol24h)}, oi ${usd(c.oi)}`).join(' | '))
+  for (const s of sections) {
+    const v = checked[s]
+    console.log(`section ${s.padEnd(10)} ${v === null ? 'NULL' : 'ok'}`)
+  }
+  if (checked.weekend) {
+    const w = checked.weekend
+    console.log(`weekend       n ${w.n}, hit rate ${w.directionHitRate}, corr ${w.correlation}, median error ${w.medianError}`)
+  }
+  if (checked.hours) {
+    console.log('hours         ' + checked.hours.bySession.map((s) => `${s.session} ${(s.share * 100).toFixed(1)}%`).join(', '))
+    console.log('closed share  ' + checked.hours.closedShareByClass.map((s) => `${s.class} ${(s.share * 100).toFixed(1)}%`).join(', '))
+  }
+  if (checked.funding) console.log(`funding       oi-weighted ${checked.funding.oiWeightedApr}%, tbill ${checked.funding.tbill}%, buckets ${checked.funding.buckets.map((b) => b.count).join('/')}`)
+  if (checked.execution) console.log(`execution     ${checked.execution.rows.length} rows`)
+  if (checked.share) console.log('venues        ' + checked.share.venues.map((v) => `${v.key} oi ${usd(v.rwaOi)} vol ${usd(v.rwaVol24h)}`).join(' | '))
+  if (checked.traders) console.log(`traders       ${checked.traders.rows.length} rows, total pnl ${usd(checked.traders.totalPnl)}, profitable ${checked.traders.profitable}`)
+  if (checked.calendar) console.log(`calendar      ${checked.calendar.length} events`)
+  console.log('diagnostics   ' + JSON.stringify(diagnostics, null, 2))
+}
+
+main().catch((err) => {
+  console.error(err)
+  process.exit(1)
+})
