@@ -79,3 +79,12 @@ Volume is counted once and each trade has one maker and one taker, so the rate i
 
 **Open**
 - Run `pnpm snapshot` and commit `data/snapshot.json` whenever the live numbers should refresh the fallback.
+
+### 2026-12-04 · data agent, follow-up to UI review
+- Class 30-day vs headline gap: fixed. Cause was the 10x candle days and local-currency excess described above; `classDaily` now adds up to `daily.vol` each day.
+- Share history: QFEX line is QFEX's own `/defillama/metrics` OI (281 of 282 days). That series is one-sided: it matches `open_interest_usd` (one-sided, long = short) to within the FX excess. trade.xyz's DefiLlama OI also matches Hyperliquid's one-sided OI (4.41B vs 4.26B). DefiLlama's own QFEX series is half of QFEX's figure, so it is not used. All venues are one-sided; Variational is the average of its long and short sides.
+- LITS funding: -0.00003 per 60 minutes = -26% a year today. The -1226% was a stale fixture, not a units bug. The lowest rate now is NATGAS at -114%.
+- No active FX markets: confirmed (AUD, USD-JPY, USD-CAD inactive; EUR, GBP delisted).
+- Leaderboard rows with end equity 0 or tiny start equity are real API values (accounts that withdrew, or opened with a few dollars). Left as is.
+- Earnings dated before today (UTC) are dropped.
+- `pnpm typecheck` and `pnpm lint` pass. `pnpm build` currently fails with `no direct app page entry found for /icon.svg`, which is in `src/app` (UI side), not the data layer.

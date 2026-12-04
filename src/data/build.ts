@@ -373,7 +373,7 @@ const buildCalendar = async (ctx: Ctx): Promise<CalendarEvent[]> => {
   const earnings: CalendarEvent[] = []
   for (const e of cal.earnings) {
     const m = byTicker.get(e.symbol)
-    if (!m) continue
+    if (!m || e.date < ctx.today) continue
     earnings.push({
       date: e.date,
       at: e.atIso,
