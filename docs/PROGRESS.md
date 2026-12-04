@@ -337,4 +337,5 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - One shared SVG filter, `#engrave`, in the root layout (`feOffset`, `feGaussianBlur`, `feComposite`, `feFlood`), coloured from four tokens in `globals.css`. `CardMark` names it in a `filter` attribute; the `engraved` utility sets the colour and turns the filter off under forced colours and `prefers-contrast: more`.
 - Size (36px), line (1.6px, 1.4px on six fine marks) and the equal inset are unchanged. Rendered at 8x with the filter on: top and right are 24.00px (16.00px on a phone) on whole-pixel cards, within 0.5px elsewhere.
 - Checked in Chromium only; WebKit and Firefox are not installed on this machine.
+- Later the same day: the line went from `grey-500` to `grey-400` and the upper wall from 0.7 to 0.6, because the marks still read too dark. The high-contrast fallback moved to `grey-300` to stay a step above.
 
