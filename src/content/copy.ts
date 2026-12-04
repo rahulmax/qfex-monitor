@@ -10,7 +10,7 @@ export const site = {
   title: 'QFEX Monitor: independent analytics for QFEX',
   titleTemplate: '%s · QFEX Monitor',
   description:
-    'Volume, open interest, off-hours trading, and a comparison with other venues for QFEX, a 24/7 perpetual futures exchange for stocks, indices, commodities, and currencies. Independent analytics. Not affiliated with QFEX.',
+    'Volume, open interest, off-hours trading, and venue comparison for QFEX, a perpetual futures exchange for stocks, indices, commodities, and FX. Independent analytics. Not affiliated with QFEX.',
   tagline: 'Independent analytics',
   disclaimer: 'Independent analytics. Not affiliated with QFEX.',
   notAdvice: 'Data comes from public APIs and may be delayed or incomplete. Not investment advice.',
@@ -23,7 +23,7 @@ export const site = {
     { name: 'Lighter API', href: 'https://lighter.xyz' },
     { name: 'FRED', href: 'https://fred.stlouisfed.org' },
   ],
-  methodLink: 'Sources and methods',
+  methodLink: 'View method',
   skipToContent: 'Skip to content',
   openMenu: 'Open menu',
   closeMenu: 'Close menu',
@@ -37,7 +37,7 @@ export const nav = {
       label: null,
       items: [
         { key: 'overview', href: '/', label: 'Overview' },
-        { key: 'hours', href: '/hours', label: 'Around the clock' },
+        { key: 'hours', href: '/hours', label: 'Trading hours' },
         { key: 'compare', href: '/compare', label: 'Compare' },
         { key: 'markets', href: '/markets', label: 'Markets' },
         { key: 'leaderboard', href: '/leaderboard', label: 'Leaderboard' },
@@ -55,7 +55,7 @@ export const common = {
   range: { label: 'Time range', d7: '7D', d30: '30D', d90: '90D', all: 'All', group: 'Over time' },
   rangeLong: { d7: 'Last 7 days', d30: 'Last 30 days', d90: 'Last 90 days', all: 'Since launch' },
   unitOf: 'Unit: {unit}',
-  unit: { usd: 'US dollars', usdM: 'Unit: $M', pct: 'Unit: %', bps: 'Unit: bps', count: 'Unit: markets', apr: 'Unit: % per year' },
+  unit: { usd: 'US dollars', usdM: 'Unit: $M', pct: 'Unit: %', bps: 'Unit: bps', count: 'Unit: markets', apr: 'Unit: % APR' },
   vs: { d7: 'vs 7 days earlier', d30: 'vs 30 days earlier', prev7: 'vs previous 7 days', prev30: 'vs previous 30 days' },
   atLeast: '≥ {value}',
   tinyShare: '<0.1%',
@@ -99,16 +99,16 @@ export const venues: Record<Venue['key'], { label: string; short: string }> = {
 export const empty = {
   section: {
     title: 'No data for this section',
-    body: 'The source returned no data on the last update. It updates every hour.',
+    body: 'The source returned no data on the last hourly update.',
   },
-  chart: { title: 'No data for this range', body: 'No values recorded in this range. It updates every hour.' },
+  chart: { title: 'No data for this range', body: 'No values were recorded in this range. Try a wider range.' },
   table: { title: 'No matching rows', body: 'Clear the search or choose another filter.', action: 'Clear filters' },
   error: {
     title: 'Could not load this page',
-    body: 'Reading the snapshot failed. Try again, or check back after the next hourly update.',
+    body: 'The data snapshot failed to load; try again now or after the next hourly update.',
     action: 'Try again',
   },
-  notFound: { title: 'Page not found', body: 'This URL does not match a page. Check the address or return to Overview.', action: 'Go to overview' },
+  notFound: { title: 'Page not found', body: 'This URL does not match a page; check the address or return to Overview.', action: 'Go to overview' },
 }
 
 export const overview = {
@@ -118,8 +118,8 @@ export const overview = {
     vol30d: { label: 'Volume, 30 days', note: '{value} in the last 24 hours.' },
     oi: {
       label: 'Open interest',
-      hint: 'Live, one-sided, in US dollars. The change compares day-end closes from the daily series: {latest} on {day} against {before} 30 days earlier.',
-      close: 'Change in day-end close: {value} on {day}.',
+      hint: 'Live, one-sided open interest in US dollars. The change compares daily closes: {latest} on {day} vs {before} 30 days earlier.',
+      close: 'Day-end close: {value} on {day}.',
     },
     cumulative: { label: 'Volume since launch', note: 'Since {date}.' },
     fees: {
@@ -129,16 +129,16 @@ export const overview = {
     },
   },
   offHours: {
-    label: 'Volume traded off-hours',
-    body: 'Traded while the reference market was closed: extended hours, overnight, weekends, and holidays.',
+    label: 'Off-hours volume share',
+    body: 'Share of volume traded while the reference market is closed: extended hours, overnight, weekends, and holidays.',
     window: '{from} to {to}, top {n} markets.',
     bar: 'Volume by session',
-    link: 'Around the clock',
+    link: 'Trading hours',
   },
   volume: {
     title: 'Daily volume',
-    lede: 'Dollar volume traded each UTC day.',
-    footnote: 'Complete UTC days. Today is excluded until it ends. Volume drops at weekends, so read the trend from the 7-day average.',
+    lede: 'US dollar volume traded each UTC day.',
+    footnote: 'Excludes the current partial UTC day; volume typically drops on weekends, which the 7-day average smooths.',
     series: 'Volume',
     avg: '7-day average',
     stat: { total: 'Total in range', avg: 'Daily average', peak: 'Peak day' },
@@ -156,13 +156,13 @@ export const overview = {
   },
   mix: {
     title: 'Asset class mix',
-    lede: 'Share of dollar volume in the range.',
+    lede: 'Share of US dollar volume in the selected range.',
     markets: '{n} markets',
-    footnote: '{n} active markets. {small} of them hold under $1M of open interest.',
+    footnote: 'Includes {n} active markets, {small} of which hold under $1M in open interest.',
   },
   top: {
     title: 'Top markets',
-    lede: { volume: 'The busiest by 24-hour dollar volume.', oi: 'The largest by open interest.' },
+    lede: { volume: 'Ranked by 24-hour US dollar volume.', oi: 'Ranked by open interest.' },
     by: { label: 'Rank by', volume: 'Volume', oi: 'Open interest' },
     link: 'All markets',
   },
@@ -170,7 +170,7 @@ export const overview = {
 
 export const markets = {
   title: 'Markets',
-  description: 'Every active QFEX market: volume, open interest, price, funding, and upcoming earnings.',
+  description: 'Active QFEX markets: volume, open interest, price, funding rate, and upcoming earnings.',
   view: { label: 'View', table: 'All markets', funding: 'Funding', earnings: 'Earnings' },
   table: {
     title: 'All markets',
@@ -195,16 +195,16 @@ export const markets = {
       spark: 'Volume, 30 days',
     },
     hints: {
-      funding: 'Current annualized rate. Positive means longs pay shorts.',
+      funding: 'Current annualized funding rate. Positive values mean longs pay shorts.',
       session: 'Current session of the reference market.',
       oi: 'One-sided open interest in US dollars.',
-      oiShare: 'This market’s share of all open interest on QFEX.',
-      volChange: 'Volume of the last 7 complete days against the 7 before.',
+      oiShare: 'Share of total QFEX open interest.',
+      volChange: 'Volume over the last 7 complete UTC days vs previous 7 days.',
       price: 'In US dollars. Non-USD markets are converted at the current exchange rate.',
     },
     fundingPaused: 'Paused',
     local: '{value} {quote}',
-    footnote: 'Prices, volume, and open interest are in US dollars. Sparklines cover the last 30 complete UTC days.',
+    footnote: 'Prices, volume, and open interest are in US dollars; sparklines show the last 30 complete UTC days.',
   },
   summary: {
     title: 'Active markets',
@@ -218,16 +218,16 @@ export const markets = {
   },
   earnings: {
     title: 'Upcoming earnings',
-    lede: 'Companies with an active QFEX market that report in the next 14 days.',
+    lede: 'Companies with an active QFEX market reporting in the next 14 days.',
     cols: { date: 'Date', time: 'Time, UTC', market: 'Market', when: 'Session', volume: '24h volume', oi: 'Open interest' },
     footnote: 'Earnings dates can change; verify with the company’s official announcement.',
-    empty: { title: 'No earnings scheduled', body: 'No company with an active market reports in the next 14 days. It updates every hour.' },
+    empty: { title: 'No earnings scheduled', body: 'No company with an active market reports in the next 14 days.' },
   },
 }
 
 export const compare = {
   title: 'Compare',
-  description: 'QFEX next to the other venues that list non-crypto perpetual futures: share, growth, and execution cost.',
+  description: 'QFEX compared with other non-crypto perpetual futures venues: market share, growth, and execution cost.',
   section: {
     venues: 'Venues',
     execution: 'Execution',
@@ -236,7 +236,7 @@ export const compare = {
 
 export const share = {
   score: {
-    title: 'QFEX next to trade.xyz',
+    title: 'QFEX vs trade.xyz',
     ahead: 'Ahead',
     rows: {
       oiGrowth: 'Open interest growth, 30 days',
@@ -248,7 +248,7 @@ export const share = {
       offHours: 'Off-hours share, shared tickers',
       listed: 'Listed markets',
     },
-    hints: { cost: 'Order book only, before fees.' },
+    hints: { cost: 'Order-book slippage only, excluding fees.' },
   },
   kpi: {
     share: {
@@ -257,7 +257,7 @@ export const share = {
       bar: 'Open interest by venue',
     },
     volShare: {
-      label: 'QFEX volume next to trade.xyz, 30 days',
+      label: 'QFEX share of combined volume, 30 days',
       hint: 'QFEX volume ÷ (QFEX + trade.xyz volume). trade.xyz volume covers all {n} of its markets.',
       prev: 'Previous 30 days: {value}',
       week: 'Last 7 days: {value}',
@@ -267,36 +267,36 @@ export const share = {
   },
   sharePct: {
     title: 'QFEX share over time',
-    lede: { oi: 'QFEX open interest as a share of QFEX, trade.xyz, and Ostium.', vol: 'QFEX volume as a share of QFEX plus trade.xyz, over the trailing 7 days.' },
+    lede: { oi: 'QFEX open interest as a share of QFEX, trade.xyz, and Ostium.', vol: 'QFEX volume as a share of combined QFEX and trade.xyz volume over the trailing 7 days.' },
     measure: { label: 'Measure', oi: 'Open interest', vol: 'Volume' },
     series: 'QFEX share',
     stat: { now: 'Latest', high: 'High in range', low: 'Low in range', avg: 'Average in range' },
-    differs: 'Above: {live}, live, across {n} venues. Here: {history} on {date}, across the {m} with daily history.',
+    differs: 'Headline shows {live} live across {n} venues; chart shows {history} on {date} across the {m} venues with daily history.',
   },
   lines: {
     oi: { title: 'Open interest by venue', lede: 'Daily one-sided open interest.' },
-    vol: { title: 'Volume: QFEX and trade.xyz', lede: '7-day average of daily dollar volume.' },
+    vol: { title: 'Volume: QFEX and trade.xyz', lede: '7-day average of daily US dollar volume.' },
     scale: { label: 'Scale', index: 'Indexed', usd: 'Dollars' },
     index: 'Each line starts at 100',
     footnote: {
-      oi: 'Lighter and Variational have no daily history that can be split, so they are left out.',
+      oi: 'Excludes Lighter and Variational, which lack splittable non-crypto daily history.',
       vol: 'trade.xyz volume is base volume × close from Hyperliquid daily candles.',
     },
   },
   venues: {
-    title: 'Venues now',
-    lede: 'Non-crypto markets only. Venues that also list crypto are counted for their non-crypto markets.',
+    title: 'Tracked venues',
+    lede: 'Non-crypto markets only; mixed venues include only their non-crypto listings.',
     cols: { venue: 'Venue', oi: 'Open interest', share: 'Share', change: '30 days', vol: '24h volume', vs: 'QFEX ÷ venue' },
     hints: {
-      change: 'Change in open interest over 30 days, for venues with daily history.',
-      vs: 'QFEX open interest divided by the venue’s.',
+      change: '30-day change in open interest for venues with daily history.',
+      vs: 'Ratio of QFEX open interest to this venue’s open interest.',
     },
     mixed: 'Also lists crypto',
     footnote: 'Classified by the underlying asset: tokenized gold and crypto-linked stocks count as non-crypto.',
   },
   overlap: {
     title: 'Shared tickers',
-    lede: 'Markets listed on both QFEX and trade.xyz, by QFEX share of the two.',
+    lede: 'Markets listed on both QFEX and trade.xyz, sorted by QFEX share.',
     metric: { label: 'Measure', oi: 'Open interest', vol: '24h volume' },
     cols: { share: 'QFEX share' },
     footnote: 'QFEX share is QFEX ÷ (QFEX + trade.xyz). trade.xyz figures come from the Hyperliquid API.',
@@ -305,10 +305,10 @@ export const share = {
 }
 
 export const hours = {
-  title: 'Around the clock',
-  description: 'When volume trades on QFEX, measured against each reference market’s regular hours.',
+  title: 'Trading hours',
+  description: 'Volume on QFEX measured against each reference market’s regular hours.',
   window: 'Measured {from} to {to} across the top {n} markets by 30-day volume.',
-  excluded: 'Left out: {list}, which have no reference market.',
+  excluded: 'Excludes {list}, which have no reference market.',
   closed: {
     title: 'Off-hours share',
     lede: 'Share of volume outside each reference market’s regular hours.',
@@ -318,8 +318,8 @@ export const hours = {
     of: 'of {total} measured',
   },
   vs: {
-    title: 'Off-hours share, same tickers',
-    lede: 'Volume outside regular hours on the {n} tickers both venues list. Same window, same session rules.',
+    title: 'Off-hours share, shared tickers',
+    lede: 'Share of volume outside regular hours across the {n} tickers listed on both venues, using the same window and session rules.',
   },
   trend: {
     title: 'Off-hours share over time',
@@ -334,7 +334,7 @@ export const hours = {
   },
   heatmap: {
     title: 'Volume by hour of the week',
-    lede: 'Average dollar volume in each hour, New York time.',
+    lede: 'Average US dollar volume per hour, New York time.',
     legendLow: 'Lower',
     legendHigh: 'Higher',
     cash: 'US regular hours',
@@ -350,14 +350,14 @@ export const hours = {
   },
   weekend: {
     title: 'Weekend price vs Monday open',
-    lede: 'Did the weekend price point the right way? Each point is one market over one weekend, measured from Friday’s close.',
+    lede: 'Each point represents one market over one weekend, measured from Friday’s close.',
     x: 'QFEX move (Sunday 18:00 ET)',
     y: 'Monday move (10:00 ET)',
     line: 'Weekend equals Monday',
     stat: {
-      hit: { label: 'Direction matched', note: 'Weekend and Monday moved the same way. Excludes moves under 0.1%. 50% is a coin flip.' },
+      hit: { label: 'Direction matched', note: 'Weekend and Monday moved in the same direction, excluding moves under 0.1%; 50% equals random chance.' },
       corr: { label: 'Correlation', note: 'Pearson correlation between weekend and Monday moves.' },
-      slope: { label: 'Slope', note: 'Monday’s move for each point of weekend move, from a straight-line fit. At 1.0 the weekend price was right on average. One weekend moves it a lot.' },
+      slope: { label: 'Slope', note: 'Monday’s move per point of weekend move, from a straight-line fit. 1.0 means the weekend price was right on average. One weekend shifts it a lot.' },
       err: { label: 'Median gap', note: 'Median absolute difference between the two moves, in percentage points.' },
       n: { label: 'Points', note: '{weekends} weekends', hint: '{markets} markets over {weekends} weekends.' },
       range: '{low} to {high}',
@@ -366,28 +366,28 @@ export const hours = {
     aria: 'Scatter plot of weekend move against Monday move, {n} points.',
     points: '{n} pts',
     beyond: { one: '{n} move beyond ±{limit}% is pinned to the edge', many: '{n} moves beyond ±{limit}% are pinned to the edge' },
-    footnote: 'The range under a figure is that figure with each weekend left out in turn. {n} weekends is a small sample.',
+    footnote: 'The range under each figure leaves out one weekend at a time. {n} weekends is a small sample.',
   },
   byWeekend: {
     title: 'Direction matched, by weekend',
-    lede: 'Share of markets whose weekend move pointed the same way as Monday’s.',
+    lede: 'Share of markets whose weekend move matched the direction of Monday’s move.',
     series: 'Direction matched',
     tip: 'Weekend of {date}',
     markets: 'Markets',
     stat: { best: 'Best weekend', worst: 'Worst weekend', above: 'Weekends above 50%', of: 'of {n}' },
-    footnote: 'The spread between weekends is wide, so the overall figure depends on which weekends are in the sample.',
+    footnote: 'Variation across weekends is wide, so the overall figure depends on which weekends are in the sample.',
   },
 }
 
 export const execution = {
-  sample: 'Order books were read {reads} times, {gap} apart, ending {asOf}. {closed} of the tickers were read while their reference market was closed. One moment, not an average.',
+  sample: 'Order books sampled {reads} times, {gap} apart, ending {asOf}. {closed} of tickers were read while their reference market was closed. A single point in time, not an average.',
   gap: { one: '1 second', many: '{n} seconds' },
   basis: {
     label: 'Cost basis',
     book: 'Order book only',
     fee: 'With taker fee',
-    bookNote: 'Order-book slippage from mid price for one market buy. Fees are left out.',
-    feeNote: 'Adds each venue’s base-tier taker fee, with no discounts. The rates are on the Method page.',
+    bookNote: 'Order-book slippage from mid price for a single market buy, excluding fees.',
+    feeNote: 'Order-book slippage plus each venue’s base-tier taker fee without discounts; see Method for rates.',
   },
   kpi: {
     spread: { label: 'Median spread', note: 'Best bid to best ask across shared tickers. Unchanged by basis.' },
@@ -410,15 +410,15 @@ export const execution = {
   venueNote: '{venue}: {value}',
   dots: {
     title: 'Cost by ticker',
-    lede: 'Execution cost in basis points. Lower is cheaper.',
+    lede: 'Execution cost in bps (lower is cheaper).',
     off: 'A hollow dot is off the scale; its value is on the right.',
-    bound: '≥ means at least: the book ran out before the order filled.',
+    bound: '≥ indicates a lower bound where the visible order book could not fill the order.',
   },
   depth: {
     title: 'Order-book depth',
-    lede: 'Dollars resting within 10 bps of mid price, both sides combined.',
+    lede: 'US dollars resting within ±10 bps of mid price across both sides.',
     shown: 'Top {n} of {total} by QFEX depth.',
-    bound: '≥ means at least: the read stopped short of 10 bps.',
+    bound: '≥ indicates a lower bound where the order-book read stopped short of 10 bps.',
   },
   table: {
     title: 'All readings',
@@ -446,14 +446,14 @@ export const execution = {
 
 export const funding = {
   kpi: {
-    median: { label: 'Median funding', note: 'Half of markets pay more, half less. Annualized.' },
-    avg: { label: 'Average funding', note: 'Weighted by open interest, so a few large markets move it.' },
+    median: { label: 'Median funding', note: 'Annualized funding rate (% APR); half of markets pay more, half less.' },
+    avg: { label: 'Average funding', note: 'Open-interest-weighted funding rate (% APR); large markets move it.' },
     tbill: { label: '3-month T-bill', note: 'US Treasury yield, for comparison.' },
     positive: { label: 'Markets where longs pay', of: 'of {n} with funding' },
   },
   bullet: {
-    title: 'Funding next to the risk-free rate',
-    lede: 'A long position pays funding in place of share financing. The T-bill yield is the yardstick.',
+    title: 'Funding rate vs risk-free rate',
+    lede: 'Long positions pay a funding rate in place of share financing; the 3-month US T-bill yield serves as the benchmark.',
     funding: 'Average funding',
     tbill: 'T-bill',
     median: 'Median market',
@@ -464,22 +464,22 @@ export const funding = {
   },
   hist: {
     title: 'Distribution',
-    lede: 'Markets in each band of annualized funding.',
+    lede: 'Markets by annualized funding rate (% APR).',
     series: { shorts: 'Shorts pay', zero: 'Zero', longs: 'Longs pay' },
     axis: 'Annualized funding, by band',
     band: { below: 'Under {to}', between: '{from} to {to}', above: 'Over {from}', zero: 'Exactly {at}', fromZero: 'Above {from}, up to {to}' },
     paused: 'Funding is paused on {n} markets; they are counted at their last running rate.',
   },
-  highest: { title: 'Highest funding', lede: 'Longs pay the most. Open interest over {min}.' },
-  lowest: { title: 'Lowest funding', lede: 'Longs pay the least, or are paid. Open interest over {min}.' },
+  highest: { title: 'Highest funding', lede: 'Markets with the highest funding rates (open interest over {min}).' },
+  lowest: { title: 'Lowest funding', lede: 'Markets with the lowest or most negative funding rates (open interest over {min}).' },
   cols: { market: 'Market', funding: 'Funding', oi: 'Open interest' },
 }
 
 export const traders = {
   title: 'Leaderboard',
-  description: 'QFEX’s public 30-day leaderboard: profit and loss, return, and equity.',
+  description: 'Public 30-day QFEX leaderboard: profit and loss, return, and equity.',
   window: 'Leaderboard for {from} to {to}.',
-  profitableOnly: 'The public leaderboard lists profitable accounts only. It says nothing about accounts that lost money.',
+  profitableOnly: 'Lists profitable accounts only; accounts with net losses are excluded.',
   kpi: {
     pnl: { label: 'Combined profit', note: 'Sum across the {n} listed accounts.' },
   },
@@ -488,7 +488,7 @@ export const traders = {
     lede: 'Each bar shows one ranked account.',
     series: { profit: 'Profit', loss: 'Loss' },
     tip: 'Rank {rank}',
-    outlier: 'Rank {rank} earned {pnl} and is omitted from the chart so other accounts remain readable.',
+    outlier: 'Rank {rank} ({pnl}) is left off the chart so the other bars stay readable.',
     stat: { top: 'Top account', median: 'Median account', last: 'Rank {rank}', equity: 'Combined equity', equityNote: 'At end of period.' },
   },
   conc: {
@@ -508,13 +508,13 @@ export const traders = {
     count: '{n} of {total} accounts',
     anonymous: 'Anonymous',
     cols: { rank: 'Rank', name: 'Trader', pnl: 'Profit and loss', ret: 'Return', equity: 'Equity', start: 'Start equity' },
-    hints: { ret: 'The return QFEX reports for the period.' },
+    hints: { ret: 'Period return reported by QFEX.' },
   },
 }
 
 export const calendar = {
   title: 'This week',
-  lede: 'Earnings on listed markets and the main economic releases, next 7 days. Times are UTC.',
+  lede: 'Earnings for listed markets and major economic releases, next 7 days. Times are UTC.',
   kind: { earnings: 'Earnings', economic: 'Economic releases' },
   today: 'Today',
   tomorrow: 'Tomorrow',
