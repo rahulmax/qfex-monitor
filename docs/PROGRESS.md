@@ -274,3 +274,5 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - The first hourly live refresh on Vercel ran at 09:57 UTC. All six pages moved from "As of 08:15" to "As of 09:57".
 - The refresh was complete, not a fallback: trade.xyz OI ($4.14B), rank 3 of 5, a new order-book read (median spread 1.5 vs 1.0 bps) and the T-bill (4.33%) were all present.
 - The deployment logs from the last 2 hours have no errors or warnings: no "[snapshot] live build failed" and no cache-size errors.
+
+- 2026-12-04 (data): code-review fix round. Holiday window, honest headline share, per-section deadlines, `staleSections`, shared trade.xyz fetch, HL slot cap, date-based windows, `cost10kLowerBound`. See docs/reviews/2026-12-04/08-data-fixes.md.
