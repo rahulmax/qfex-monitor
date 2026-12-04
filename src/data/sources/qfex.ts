@@ -34,8 +34,8 @@ export const fetchContracts = async (): Promise<Contract[]> => {
     quote: String(c.target_currency),
     price: num(c.last_price) ?? num(c.index_price),
     vol24h: num(c.target_volume) ?? 0,
-    // Long OI always equals short OI, so the total reported is one-sided.
-    oi: num(c.open_interest_usd) ?? 0,
+    // open_interest_usd is long plus short. The long side alone is the one-sided figure.
+    oi: num(c.long_open_interest_usd) ?? (num(c.open_interest_usd) ?? 0) / 2,
     fundingRate: num(c.funding_rate),
     fundingIntervalMin: num(c.funding_interval_minutes),
   }))
@@ -101,7 +101,8 @@ export const fetchDailyMetrics = async (fromDay: string, toDayExclusive: string)
   return res.data.map((r) => ({
     d: r.windowStart.slice(0, 10),
     vol: Number(r.dailyVolumeUSD) || 0,
-    oi: Number(r.openInterestAtEndUSD) || 0,
+    // The series is two-sided (long plus short); halve it to match one-sided OI.
+    oi: (Number(r.openInterestAtEndUSD) || 0) / 2,
   }))
 }
 

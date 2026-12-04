@@ -88,3 +88,10 @@ Volume is counted once and each trade has one maker and one taker, so the rate i
 - Leaderboard rows with end equity 0 or tiny start equity are real API values (accounts that withdrew, or opened with a few dollars). Left as is.
 - Earnings dated before today (UTC) are dropped.
 - `pnpm typecheck` and `pnpm lint` pass. `pnpm build` currently fails with `no direct app page entry found for /icon.svg`, which is in `src/app` (UI side), not the data layer.
+
+### 2026-12-04 · data agent, OI correction
+QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. This corrects my earlier notes above that called `open_interest_usd` and the `/defillama/metrics` OI one-sided: in `/md/contracts`, `open_interest` is long plus short (summed `open_interest_usd` is exactly 2x `long_open_interest_usd`), and `openInterestAtEndUSD` is two-sided as well. DefiLlama's own QFEX series is half of it because it is one-sided, so it was never "wrong".
+- `Market.oi` is `long_open_interest_usd` (converted for non-USD markets). `daily[].oi` and `share.history.qfex` are `openInterestAtEndUSD / 2`.
+- Everything derived follows: `overview.oi`, `oi7dAgo`, `oi30dAgo`, `turnover30d`, `classes[].oi`, venue `rwaOi`, `overlap.qfexOi`, funding OI weights, calendar `oi`.
+- trade.xyz (Hyperliquid `openInterest` x mark) is one-sided. Variational is the average of long and short. Ostium and Lighter come from DefiLlama, one-sided.
+- New numbers: OI $184.3M, turnover30d 2.30, QFEX is 3.88% of the OI tracked across the five venues.
