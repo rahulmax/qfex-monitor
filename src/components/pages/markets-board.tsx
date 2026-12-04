@@ -98,7 +98,7 @@ export function marketColumns(maxVol: number): Column<Market>[] {
     {
       key: 'market',
       header: c.market,
-      w: 140,
+      w: 158,
       sort: (m) => m.symbol,
       cell: (m) => (
         <span className="flex items-center gap-2">
@@ -129,7 +129,7 @@ export function marketColumns(maxVol: number): Column<Market>[] {
       header: c.volChange,
       hint: h.volChange,
       align: 'right',
-      w: 112,
+      w: 104,
       sort: (m) => m.vol7dChange,
       cell: (m) => (m.vol7dChange == null ? <span className="text-ink-4">{DASH}</span> : <Delta value={m.vol7dChange} digits={0} variant="plain" className="text-sm" />),
     },
@@ -140,7 +140,7 @@ export function marketColumns(maxVol: number): Column<Market>[] {
       header: c.price,
       hint: h.price,
       align: 'right',
-      w: 100,
+      w: 96,
       sort: (m) => m.price,
       // Always US dollars. The price in the market's own currency is one hover away.
       cell: (m) => <span title={m.quote !== 'USD' ? t.table.local.replace('{value}', price(m.localPrice, m.quote)).replace('{quote}', m.quote) : undefined}>{price(m.price)}</span>,
@@ -158,7 +158,7 @@ export function marketColumns(maxVol: number): Column<Market>[] {
       header: c.funding,
       hint: h.funding,
       align: 'right',
-      w: 88,
+      w: 84,
       sort: (m) => (m.fundingPaused ? null : m.fundingApr),
       cell: (m) => (m.fundingPaused ? <span className="text-ink-3 text-xs">{t.table.fundingPaused}</span> : m.fundingApr == null ? <span className="text-ink-4">{DASH}</span> : pct(m.fundingApr, 1, true)),
     },
@@ -166,7 +166,7 @@ export function marketColumns(maxVol: number): Column<Market>[] {
       key: 'session',
       header: c.session,
       hint: h.session,
-      w: 144,
+      w: 142,
       sort: (m) => (m.sessionNow ? SESSION_RANK[m.sessionNow] : null),
       cell: (m) => <SessionBadge session={m.sessionNow} />,
     },

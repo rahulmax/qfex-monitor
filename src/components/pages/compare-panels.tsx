@@ -211,12 +211,14 @@ export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay
     {
       key: 'venue',
       header: c.venue,
-      w: 248,
+      w: 208,
       sort: (v) => venues[v.key].label,
       cell: (v) => (
         <span className="flex items-center gap-2">
           <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${VENUE_DOT[v.key]}`} />
-          <span className="text-ink truncate font-semibold">{venues[v.key].label}</span>
+          {/* The pinned column is narrow on a phone, so the long name gives way to the short one; the hint carries the rest. */}
+          <span className="text-ink truncate font-semibold xl:hidden">{venues[v.key].short}</span>
+          <span className="text-ink hidden truncate font-semibold xl:inline">{venues[v.key].label}</span>
           <Hint text={v.rwaOnly ? v.oiBasis : `${t.venues.mixed}. ${v.oiBasis}`} />
         </span>
       ),
