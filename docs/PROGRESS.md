@@ -126,3 +126,9 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Ledes, footnotes and tile notes use `text-wrap: pretty`, so a last line is not a single word.
 - Weekend card: the four stats share a baseline when a label takes two lines.
 - No copy was changed. Left as is, and not new: on phones two tile labels take two lines beside a one-line neighbour ("Combined profit and loss", "Markets where longs pay"), so their figures sit a line lower.
+
+## 2026-12-04 · orchestrator, deploy
+
+- Live build budget raised to 100 s and `maxDuration = 120` set in the root layout: a full live build took 41 s locally, so the old 25 s budget would have kept the site on the committed snapshot.
+- Deployed to Vercel (project rmax/qfex-monitor) with the CLI: https://qfex-monitor.vercel.app. All nine routes return 200.
+- Open: confirm the first hourly ISR refresh replaces the build-time snapshot (the "As of" time should move). trade.xyz taker fee (0.9 bps) and the fees range are estimates. Ask QFEX about candle vs daily-series volume from 16 Apr to 24 Jul. Ostium's DefiLlama OI drop is unexplained.
