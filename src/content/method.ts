@@ -78,7 +78,7 @@ export const method = {
       {
         key: 'volume',
         term: 'Volume',
-        body: 'US dollar value of executed trades, counted once per trade. A $100 trade between one buyer and one seller counts as $100 of volume, not $200.',
+        body: 'US dollar value of executed trades, counted once per trade. A $100 trade between one buyer and one seller counts as $100 of volume, not $200. Totals use QFEX’s own daily series. From 16 April to 24 July 2026 (67 days) the per-market candles run about 10 times that series; on those days the series is treated as correct and the class split is scaled to it. Volume the series reports in local currency for non-USD markets (won, yen, krona) is removed from it.',
         formula: ['volume = Σ price × size, per trade'],
       },
       {
@@ -114,7 +114,7 @@ export const method = {
       {
         key: 'sessions',
         term: 'Sessions',
-        body: 'Reference market state at the start of each hourly candle, evaluated in the reference market’s local time zone (daylight-saving aware) with its holiday calendar. Open is regular hours; Extended is pre-market and after-hours; Overnight is weekday hours outside Open and Extended; Weekend is Saturday or Sunday; Holiday is a weekday market holiday.',
+        body: 'Reference market state, checked every 5 minutes inside each hourly candle (an hour that straddles an open or close is split in proportion), in the reference market’s local time zone (daylight-saving aware) with its holiday calendar. Open is regular hours; Extended is pre-market and after-hours; Overnight is weekday hours outside Open and Extended; Weekend is Saturday or Sunday; Holiday is a weekday market holiday.',
         formula: null,
       },
       {
@@ -132,7 +132,7 @@ export const method = {
       {
         key: 'weekend',
         term: 'Weekend and Monday moves',
-        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close). The weekend move ends Sunday at 18:00 ET (17:00 ET candle close); the Monday move is measured at 10:00 ET (30 minutes after regular open). Covers the top 25 US stocks plus US100 and US500 over the last 12 complete weekends, skipping weekends adjacent to a US equity holiday. Pre-IPO names (OPENAI, ANTHROPIC) have no weekday close and are left out. The summary also shows the Monday-on-weekend regression slope and how the hit rate and correlation change when each weekend is left out in turn.',
+        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close). The weekend move ends Sunday at 18:00 ET (17:00 ET candle close); the Monday move is measured at 10:00 ET (30 minutes after regular open). Covers the top 25 US stocks plus US100 and US500 over the last 12 complete weekends, skipping weekends adjacent to a US equity holiday. Pre-IPO names (OPENAI, ANTHROPIC) have no weekday close and are left out. The summary also shows the Monday-on-weekend regression slope, and how the hit rate, correlation and slope change when each weekend is left out in turn. A further check correlates the weekend move with what happens after it (Monday move minus weekend move). Across all 12 weekends that is 0.27, so Monday tends to extend the weekend move; with the one most unusual weekend removed it falls to -0.16, so Monday gives part of it back. The sign hangs on a single weekend; treat it as unsettled.',
         formula: [
           'weekend move = Sunday price ÷ Friday close − 1',
           'Monday move = Monday 10:00 price ÷ Friday close − 1',
@@ -143,7 +143,7 @@ export const method = {
       {
         key: 'share',
         term: 'Share of open interest',
-        body: 'QFEX open interest divided by total open interest across the tracked venues, all on one side: QFEX long side; trade.xyz contracts × mark price; Ostium at half the DefiLlama figure, which adds long and short; Lighter at half the open interest its own API reports; Variational at the average of long and short, which are not matched. Lighter and Variational list crypto too; only stocks, ETFs, indices, commodities and FX are counted, and gold-backed tokens (PAXG, XAUT) count as non-crypto, like the crypto-linked stocks QFEX lists. The history chart covers QFEX, trade.xyz and Ostium only; its latest point is the last complete day, while the headline uses live open interest.',
+        body: 'QFEX open interest divided by total open interest across the tracked venues, all on one side: QFEX long side; trade.xyz contracts × mark price; Ostium at half the DefiLlama figure, which adds long and short; Lighter, as one venue made of its mainnet and Robinhood-chain instances, at half the open interest its own APIs report; Variational at the average of long and short, which are not matched. Lighter and Variational list crypto too; only stocks, ETFs, indices, commodities and FX are counted, and gold-backed tokens (PAXG, XAUT) count as non-crypto, like the crypto-linked stocks QFEX lists. The ranking depends on these definitions: on Variational’s long side alone (about $199M, against $127M short) it would rank above QFEX; on the average used here it ranks below. The history chart covers QFEX, trade.xyz and Ostium only; its latest point is the last complete day, while the headline uses live open interest.',
         formula: ['share = QFEX open interest ÷ Σ open interest of tracked venues'],
       },
       {
@@ -163,7 +163,7 @@ export const method = {
       {
         key: 'fees',
         term: 'Exchange fees',
-        body: 'Estimate of exchange fee revenue, since QFEX does not publish fee income. Applies QFEX’s published fee schedule to volume by asset class, summing maker and taker rates per trade and subtracting the standard 10% trader rebate. The low estimate assumes tier 1 (lowest tier) on every trade; the high estimate assumes tier 5 (base tier). Builder codes and referral shares are excluded. Candle volumes run about 10x the exchange’s daily series from 16 April to 24 July 2026; totals use the series.',
+        body: 'Estimate of exchange fee revenue, since QFEX does not publish fee income. Applies QFEX’s published fee schedule to volume by asset class, summing maker and taker rates per trade and subtracting the standard 10% trader rebate. The low estimate assumes tier 1 (lowest tier) on every trade; the high estimate assumes tier 5 (base tier). Builder codes and referral shares are excluded.',
         formula: [
           'fees = Σ class volume × (maker + taker rate) × (1 − 10%)',
           'stocks: 1.5 bps low, 15 bps high',
@@ -191,7 +191,7 @@ export const method = {
       {
         key: 'depth',
         term: 'Order-book depth',
-        body: 'US dollar value of resting bids and asks within 10 basis points (±0.10%) of the mid price. Hyperliquid books are re-read at coarser price grouping when the default 20 levels stop short of 10 bps. Where a book still does not reach 10 bps, the figure is what is visible and is marked as a lower bound.',
+        body: 'US dollar value of resting bids and asks within 10 basis points (±0.10%) of the mid price. Hyperliquid books are re-read at coarser price grouping when the default 20 levels stop short of 10 bps. These grouped books are approximate, because their prices are bucketed. Where a book still does not reach 10 bps, the figure is what is visible and is marked as a lower bound.',
         formula: ['depth = Σ price × size, for orders within ±0.10% of mid'],
       },
       {
@@ -228,7 +228,7 @@ export const method = {
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
       { key: 'candles', body: 'From 16 April to 24 July 2026 (67 days), per-market candles report about 10 times the volume of the exchange’s own daily series. The series is treated as right and is used for every total. Volume by asset class in that period is the candle split scaled down to the series total, so the class mix is sound but rests on that correction.' },
       { key: 'today', body: 'Daily charts exclude the current partial UTC day and end at the last complete UTC day.' },
-      { key: 'calendar', body: 'Earnings and economic release dates come from QFEX’s public API and may change. The economic list is cut to US jobs, inflation and Fed decisions plus other central banks’ rate decisions. Confirm dates with official announcements.' },
+      { key: 'calendar', body: 'Earnings and economic release dates come from QFEX’s public API and may change. The economic list is cut by name to US jobs (NFP), US CPI and PCE, FOMC, and central-bank rate decisions (ECB, BoE, BoJ, SNB, Riksbank, BoC, RBA, RBNZ, Copom and others). Other countries’ CPI, GDP and sales data are left out. Confirm dates with official announcements.' },
     ],
   },
 } as const

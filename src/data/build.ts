@@ -57,6 +57,9 @@ export const FEE_BPS: Record<AssetClass, { low: number; high: number }> = {
 }
 export const FEE_REBATE = 0.1
 
+/** Below this much volume in the earlier week a percent change is noise. */
+const MIN_PREV_WEEK_VOL = 250_000
+
 const classFor = (r: RefMarket): AssetClass => {
   if (r.category === 'INDEX') return 'index'
   if (r.category === 'COMMODITY') return 'commodity'
@@ -164,7 +167,10 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   let excessRemoved = 0
   const dailyAdj = dailyAll.map((r) => {
     let excess = localExcess.get(r.d) ?? 0
-    if (excess >= r.vol) excess /= 10
+    // On the days candles run about 10x the series, the candle-based excess is inflated by the same
+    // factor, so bring it down by series / candle volume.
+    const candleTotal = dayTotal(classRaw.get(r.d)!)
+    if (r.vol > 1e6 && candleTotal / r.vol > 5) excess *= r.vol / candleTotal
     if (excess > 0 && excess < r.vol) {
       excessRemoved += excess
       return { ...r, vol: r.vol - excess }
@@ -265,6 +271,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   // Markets.
   const last30 = dayRange(addDays(today, -30), addDays(today, -1))
   const markets: Market[] = []
+  const rawApr = new Map<string, number>()
   for (const c of contracts) {
     const ref = refs.get(c.ticker)
     const cls = classOf.get(c.ticker)
@@ -283,6 +290,9 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     const v30 = last30.map((d) => round((byDay.get(d) ?? 0) * rate))
     const prev7 = sum(v30.slice(16, 23))
     const last7 = sum(v30.slice(23))
+    const aprRaw =
+      perInterval === null || !c.fundingIntervalMin ? null : perInterval * (60 / c.fundingIntervalMin) * hoursPerWeek * (365 / 7) * 100
+    if (aprRaw !== null) rawApr.set(c.ticker, aprRaw)
     markets.push({
       ticker: c.ticker,
       symbol: c.symbol,
@@ -299,7 +309,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
       maxLeverage: ref.maxLeverage,
       sessionNow: hasReferenceMarket(ref.hours) ? sessionAt(ref.hours, now, holidays, hm) : null,
       oiShare: 0,
-      vol7dChange: prev7 > 0 ? round(((last7 - prev7) / prev7) * 100, 1) : null,
+      vol7dChange: prev7 >= MIN_PREV_WEEK_VOL ? round(((last7 - prev7) / prev7) * 100, 1) : null,
       firstTraded: firstTradedOf.get(c.ticker) ?? null,
       vol30d: v30,
     })
@@ -361,7 +371,7 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
     hours,
     weekend,
     execution,
-    funding: buildFunding(markets, tbill),
+    funding: buildFunding(markets, rawApr, tbill),
     traders,
     calendar: calendar?.events ?? null,
     calendarMeta: calendar?.meta ?? null,
@@ -477,8 +487,11 @@ const BUCKETS: { label: string; from: number; to: number }[] = [
   { label: 'Above 50%', from: 50, to: 1e6 },
 ]
 
-const buildFunding = (markets: Market[], tbill: number | null): Funding | null => {
-  const withFunding = markets.filter((m): m is Market & { fundingApr: number } => m.fundingApr !== null)
+const buildFunding = (markets: Market[], rawApr: Map<string, number>, tbill: number | null): Funding | null => {
+  // Buckets use the unrounded rate, so "Zero" means exactly zero and not "rounds to zero".
+  const withFunding = markets
+    .filter((m) => rawApr.has(m.ticker))
+    .map((m) => ({ ...m, fundingApr: rawApr.get(m.ticker) as number }))
   if (!withFunding.length) return null
   const oi = sum(withFunding.map((m) => m.oi))
   return {
@@ -538,10 +551,17 @@ const buildCalendar = async (ctx: Ctx): Promise<{ events: CalendarEvent[]; meta:
   }
   earnings.sort((a, b) => a.date.localeCompare(b.date) || (b.vol24h ?? 0) - (a.vol24h ?? 0))
 
-  // Market-moving events only: FOMC, CPI, jobs reports and central-bank rate decisions. Anything else QFEX
-  // flags as high impact (retail sales, GDP, a Danish inflation print) is left out as noise.
-  const KEY_EVENT = /\b(FOMC|CPI|Non[- ]?Farm|NFP|jobs report|Interest Rate|Rate Decision|Overnight Rate|Target Rate|ECB|BoE|BoJ)\b/i
-  const econ = cal.economic.filter((e) => e.impact === 'high' && KEY_EVENT.test(e.name))
+  // Market-moving events only, by name: US jobs (NFP), US CPI and PCE, FOMC, and central-bank rate
+  // decisions anywhere. Foreign CPI, GDP, retail sales and the like are left out as noise.
+  const CENTRAL_BANK =
+    /(Policy Rate|Repo Rate|Bank Rate|Deposit Facility|Overnight Rate|Target Rate|Interest Rate Decision|\b(ECB|BoE|BoJ|SNB|Riksbank|BoC|RBA|RBNZ|Copom)\b)/i
+  const isKeyEvent = (e: { name: string; country: string | null }) => {
+    const us = e.country === 'US' || /^US\b|^United States\b/.test(e.name)
+    if (/\bFOMC\b/i.test(e.name)) return true
+    if (us && /(Non[- ]?Farm|\bNFP\b|jobs report|\bCPI\b|\bPCE\b)/i.test(e.name)) return true
+    return CENTRAL_BANK.test(e.name)
+  }
+  const econ = cal.economic.filter(isKeyEvent)
   const economic: CalendarEvent[] = econ
     .map((e) => ({
       date: e.date,

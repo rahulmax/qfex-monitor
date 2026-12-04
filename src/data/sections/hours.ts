@@ -38,7 +38,7 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const same = xyzAssets
     ? matchXyz(ctx, xyzAssets).matched.filter((x) => top.some((m) => m.ticker === x.ticker) && hasReferenceMarket(ctx.refs.get(x.ticker)?.hours ?? null))
     : []
-  const xyzCandles = await poolSettled(same, 8, (x) => fetchHlCandles(x.xyz.coin, '1h', start, end))
+  const xyzCandles = await poolSettled(same, 3, (x) => fetchHlCandles(x.xyz.coin, '1h', start, end))
 
   const candles = await poolSettled(top, 8, (m) => fetchCandles(m.ticker, '1HOUR', start, end))
 
@@ -130,7 +130,8 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
       xyzSame.set(d, dd)
     }
   })
-  if (xyzSame.size) {
+  // One failed ticker would skew the comparison, so any failure means no comparison.
+  if (xyzSame.size && !xyzCandles.some((r) => r === null)) {
     const closedShare = (m: Map<string, { open: number; closed: number }>) => {
       const o = sum([...m.values()].map((v) => v.open))
       const c = sum([...m.values()].map((v) => v.closed))

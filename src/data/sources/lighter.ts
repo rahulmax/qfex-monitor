@@ -1,7 +1,7 @@
 import { getJson } from './http'
 
 /**
- * Lighter lists crypto, stocks, ETFs, indices, commodities and FX in one exchange, with no flag for which.
+ * Lighter lists crypto, stocks, ETFs, indices, commodities and FX with no flag for which.
  * Classified by underlying asset. Tokenized gold (PAXG) counts as non-crypto, the same rule as for
  * crypto-linked stocks (COIN, MSTR, HOOD, CRCL): the underlying decides, not the wrapper.
  */
@@ -12,30 +12,47 @@ const NON_CRYPTO = new Set([
   'DRV', 'IREN', 'STRC', 'AMD', 'SNDK', 'US10Y', 'MSTR', 'COIN', 'HOOD', 'PLTR', 'EWY', 'MRVL', 'ORCL', 'CRWV', 'CBRS',
   'BMNR', 'DELL', 'IBM', 'TSM', 'LITE', 'IWM', 'ASML', 'TTWO', 'KORU', 'MRNA', 'WEN', 'RKLB', 'NET', 'AVGO', 'GEV', 'GME',
   'NOW', 'ARM', 'QCOM', 'NFLX', 'WDC', 'TQQQ', 'SMIC', 'AAOI', 'TENCENT', 'XIAOMI', 'KIOXIA', 'BE', 'SHEIN', 'ASELS', 'TUR30',
+  'USO', 'SLV', 'SGOV', 'USAR', 'MCD', 'WULF', 'SMCI', 'SOFI', 'ASTS', 'RGTI', 'QBTS', 'AMC', 'LUNR', 'UBER', 'CLSK',
   // Pre-IPO companies.
   'OPENAI', 'ANT', 'VARIATIONAL', 'UNITREE', 'CXMT', 'MINIMAX', 'ZHIPU',
 ])
 
-export type LighterRwa = { oi: number; listings: number; cryptoOi: number }
+export type LighterRwa = { oi: number; listings: number; cryptoOi: number; byInstance: { mainnet: number; robinhood: number } }
+
+const INSTANCES = {
+  mainnet: 'https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails',
+  robinhood: 'https://api.rh.lighter.xyz/api/v1/orderBookDetails',
+} as const
+
+type Book = { symbol: string; status: string; market_type: string; open_interest_usd: string }
 
 /**
+ * Lighter runs two order-book instances, the original mainnet and the Robinhood-chain one (stocks and
+ * ETFs first). Both are counted: the figure is the sum of their non-crypto open interest.
  * `open_interest_usd` counts both sides (twice the base-unit OI at the last price), so it is halved
  * to the one-sided figure the other venues use.
  */
 export const fetchLighterRwa = async (): Promise<LighterRwa> => {
-  const res = await getJson<{ order_book_details: { symbol: string; status: string; market_type: string; open_interest_usd: string }[] }>(
-    'https://mainnet.zklighter.elliot.ai/api/v1/orderBookDetails',
-  )
-  let oi = 0
+  const [main, rh] = await Promise.all([
+    getJson<{ order_book_details: Book[] }>(INSTANCES.mainnet, { retries: 3 }),
+    getJson<{ order_book_details: Book[] }>(INSTANCES.robinhood, { retries: 3 }),
+  ])
+  const sums = { mainnet: 0, robinhood: 0 }
   let cryptoOi = 0
   let listings = 0
-  for (const m of res.order_book_details) {
-    if (m.status !== 'active' || m.market_type !== 'perp') continue
-    const side = (Number(m.open_interest_usd) || 0) / 2
-    if (NON_CRYPTO.has(m.symbol)) {
-      oi += side
-      listings += 1
-    } else cryptoOi += side
+  const pairs = [
+    ['mainnet', main],
+    ['robinhood', rh],
+  ] as const
+  for (const [key, res] of pairs) {
+    for (const m of res.order_book_details) {
+      if (m.status !== 'active' || m.market_type !== 'perp') continue
+      const side = (Number(m.open_interest_usd) || 0) / 2
+      if (NON_CRYPTO.has(m.symbol)) {
+        sums[key] += side
+        listings += 1
+      } else cryptoOi += side
+    }
   }
-  return { oi, listings, cryptoOi }
+  return { oi: sums.mainnet + sums.robinhood, listings, cryptoOi, byInstance: sums }
 }

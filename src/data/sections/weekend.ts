@@ -68,7 +68,15 @@ export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
       ps.map((p) => p.weekendMove),
       ps.map((p) => p.mondayMove),
     )
-    return { hit: meaningful.length ? same / meaningful.length : null, corr }
+    const resid = pearson(
+      ps.map((p) => p.weekendMove),
+      ps.map((p) => p.mondayMove - p.weekendMove),
+    )
+    const mx = sum(ps.map((p) => p.weekendMove)) / ps.length
+    const my = sum(ps.map((p) => p.mondayMove)) / ps.length
+    const sxx = sum(ps.map((p) => (p.weekendMove - mx) ** 2))
+    const slope = sxx > 0 ? sum(ps.map((p) => (p.weekendMove - mx) * (p.mondayMove - my))) / sxx : null
+    return { hit: meaningful.length ? same / meaningful.length : null, corr, resid, slope }
   }
   const all = stats(points)
   const med = median(points.map((p) => Math.abs(p.weekendMove - p.mondayMove)))
@@ -113,7 +121,13 @@ export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
     perWeekend,
     slope: slope === null ? null : round(slope, 3),
     intercept: slope === null ? null : round(my - slope * mx, 3),
-    leaveOneOut: { hitRate: range(loo.map((x) => x.hit)), correlation: range(loo.map((x) => x.corr)) },
+    leaveOneOut: {
+      hitRate: range(loo.map((x) => x.hit)),
+      correlation: range(loo.map((x) => x.corr)),
+      slope: range(loo.map((x) => x.slope)),
+      residualCorrelation: range(loo.map((x) => x.resid)),
+    },
+    residualCorrelation: all.resid === null ? null : round(all.resid, 3),
     directionHitRate: all.hit === null ? null : round(all.hit, 4),
     correlation: all.corr === null ? null : round(all.corr, 4),
     medianError: med === null ? null : round(med, 3),

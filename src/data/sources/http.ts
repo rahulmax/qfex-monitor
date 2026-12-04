@@ -3,13 +3,15 @@ type FetchOpts = {
   body?: unknown
   timeoutMs?: number
   retries?: number
+  /** First wait between attempts, doubled each time. */
+  backoffMs?: number
   headers?: Record<string, string>
 }
 
 export const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
 const request = async (url: string, opts: FetchOpts = {}): Promise<Response> => {
-  const { method = 'GET', body, timeoutMs = 20000, retries = 2, headers = {} } = opts
+  const { method = 'GET', body, timeoutMs = 20000, retries = 2, backoffMs = 400, headers = {} } = opts
   let lastError: unknown
   for (let attempt = 0; attempt <= retries; attempt += 1) {
     const ctrl = new AbortController()
@@ -38,7 +40,7 @@ const request = async (url: string, opts: FetchOpts = {}): Promise<Response> => 
     } finally {
       clearTimeout(timer)
     }
-    if (attempt < retries) await sleep(400 * 2 ** attempt)
+    if (attempt < retries) await sleep(backoffMs * 2 ** attempt)
   }
   throw lastError instanceof Error ? lastError : new Error(String(lastError))
 }

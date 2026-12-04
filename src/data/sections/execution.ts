@@ -98,8 +98,7 @@ const fetchWideL2 = async (coin: string, raw: Book): Promise<Book | null> => {
   if (spanBps(raw, mid) >= SPAN_BPS) return null
   let best: Book | null = null
   for (const sf of [5, 4, 3] as const) {
-    const b = await fetchL2(coin, sf).catch(() => null)
-    if (!b) continue
+    const b = await fetchL2(coin, sf)
     if (!best || spanBps(b, mid) > spanBps(best, mid)) best = b
     if (spanBps(b, mid) >= SPAN_BPS) break
   }
@@ -129,7 +128,13 @@ export const buildExecution = async (ctx: Ctx): Promise<Execution> => {
         fetchL2(p.xyz.coin).catch(() => null),
       ])
       if (q) reads[i].qfex.push(readBook(q, ctx.fxOf(p.ticker)))
-      if (x) reads[i].xyz.push(readBook(x, 1, await fetchWideL2(p.xyz.coin, x)))
+      if (x) {
+        try {
+          reads[i].xyz.push(readBook(x, 1, await fetchWideL2(p.xyz.coin, x)))
+        } catch {
+          // The aggregated book failed after retries: drop this read rather than call a book short that is not.
+        }
+      }
     })
   }
 

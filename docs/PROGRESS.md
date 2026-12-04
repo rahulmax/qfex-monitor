@@ -213,3 +213,16 @@ UX fixes
 Loaders: new skeletons for Overview, Around the clock, Compare, Markets and Leaderboard; `SectionBones` added, `CalendarBones` removed.
 
 Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed for all six pages at 1440 and 390; shots of removed pages deleted. typecheck, lint and build pass. Not deployed.
+
+## 2026-12-04 · data, fix round 2 (verification)
+
+- trade.xyz volume: Hyperliquid requests now retry with backoff (7 tries from 0.5 s) at concurrency 3; one failed market means `xyzVolume` is null, never a partial total. `markets` is the live market count (128). QFEX share of QFEX+trade.xyz volume: 7d 12.1% to 10.0%, 30d 10.1% to 9.1%, prior 30d 11.6% to 10.9%. The same rule applies to `hours.vsXyz`.
+- Lighter is one venue, the sum of its mainnet and Robinhood-chain instances (`api.rh.lighter.xyz`), non-crypto only, with USO, SLV, SGOV, USAR and 11 more symbols added. $119M to $231M. QFEX is now rank 3 of 5; headline share 3.95% to 3.86%.
+- Candle-based local-currency excess is scaled by series / candle volume on every 10x day. Cumulative volume $35.600B to $35.700B. The candle discrepancy note moved from the fees entry to the Volume entry.
+- Calendar filter by name (NFP, US CPI/PCE, FOMC, central-bank rate decisions). 14 to 10 economic rows.
+- Weekend: `leaveOneOut.slope` (0.59 to 1.89), `residualCorrelation` (0.27 all weekends; -0.16 to 0.38 leaving one out), `leaveOneOut.residualCorrelation`.
+- Funding buckets use the unrounded rate.
+- Execution: a failed aggregated book now drops that read after retries instead of flagging a lower bound.
+- `vol7dChange` is null when the earlier week had under $250K of volume (89 markets).
+- Method: sessions paragraph matches the 5-minute split; depth says grouped books are approximate; share entry notes Variational's long side ($199M) would rank above QFEX.
+- Build time 55.6 s when Hyperliquid's rate limit is fresh; back-to-back builds within a minute hit 429s and take much longer, so run snapshots a few minutes apart.

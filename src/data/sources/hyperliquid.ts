@@ -1,5 +1,8 @@
 import { getJson } from './http'
 
+/** Hyperliquid answers 429 under bursts; wait it out rather than drop data. */
+const PATIENT = { retries: 7, backoffMs: 500 } as const
+
 const INFO = 'https://api.hyperliquid.xyz/info'
 
 /** Hyperliquid base perp taker rate at the lowest volume tier, in bps. */
@@ -36,6 +39,7 @@ export const fetchXyz = async (): Promise<XyzAsset[]> => {
   const [meta, ctxs] = await getJson<[Meta, Ctx[]]>(INFO, {
     method: 'POST',
     body: { type: 'metaAndAssetCtxs', dex: 'xyz' },
+    ...PATIENT,
   })
   const out: XyzAsset[] = []
   meta.universe.forEach((u, i) => {
@@ -61,6 +65,7 @@ export const fetchHlCandles = async (coin: string, interval: '1h' | '1d', fromMs
   const rows = await getJson<{ t: number; c: string; v: string }[]>(INFO, {
     method: 'POST',
     body: { type: 'candleSnapshot', req: { coin, interval, startTime: fromMs, endTime: toMs } },
+    ...PATIENT,
   })
   return rows.map((r) => ({ t: r.t, usd: Number(r.v) * Number(r.c) })).filter((r) => Number.isFinite(r.usd))
 }
@@ -72,6 +77,7 @@ export const fetchL2 = async (coin: string, nSigFigs?: 2 | 3 | 4 | 5): Promise<L
   const res = await getJson<{ levels: [{ px: string; sz: string }[], { px: string; sz: string }[]] }>(INFO, {
     method: 'POST',
     body: nSigFigs ? { type: 'l2Book', coin, nSigFigs } : { type: 'l2Book', coin },
+    ...PATIENT,
   })
   const conv = (side: { px: string; sz: string }[]) => side.map((l) => [Number(l.px), Number(l.sz)] as [number, number])
   return { bids: conv(res.levels[0]), asks: conv(res.levels[1]) }

@@ -274,7 +274,18 @@ export type Weekend = {
   slope: number | null
   intercept: number | null
   /** Range when each weekend is left out in turn. */
-  leaveOneOut: { hitRate: { min: number; max: number } | null; correlation: { min: number; max: number } | null }
+  leaveOneOut: {
+    hitRate: { min: number; max: number } | null
+    correlation: { min: number; max: number } | null
+    slope: { min: number; max: number } | null
+    residualCorrelation: { min: number; max: number } | null
+  }
+  /**
+   * Correlation between the weekend move and what happens after it (Monday move minus weekend move).
+   * Near zero means Monday adds nothing the weekend did not already show; positive means Monday
+   * extends the weekend move; negative means Monday gives part of it back.
+   */
+  residualCorrelation: number | null
   /** Share of weekends where the weekend move had the same sign as Monday's move (moves under 0.1% excluded). */
   directionHitRate: number | null
   /** Pearson correlation between weekend and Monday moves. */

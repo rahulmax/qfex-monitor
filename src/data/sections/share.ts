@@ -63,19 +63,20 @@ const HISTORY_KEYS = ['xyz', 'ostium'] as const
 const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Promise<XyzVolume | null> => {
   const from = Date.parse(`${daily[0].d}T00:00:00Z`)
   const to = startOfUtcDay(ctx.now)
-  const rows = await poolSettled(xyz, 8, (a) => fetchHlCandles(a.coin, '1d', from, to))
+  // A partial total would understate trade.xyz and flatter QFEX, so one failed market means no series.
+  const rows = await poolSettled(xyz, 3, (a) => fetchHlCandles(a.coin, '1d', from, to))
+  const failed = rows.filter((r) => r === null).length
+  diagnostics.xyzVolumeFailedMarkets = failed
+  if (failed > 0) return null
   const xyzByDay = new Map<string, number>()
-  let withCandles = 0
   for (const r of rows) {
-    if (!r?.length) continue
-    withCandles += 1
+    if (!r) continue
     for (const c of r) {
       if (c.t >= to) continue
       const d = utcDay(c.t)
       xyzByDay.set(d, (xyzByDay.get(d) ?? 0) + c.usd)
     }
   }
-  if (!withCandles) return null
   const days = daily
     .filter((r) => xyzByDay.has(r.d))
     .map((r) => {
@@ -94,7 +95,7 @@ const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Pro
     qfexShare7d: window(7, 0),
     qfexShare30d: window(30, 0),
     qfexShare30dPrev: window(30, 30),
-    markets: withCandles,
+    markets: xyz.length,
   }
 }
 
@@ -150,12 +151,12 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
     },
     {
       key: 'lighterRh',
-      name: 'Lighter (non-crypto markets)',
+      name: 'Lighter (both instances, non-crypto)',
       rwaOnly: true,
       rwaOi: lighter ? round(lighter.oi) : null,
       rwaVol24h: null,
       source: 'Lighter API',
-      oiBasis: 'Half of Lighter\'s reported open interest, which adds both sides. Only stocks, ETFs, indices, commodities and FX.',
+      oiBasis: 'Half of Lighter\'s reported open interest, which adds both sides, summed over its mainnet and Robinhood-chain instances. Only stocks, ETFs, indices, commodities and FX.',
       inHistory: false,
     },
     {
@@ -175,7 +176,7 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
   const hist = [...history.values()].sort((a, b) => a.d.localeCompare(b.d))
   const last = hist[hist.length - 1]
   const lastTotal = last ? sum(HISTORY_KEYS.map((k) => last[k] ?? 0)) + (last.qfex ?? 0) : 0
-  diagnostics.lighter = lighter ? { nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
+  diagnostics.lighter = lighter ? { byInstance: lighter.byInstance, nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
 
   let overlap: Overlap[] = []
   if (xyz) {
@@ -202,7 +203,7 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
     venues,
     history: hist,
     historyNote:
-      'Lighter and Variational are not in the history: Lighter mixes crypto and stocks in one exchange and Variational has no history, so neither can be split by day. The history covers QFEX, trade.xyz and Ostium.',
+      'Lighter and Variational are not in the history: Lighter mixes crypto and stocks and has two instances, and Variational has no history, so neither can be split by day. The history covers QFEX, trade.xyz and Ostium.',
     historyLatestDay: last?.d ?? null,
     historyLatestQfexShare: lastTotal > 0 && last?.qfex != null ? round(last.qfex / lastTotal, 4) : null,
     headlineQfexShare: total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
