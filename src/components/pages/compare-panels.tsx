@@ -4,7 +4,7 @@ import { useMemo, useState, type CSSProperties } from 'react'
 import { share as t, venues } from '@/content/copy'
 import type { ExecutionRow, Overlap, ShareDay, Venue, VolumeVenueDay } from '@/data/types'
 import { cn } from '@/lib/cn'
-import { DASH, bps, change, dateShort, int, pct, share as shareOf, times, usd } from '@/lib/format'
+import { DASH, bps, changeOver, dateShort, int, pct, share as shareOf, times, usd } from '@/lib/format'
 import { VENUE_COLOR, VENUE_DOT } from '@/lib/series'
 import { TimeChart } from '@/components/charts/time-series'
 import { Card } from '@/components/ui/card'
@@ -444,25 +444,12 @@ export function VenueLinesCard({
   )
 }
 
-/**
- * Change in a venue's daily value over `days` calendar days, picked by date: the latest point against
- * the last point on or before the date `days` earlier. A gap in the series cannot stretch the window.
- */
-export function growthOver(history: ShareDay[], key: Key, days: number) {
-  const series = history.filter((day) => day[key] != null)
-  const last = series.at(-1)
-  if (!last) return null
-  const cutoff = new Date(Date.parse(`${last.d}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
-  const base = series.findLast((day) => day.d <= cutoff)
-  return base ? change(last[key], base[key]) : null
-}
-
 /** Every tracked venue as it stands now: size, share, growth, and how QFEX compares. */
 export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay[] }) {
   const c = t.venues.cols
   const total = rows.reduce((a, v) => a + (v.rwaOi ?? 0), 0)
   const qfex = rows.find((v) => v.key === 'qfex')?.rwaOi ?? null
-  const growth = (key: Key) => growthOver(history, key, 30)
+  const growth = (key: Key) => changeOver(history, key, 30)
   const columns: Column<Venue>[] = [
     {
       key: 'venue',

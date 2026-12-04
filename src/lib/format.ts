@@ -141,6 +141,21 @@ export function change(now: number | null | undefined, before: number | null | u
   return ((now - before) / Math.abs(before)) * 100
 }
 
+/**
+ * Change in a daily series over `days` calendar days, picked by date: the latest row that has a value
+ * against the last row with a value on or before the date `days` earlier. A missing day cannot stretch
+ * the window, as it would if the base were picked by position. Null when there is no such row.
+ */
+export function changeOver<T extends { d: string }>(rows: readonly T[], key: keyof T, days: number): number | null {
+  const value = (row: T) => (typeof row[key] === 'number' ? (row[key] as number) : null)
+  const series = rows.filter((row) => value(row) != null)
+  const last = series[series.length - 1]
+  if (!last) return null
+  const cutoff = new Date(Date.parse(`${last.d}T00:00:00Z`) - days * 86_400_000).toISOString().slice(0, 10)
+  const base = series.findLast((row) => row.d <= cutoff)
+  return base ? change(value(last), value(base)) : null
+}
+
 function parts(d: string | Date) {
   const date = typeof d === 'string' ? new Date(d.length === 10 ? `${d}T00:00:00Z` : d) : d
   return {

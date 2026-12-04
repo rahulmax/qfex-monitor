@@ -2,14 +2,13 @@ import type { Metadata } from 'next'
 import { common, compare as t, overview as home, pageMeta, share as s, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
 import type { Share, Snapshot } from '@/data/types'
-import { DASH, change, dateShort, int, pct, usd } from '@/lib/format'
+import { DASH, change, changeOver, dateShort, int, pct, usd } from '@/lib/format'
 import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import {
   OverlapCard,
   Scorecard,
   SharePctCard,
-  growthOver,
   VenueLinesCard,
   VenueTable,
   type ScoreSide,
@@ -44,7 +43,8 @@ export default async function ComparePage() {
   // The scorecard: the same measure, the same window, for both venues.
   const o = snapshot.overview
   const venue = (key: 'qfex' | 'xyz') => data?.venues.find((v) => v.key === key)
-  const oiGrowth = (key: 'qfex' | 'xyz') => growthOver(data?.history ?? [], key, 30)
+  // A plain helper, not one from the panels file: a server page cannot call a function exported by a client module.
+  const oiGrowth = (key: 'qfex' | 'xyz') => changeOver(data?.history ?? [], key, 30)
   const days = data?.xyzVolume?.days ?? []
   const xyzVol = (from: number, to?: number) =>
     days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null
