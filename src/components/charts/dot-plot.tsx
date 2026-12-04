@@ -71,15 +71,15 @@ export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlo
         })}
       </ul>
       <span />
-      <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-2xs">
+      <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-xs">
         {ticks.map((t, k) => (
           <span
             key={t.at}
             className={cn(
               'absolute whitespace-nowrap',
               k === ticks.length - 1 ? '-translate-x-full sm:-translate-x-1/2' : '-translate-x-1/2',
-              // Four labels fit a phone. Past that, every other one goes, counted from the end that carries the unit.
-              ticks.length > 4 && (ticks.length - 1 - k) % 2 === 1 && 'max-sm:hidden',
+              // On a phone the label before the last would run into the unit, so it goes. Past four labels, every other one goes.
+              (ticks.length > 4 ? (ticks.length - 1 - k) % 2 === 1 : ticks.length === 4 && k === 2) && 'max-sm:hidden',
             )}
             style={{ left: pos(t.at) }}
           >

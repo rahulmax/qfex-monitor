@@ -3,7 +3,7 @@
 import { useMemo, useState } from 'react'
 import { classes, common, overview } from '@/content/copy'
 import type { ClassDay, ClassTotal, DayPoint } from '@/data/types'
-import { change, dateShort, pctParts, share, usd } from '@/lib/format'
+import { change, dateShort, pct, share, usd } from '@/lib/format'
 import { CLASS_COLOR, CLASS_DOT, CLASS_ORDER, DOT } from '@/lib/series'
 import { ChartTip } from '@/components/charts/chart-tip'
 import { TimeChart } from '@/components/charts/time-series'
@@ -179,8 +179,8 @@ export function ClassMix({ totals }: { totals: ClassTotal[] }) {
           aria-label={`${overview.mix.title}. ${data.map((d) => `${d.name} ${share(total ? d.value / total : null, 0)}`).join(', ')}.`}
         />
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-          <Figure value={pctParts(top && total ? (top.vol30d / total) * 100 : null, 0)} size="md" />
-          <p className="text-ink-3 text-2xs">{top ? classes[top.class].label : null}</p>
+          <Figure value={pct(top && total ? (top.vol30d / total) * 100 : null, 0)} size="md" />
+          <p className="text-ink-3 text-xs">{top ? classes[top.class].label : null}</p>
         </div>
       </Draw>
       <ul className="flex w-fit min-w-0 flex-col gap-3">

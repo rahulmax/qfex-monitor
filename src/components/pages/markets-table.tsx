@@ -70,7 +70,7 @@ export function MarketsTable({ markets }: { markets: Market[] }) {
       hint: t.table.hints.funding,
       align: 'right',
       sort: (m) => m.fundingApr,
-      cell: (m) => (m.fundingApr == null ? <span className="text-ink-4 text-xs">{t.table.fundingPaused}</span> : pct(m.fundingApr, 1, true)),
+      cell: (m) => (m.fundingApr == null ? <span className="text-ink-3 text-xs">{t.table.fundingPaused}</span> : pct(m.fundingApr, 1, true)),
     },
     {
       key: 'leverage',

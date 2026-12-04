@@ -16,9 +16,6 @@ export const MINUS = '−'
 export const unbroken = <T,>(text: T): T =>
   (typeof text === 'string' ? text.replace(/(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])/g, '\u2011') : text) as T
 
-/** A figure split so the UI can de-emphasise the unit and decimals. */
-export type FigureParts = { prefix: string; int: string; frac: string; unit: string }
-
 type Scale = { div: number; unit: string }
 
 function scaleOf(abs: number): Scale {
@@ -57,15 +54,6 @@ export function usd(n: number | null | undefined, signed = false): string {
   return `${sign(n, signed)}$${body}${unit}`
 }
 
-/** Compact dollars in parts, for large figures with a muted unit. */
-export function usdParts(n: number | null | undefined, signed = false): FigureParts {
-  if (n == null || !Number.isFinite(n)) return { prefix: '', int: DASH, frac: '', unit: '' }
-  const { div, unit } = scaleOf(Math.abs(n))
-  const body = unit ? sig3(n / div) : Math.abs(n).toFixed(0)
-  const [int, frac] = body.split('.')
-  return { prefix: `${sign(n, signed)}$`, int, frac: frac ? `.${frac}` : '', unit }
-}
-
 /** Whole dollars with separators: $1,234,567. */
 export function usdFull(n: number | null | undefined, signed = false): string {
   if (n == null || !Number.isFinite(n)) return DASH
@@ -78,17 +66,11 @@ function sig2(v: number): string {
   return abs.toFixed(abs >= 9.95 ? 0 : abs >= 0.995 ? 1 : 2)
 }
 
-/** A low-high estimate at the scale of the high end, in parts: $ 0.80–2.1 M. */
-export function usdRangeParts(range: { low: number; high: number } | null | undefined): FigureParts {
-  if (!range) return { prefix: '', int: DASH, frac: '', unit: '' }
-  const { div, unit } = scaleOf(Math.abs(range.high))
-  return { prefix: '$', int: `${sig2(range.low / div)}${DASH}${sig2(range.high / div)}`, frac: '', unit }
-}
-
-/** A low-high estimate as text: $0.80–2.1M. */
+/** A low-high estimate at the scale of the high end: $0.80–2.1M. */
 export function usdRange(range: { low: number; high: number } | null | undefined): string {
-  const p = usdRangeParts(range)
-  return `${p.prefix}${p.int}${p.unit}`
+  if (!range) return DASH
+  const { div, unit } = scaleOf(Math.abs(range.high))
+  return `$${sig2(range.low / div)}${DASH}${sig2(range.high / div)}${unit}`
 }
 
 /** A round axis maximum that splits into four even steps: 378M gives 400M. */
@@ -131,12 +113,6 @@ export function share(n: number | null | undefined, digits = 1): string {
   const floor = 10 ** -digits
   if (n > 0 && n * 100 < floor / 2) return `<${floor.toFixed(digits)}%`
   return pct(n * 100, digits)
-}
-
-export function pctParts(n: number | null | undefined, digits = 1, signed = false): FigureParts {
-  if (n == null || !Number.isFinite(n)) return { prefix: '', int: DASH, frac: '', unit: '' }
-  const [int, frac] = Math.abs(n).toFixed(digits).split('.')
-  return { prefix: sign(n, signed), int, frac: frac ? `.${frac}` : '', unit: '%' }
 }
 
 /** Basis points: 4.2 bps. */

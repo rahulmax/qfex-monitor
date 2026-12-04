@@ -14,14 +14,14 @@ export function Hint({ text, children, className }: { text: string; children?: R
           <button
             type="button"
             aria-label={text}
-            className={cn('text-ink-4 hover:text-ink-2 inline-flex size-4 items-center justify-center rounded-full transition-colors duration-150', className)}
+            className={cn('text-ink-3 hover:text-ink inline-flex size-4 items-center justify-center rounded-full transition-colors duration-150', className)}
           >
             <Info aria-hidden="true" className="size-3.5" />
           </button>
         )}
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content sideOffset={6} collisionPadding={12} className="hint surface-pop text-ink-2 z-50 max-w-60 px-3 py-2 text-xs">
+        <Tooltip.Content sideOffset={6} collisionPadding={12} className="hint surface-pop text-ink z-50 max-w-64 px-3 py-2 text-sm">
           {text}
         </Tooltip.Content>
       </Tooltip.Portal>

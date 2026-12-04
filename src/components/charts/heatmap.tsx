@@ -40,16 +40,16 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
     <Draw>
       <div className="grid grid-cols-[2rem_1fr] gap-x-2 sm:grid-cols-[2.5rem_1fr]">
         <div />
-        <div className="num text-ink-3 mb-2 grid grid-cols-24 text-2xs">
+        <div className="num text-ink-3 mb-2 grid grid-cols-24 text-xs">
           {HOURS.map((h) => (
             <span key={h} className={h % 3 === 0 ? '' : 'invisible'}>
               {String(h).padStart(2, '0')}
             </span>
           ))}
         </div>
-        {/* The labels take their height from the cells, never the other way round: on a phone a row is shorter than a line of text. */}
+        {/* The labels take their height from the cells. On a phone the cells are taller than wide, so a row always fits a 12px label. */}
         <div className="relative">
-          <div className="text-ink-3 absolute inset-0 grid grid-rows-7 text-2xs leading-none sm:text-xs">
+          <div className="text-ink-3 absolute inset-0 grid grid-rows-7 text-xs leading-none">
             {copy.heatmap.days.map((d) => (
               <span key={d} className="flex items-center">
                 {d}
@@ -63,7 +63,7 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
               row.map((cell, hour) => (
                 <div
                   key={`${dow}-${hour}`}
-                  className="aspect-square p-px sm:p-0.5"
+                  className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5"
                   onMouseEnter={() => setHover(cell)}
                 >
                   <div

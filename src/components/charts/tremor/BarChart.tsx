@@ -51,8 +51,8 @@ function deepEqual<T>(obj1: T, obj2: T): boolean {
 
 // A capped bar's body fades from the cap down to the baseline, so the lit end
 // carries the value and a field of bars never reads as a flat dark block.
-const BODY_NEAR_CAP = 0.62
-const BODY_AT_BASE = 0.14
+const BODY_NEAR_CAP = 0.7
+const BODY_AT_BASE = 0.28
 // Direction the bar grows in, then the gradient vector from its cap to its base.
 const BODY_FADES = [
   ['up', 0, 0, 0, 1],

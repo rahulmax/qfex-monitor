@@ -74,12 +74,13 @@
   --color-raised: var(--color-grey-750);
   --color-control: var(--color-grey-700);
   --color-pop: hsl(210 10% 17.5%);
-  --color-line: hsl(210 9% 18%);
-  --color-line-strong: hsl(210 8% 25%);
+  --color-line: hsl(210 9% 21%);
+  --color-line-strong: hsl(210 8% 28%);
+  /* Text. On a card: ink 13.7:1, ink-2 9.5:1, ink-3 6.7:1, ink-4 4.7:1. Anything that carries information is ink-3 or brighter. */
   --color-ink: var(--color-grey-100);
-  --color-ink-2: var(--color-grey-300);
-  --color-ink-3: var(--color-grey-400);
-  --color-ink-4: var(--color-grey-500);
+  --color-ink-2: hsl(210 14% 78%);
+  --color-ink-3: hsl(210 10% 66%);
+  --color-ink-4: hsl(210 8% 55%);
   --color-accent: var(--color-accent-400);
   --color-peri: var(--color-peri-400);
   --color-amber: var(--color-amber-400);
@@ -88,14 +89,11 @@
   --color-up: var(--color-accent-400);
   --color-down: var(--color-coral-400);
 
-  /* ---- Type: Inter only. Nine sizes, each with its own leading and tracking. ---- */
+  /* ---- Type: Inter only. Eight sizes, each with its own leading and tracking. Nothing is set below 12px. ---- */
   --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
   --text-*: initial;
-  --text-2xs: 0.6875rem;
-  --text-2xs--line-height: 1rem;
-  --text-2xs--letter-spacing: 0.01em;
   --text-xs: 0.75rem;
   --text-xs--line-height: 1rem;
   --text-xs--letter-spacing: 0.005em;
@@ -241,10 +239,18 @@
     'calt' 1;
 }
 
+/* Headline figures: proportional lining digits, so "$1.24M" sets as tightly as a word. Columns use `num`. */
+@utility fig {
+  font-variant-numeric: proportional-nums lining-nums;
+  font-feature-settings:
+    'ss01' 1,
+    'calt' 1;
+}
+
 /* Small uppercase label: loosened, with case-sensitive punctuation. */
 @utility label-caps {
-  font-size: var(--text-2xs);
-  line-height: var(--text-2xs--line-height);
+  font-size: var(--text-xs);
+  line-height: var(--text-xs--line-height);
   font-weight: 500;
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
@@ -564,21 +570,6 @@ dialog.sheet[open]::backdrop {
 }
 
 /* ---- Figures: the unit and decimals step back so the whole number leads. ---- */
-@utility fig-prefix {
-  font-size: 0.6em;
-  font-weight: 500;
-  letter-spacing: 0;
-  color: var(--color-ink-3);
-  margin-right: 0.12em;
-}
-
-@utility fig-minor {
-  font-size: 0.6em;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  color: var(--color-ink-2);
-}
-
 /* Recharts series draw with the chart's wrapper. */
 [data-draw='pending'] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
   opacity: 0;

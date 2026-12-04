@@ -139,14 +139,6 @@ export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?:
           ]}
         />
       }
-      summary={
-        <Legend
-          items={[
-            { key: 'qfex', label: venues.qfex.label, dot: VENUE_DOT.qfex },
-            { key: 'xyz', label: venues.xyz.label, dot: VENUE_DOT.xyz },
-          ]}
-        />
-      }
     >
       <Draw>
         <PairedBars rows={rows} ariaLabel={t.overlap.title} a={{ label: venues.qfex.label }} b={{ label: venues.xyz.label }} />

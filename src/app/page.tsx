@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { classes, common, overview as t } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { type FigureParts, change, dateLong, dateShort, int, pctParts, share, times, usd, usdParts } from '@/lib/format'
+import { DASH, change, dateLong, dateShort, int, pct, share, times, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import { ClassMix, ClassStackCard, OiCard, VolumeCard } from '@/components/pages/overview-panels'
@@ -20,7 +20,7 @@ import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 
 /** A lower bound reads as "$1.24M+". */
-const atLeast = (parts: FigureParts): FigureParts => (parts.unit || parts.prefix ? { ...parts, unit: `${parts.unit}+` } : parts)
+const atLeast = (low: number | null | undefined) => (low == null ? DASH : `${usd(low)}+`)
 
 export default async function OverviewPage() {
   const snapshot = await getSnapshot()
@@ -41,7 +41,7 @@ export default async function OverviewPage() {
         {/* The headline: one large figure, its week in context, and the last 30 days as bars. */}
         <div style={{ '--i': 1 } as React.CSSProperties} className="surface-card enter flex flex-col p-4 sm:p-6 md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.vol24h.label}</p>
-          <Figure value={usdParts(o.vol24h)} size="xl" settle i={1} className="mt-2" />
+          <Figure value={usd(o.vol24h)} size="xl" settle i={1} className="mt-2" />
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className="text-ink-3">{t.kpi.vol7d.label}</span>
             <span className="num text-ink font-semibold">{usd(o.vol7d)}</span>
@@ -49,7 +49,7 @@ export default async function OverviewPage() {
           </div>
           <Draw className="mt-auto flex flex-1 flex-col justify-end pt-6">
             <Spark kind="bars" values={daily.slice(-30).map((d) => d.vol)} label={t.kpi.spark} className="h-20 xl:h-28" />
-            <div className="num text-ink-3 mt-2 flex justify-between text-2xs">
+            <div className="num text-ink-3 mt-2 flex justify-between text-xs">
               <span>{daily.length >= 30 ? dateShort(daily[daily.length - 30].d) : null}</span>
               <span>{t.kpi.spark}</span>
               <span>{daily.length ? dateShort(daily[daily.length - 1].d) : null}</span>
@@ -58,10 +58,10 @@ export default async function OverviewPage() {
         </div>
 
         <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
-          <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.note} value={usdParts(o.oi)} delta={change(o.oi, o.oi7dAgo)} deltaLabel={common.vs.d7} />
-          <Kpi i={3} label={t.kpi.vol30d.label} value={usdParts(o.vol30d)} delta={change(o.vol30d, o.vol30dPrev)} deltaLabel={common.vs.prev30} />
-          <Kpi i={4} label={t.kpi.cumulative.label} value={usdParts(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
-          <Kpi i={5} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={atLeast(usdParts(o.fees30d?.low))} note={o.fees30d ? t.kpi.fees.note.replace('{high}', usd(o.fees30d.high)) : undefined} />
+          <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.note} value={usd(o.oi)} delta={change(o.oi, o.oi7dAgo)} deltaLabel={common.vs.d7} />
+          <Kpi i={3} label={t.kpi.vol30d.label} value={usd(o.vol30d)} delta={change(o.vol30d, o.vol30dPrev)} deltaLabel={common.vs.prev30} />
+          <Kpi i={4} label={t.kpi.cumulative.label} value={usd(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
+          <Kpi i={5} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={atLeast(o.fees30d?.low)} note={o.fees30d ? t.kpi.fees.note.replace('{high}', usd(o.fees30d.high)) : undefined} />
           <Kpi i={6} label={t.kpi.turnover.label} value={times(o.turnover30d)} note={t.kpi.turnover.note} />
           <Kpi i={7} label={t.kpi.markets.label} value={int(o.activeMarkets)} note={t.kpi.markets.note.replace('{n}', String(classCount))}>
             <Draw>
@@ -125,7 +125,7 @@ export default async function OverviewPage() {
             <div className="flex flex-1 flex-col items-center gap-6 sm:flex-row xl:flex-col">
               <Draw>
                 <Gauge value={closedShare} size="lg" label={`${share(closedShare)} ${t.hoursTeaser.gauge}`}>
-                  <Figure value={pctParts(closedShare * 100)} size="lg" />
+                  <Figure value={pct(closedShare * 100)} size="lg" />
                   <p className="text-ink-3 mt-1 max-w-24 text-xs">{t.hoursTeaser.gauge}</p>
                 </Gauge>
               </Draw>

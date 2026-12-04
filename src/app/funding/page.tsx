@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { classes, funding as t } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { int, niceMax, pct, pctParts } from '@/lib/format'
+import { int, niceMax, pct } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { Bullet } from '@/components/charts/bullet'
 import { FundingHistogram, FundingTable } from '@/components/pages/funding-panels'
@@ -68,9 +68,9 @@ export default async function FundingPage() {
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
       <Grid>
         <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
-          <Kpi i={1} label={t.kpi.avg.label} value={pctParts(avg, 2, true)} note={t.kpi.avg.note} />
-          <Kpi i={2} label={t.kpi.tbill.label} value={pctParts(data.tbill, 2)} note={t.kpi.tbill.note} />
-          <Kpi i={3} label={t.kpi.spread.label} value={gap == null ? '–' : { ...pctParts(gap, 2, true), unit: 'pts' }} note={gap != null && gap < 0 ? t.kpi.spread.noteBelow : t.kpi.spread.note} />
+          <Kpi i={1} label={t.kpi.avg.label} value={pct(avg, 2, true)} note={t.kpi.avg.note} />
+          <Kpi i={2} label={t.kpi.tbill.label} value={pct(data.tbill, 2)} note={t.kpi.tbill.note} />
+          <Kpi i={3} label={t.kpi.spread.label} value={gap == null ? '–' : pct(gap, 2, true).replace('%', ' pts')} note={gap != null && gap < 0 ? t.kpi.spread.noteBelow : t.kpi.spread.note} />
           <Kpi i={4} label={t.kpi.positive.label} value={int(positive)} note={t.kpi.positive.of.replace('{n}', String(rates.length))} />
         </div>
 

@@ -13,35 +13,37 @@ type PairedBarsProps = {
 
 function Bar({ share, text, tone, k }: { share: number; text: string; tone: 'accent' | 'peri'; k: number }) {
   return (
-    <div className="flex items-center gap-2">
-      <div className="relative h-1.5 min-w-0.5" style={{ width: `calc(${share * 100}% - ${share * 4.5}rem)` }}>
+    <div className="flex min-w-0 items-center gap-2">
+      <div className="relative h-2 min-w-0.5" style={{ width: `calc(${share * 100}% - ${share * 4.5}rem)` }}>
         <div className="draw-w absolute inset-0 flex items-center justify-end" style={{ '--n': k * 40 } as CSSProperties}>
-          <span className={cn('absolute inset-0 rounded-xs', 'bg-linear-to-r', tone === 'accent' ? 'from-accent-400/15 to-accent-400/55' : 'from-peri-400/15 to-peri-400/55')} />
-          <span className={cn('relative h-2.5 w-0.5 shrink-0 rounded-full', tone === 'accent' ? 'bg-accent-400' : 'bg-peri-400')} />
+          <span className={cn('absolute inset-0 rounded-xs', tone === 'accent' ? 'bg-accent-400/45' : 'bg-peri-400/45')} />
+          <span className={cn('relative h-3 w-0.5 shrink-0 rounded-full', tone === 'accent' ? 'bg-accent-400' : 'bg-peri-400')} />
         </div>
       </div>
-      <span className={cn('num shrink-0 text-xs', tone === 'accent' ? 'text-ink font-semibold' : 'text-ink-2')}>{text}</span>
+      <span className={cn('num shrink-0 text-sm', tone === 'accent' ? 'text-ink font-semibold' : 'text-ink-2 font-medium')}>{text}</span>
     </div>
   )
 }
 
 /**
- * Two capped bars per row on one shared scale, the value printed at the end
- * of each bar. For comparing the same thing on two venues.
+ * Two capped bars per row on one shared scale. Each bar is named at its start
+ * and valued at its end, so a row reads without a legend. Hairlines separate the rows.
  */
 export function PairedBars({ rows, ariaLabel, a, b, className }: PairedBarsProps) {
   const max = Math.max(...rows.flatMap((r) => [r.a ?? 0, r.b ?? 0]), 0)
   return (
-    <ul aria-label={ariaLabel} className={cn('flex flex-col gap-4', className)}>
+    <ul aria-label={ariaLabel} className={cn('divide-line flex flex-col divide-y', className)}>
       {rows.map((row, k) => (
-        <li key={row.key} className="grid grid-cols-[3.5rem_1fr] items-center gap-x-3">
-          <span className="text-ink text-sm font-medium">{row.label}</span>
-          <div className="flex min-w-0 flex-col gap-1">
+        <li key={row.key} className="grid grid-cols-[3.75rem_1fr] items-center gap-x-3 py-3 first:pt-0 last:pb-0">
+          <span className="text-ink text-sm font-semibold">{row.label}</span>
+          <div className="min-w-0">
             <span className="sr-only">
               {a.label}: {row.aText}. {b.label}: {row.bText}.
             </span>
-            <div aria-hidden="true" className="flex flex-col gap-1">
+            <div aria-hidden="true" className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1">
+              <span className="text-ink-3 text-xs">{a.label}</span>
               <Bar share={max && row.a ? row.a / max : 0} text={row.aText} tone="accent" k={k} />
+              <span className="text-ink-3 text-xs">{b.label}</span>
               <Bar share={max && row.b ? row.b / max : 0} text={row.bText} tone="peri" k={k} />
             </div>
           </div>

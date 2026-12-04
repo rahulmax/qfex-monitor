@@ -132,7 +132,7 @@ export function TimeChart({
 
   return (
     <Draw className={cn(fill && 'xl:flex xl:flex-1 xl:flex-col', className)}>
-      {unit ? <p className="num text-ink-3 mb-2 text-2xs">{unit}</p> : null}
+      {unit ? <p className="num text-ink-3 mb-2 text-xs">{unit}</p> : null}
       <div role="img" aria-label={ariaLabel} className={cn(fill && 'xl:min-h-0 xl:flex-1')}>
         {kind === 'line' ? (
           <LineChart {...shared} autoMinValue={autoMin} connectNulls={false} />

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { classes, common, hours as t, sessions } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { dateShort, pctParts, share, times, usd } from '@/lib/format'
+import { dateShort, pct, share, times, usd } from '@/lib/format'
 import { CLASS_ORDER, SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import { heatmapExtremes } from '@/lib/hours'
 import { Heatmap } from '@/components/charts/heatmap'
@@ -70,7 +70,7 @@ export default async function HoursPage() {
           <div className="flex flex-1 flex-col items-center justify-center gap-6 sm:flex-row sm:gap-8 xl:flex-col xl:gap-6">
             <Draw className="shrink-0">
               <Gauge value={closed} size="lg" label={`${share(closed)} ${t.closed.gauge}`}>
-                <Figure value={pctParts(closed * 100)} size="lg" settle i={2} />
+                <Figure value={pct(closed * 100)} size="lg" settle i={2} />
                 <p className="text-ink-3 mt-1 text-xs">{t.closed.gauge}</p>
               </Gauge>
             </Draw>

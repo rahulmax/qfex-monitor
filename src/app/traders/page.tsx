@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { traders as t } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { dateShort, int, share, usd, usdParts } from '@/lib/format'
+import { dateShort, int, share, usd } from '@/lib/format'
 import { Leaderboard, PnlByRank } from '@/components/pages/traders-panels'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
@@ -49,10 +49,10 @@ export default async function TradersPage() {
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} meta={meta} />
       <Grid>
         <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
-          <Kpi i={1} label={t.kpi.pnl.label} value={usdParts(data.totalPnl, true)} note={t.kpi.pnl.note.replace('{n}', String(data.rows.length))} />
+          <Kpi i={1} label={t.kpi.pnl.label} value={usd(data.totalPnl, true)} note={t.kpi.pnl.note.replace('{n}', String(data.rows.length))} />
           <Kpi i={2} label={t.kpi.profitable.label} value={int(data.profitable)} note={t.kpi.profitable.of.replace('{n}', String(data.rows.length))} />
-          <Kpi i={3} label={t.kpi.equity.label} value={usdParts(data.totalEquity)} note={t.kpi.equity.note} />
-          <Kpi i={4} label={t.kpi.top.label} value={usdParts(top?.pnl, true)} note={top?.name ?? t.table.anonymous} />
+          <Kpi i={3} label={t.kpi.equity.label} value={usd(data.totalEquity)} note={t.kpi.equity.note} />
+          <Kpi i={4} label={t.kpi.top.label} value={usd(top?.pnl, true)} note={top?.name ?? t.table.anonymous} />
         </div>
 
         <Card

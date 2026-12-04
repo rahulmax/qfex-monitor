@@ -13,11 +13,11 @@ Greys are tinted cool (hue 210) so they sit with the accent. Surfaces step light
 | `well` | grey-850 | `#181b1e` | Inset areas: inputs, segmented track, formula blocks |
 | `card` | grey-800 | `#1e2124` | Cards and tiles |
 | `raised` | grey-750 | `#25292c` | Selected control, nav marker, row hover |
-| `line` / `line-strong` | | `hsl(210 9% 18%)` / `hsl(210 8% 25%)` | Gridlines, dividers / axis baselines |
+| `line` / `line-strong` | | `#31363a` / `#42474d` | Gridlines, row dividers / axis baselines |
 | `ink` | grey-100 | `#e9edf1` | Figures, titles (13.8:1 on card) |
-| `ink-2` | grey-300 | `#acb5be` | Body text (7.8:1) |
-| `ink-3` | grey-400 | `#8a949e` | Labels, notes, axis ticks (5.3:1) |
-| `ink-4` | grey-500 | `#646b73` | Decoration and placeholders only. Fails AA; never for content. |
+| `ink-2` | | `#bfc7cf` | Body text, tile labels, legends (9.4:1) |
+| `ink-3` | | `#a0a8b1` | Notes, footnotes, axis ticks, table headers (6.7:1) |
+| `ink-4` | | `#838c95` | Empty-value dashes, placeholders, disabled controls (4.7:1 on a card) |
 
 | Series | Token | Value | Use |
 | --- | --- | --- | --- |
@@ -32,24 +32,31 @@ Rules:
 - Text never wears a series colour. A dot beside the label carries identity. The one exception is signed profit and loss.
 - The class palette passes the dataviz validator for adjacent pairs (stacks, donut) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
 - No gradients on text, no glow, no purple.
+- Contrast: anything that carries information is `ink-3` or brighter, which clears 4.5:1 on every surface text sits on (card, raised, popover). `ink-4` clears 4.5:1 on a card only, so it stays off raised controls and popovers.
 
 ## Type
 
-Inter variable (`next/font`, optical-size axis on). Features on everywhere: `ss01` open digits, `ss03`, `calt`. Every figure uses `.num` (tabular lining figures).
+Inter variable (`next/font`, optical-size axis on). Features on everywhere: `ss01` open digits, `ss03`, `calt`. Figures that line up in a column (tables, lists, axes, tooltips) use `.num`, tabular lining figures. Figures that stand alone (tiles, in-card stats, gauge centres) use `.fig`, proportional lining figures, so "$1.24M" sets as evenly as a word.
 
 | Token | Size / line | Tracking | Use |
 | --- | --- | --- | --- |
-| `2xs` | 11 / 16 | +0.01em | Axis units, `.label-caps` (uppercase, +0.06em) |
-| `xs` | 12 / 16 | +0.005em | Notes, legends, ticks |
+| `xs` | 12 / 16 | +0.005em | Notes, legends, ticks, axis units, `.label-caps` (uppercase, +0.06em) |
 | `sm` | 13 / 20 | 0 | Table cells, ledes |
 | `base` | 14 / 22 | −0.003em | Body, nav |
 | `md` | 16 / 24 | −0.011em | Card titles, page description |
 | `lg` | 20 / 28 | −0.017em | In-card stats |
 | `xl` | 24 / 30 | −0.021em | Page title |
-| `2xl` | 32 / 36 | −0.028em | KPI figures |
-| `3xl` | 44 / 48 | −0.035em | Hero figure |
+| `2xl` | 32 / 36 | −0.028em | KPI figures (set at 0 tracking), hero figure on phones |
+| `3xl` | 44 / 48 | −0.035em | Hero figure from `sm` up (set at 0 tracking) |
 
-Hierarchy comes from weight (500, 600) and ink colour before size. In large figures the currency sign, decimals and unit are smaller and `ink-3` (`Figure`).
+Hierarchy comes from weight (500, 600) and ink colour before size.
+
+Rules for numbers:
+
+- A number is one string at one size, one weight and one colour: "$184M", "1.8 bps", "3.88%", "−5.56 pts". The currency sign, the decimals, the K/M/B suffix and the unit are never smaller, lighter or dimmer than the digits. `Figure` takes the formatted string and nothing else.
+- No split numerals anywhere: not in tiles, stats, gauges, tables or tooltips. What qualifies a number (a range, a comparison, a date) goes on its own line under it, in `ink-3`.
+- Large figures are semibold `ink` at 0 tracking. Tighter tracking makes "$519M" and "1.8" close up.
+- Nothing is set below 12px. There is no 11px step.
 
 ## Space, radius, depth
 
@@ -57,10 +64,14 @@ Hierarchy comes from weight (500, 600) and ink colour before size. In large figu
 - Radius: 2 (bars), 6, 8, 12 (controls), 16, 22 (cards).
 - Light comes from above. `e0` is a well (inset). `e1` card, `e2` raised control, `e3` popover, `e4` sheet: each is a 1px top highlight plus a soft shadow that deepens with height. Utilities: `surface-well`, `surface-card`, `surface-raised`, `surface-pop`.
 
+- Selection is a fill, not an edge. The current page in the nav is a raised fill with `ink` text and an accent icon; there is no accent bar on the side. The same goes for segmented controls and filter chips.
+- Tables: 13px cells, 12px headers in `ink-3`, 40 or 48px rows, a `line` hairline under every row. Tooltips and hints are 13px on a popover surface with `ink` values.
+
 ## Charts
 
 - Tremor Raw on recharts 2, in `src/components/charts/tremor`, restyled to the tokens. `TimeChart` and `CategoryBars` wrap them.
-- Bars are capped: a 2px full-colour cap on a body that fades from about 60% under the cap to about 15% at the baseline, at most 24px wide. The fade keeps a field of thin bars from reading as a flat dark block. The same fade runs on every capped bar: time charts, sparkline bars, bar lists, paired bars, the bullet and the histogram. Lines are 2px. Stacked segments keep a 1.5px gap.
+- Bars are capped: a 2px full-colour cap on a tinted body, at most 24px wide. Vertical bars (time charts, sparkline bars, the histogram) fade from about 70% under the cap to about 28% at the baseline, which keeps a field of thin bars from reading as a flat block while the foot of each bar stays visible. Horizontal bars (bar lists, paired bars, the bullet) have an even 45% body with no fade: a short bar has to show where it starts.
+- Paired bars: each bar carries its venue name at its start and its value at its end, so a row reads without a legend, and the card has none. A hairline (`line`) separates the rows. Lines are 2px. Stacked segments keep a 1.5px gap.
 - One y-axis per chart. Dollar axes show bare numbers under a "Unit: $M" label. Axis maxima are rounded so gridlines land on round numbers.
 - Two or more series get a legend. Every chart has a text name (`role="img"`), and a hover tooltip.
 - Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, bullet, histogram, gauge, sparkline.

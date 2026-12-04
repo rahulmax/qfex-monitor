@@ -21,7 +21,7 @@ export function FundingHistogram({ buckets }: { buckets: Funding['buckets'] }) {
   return (
     <Draw>
       <Histogram bins={bins} edges={edges} ariaLabel={`${t.hist.title}. ${bins.map((b) => `${b.label}: ${b.count}`).join(', ')}.`} />
-      <p className="text-ink-3 mt-3 text-center text-2xs">{t.hist.axis}</p>
+      <p className="text-ink-3 mt-3 text-center text-xs">{t.hist.axis}</p>
     </Draw>
   )
 }

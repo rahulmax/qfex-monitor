@@ -52,7 +52,7 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
     >
       <Draw>
         <div className="grid grid-cols-[1rem_1fr] items-center gap-x-1">
-          <p className="text-ink-3 text-2xs [writing-mode:vertical-rl] rotate-180 text-center whitespace-nowrap">{w.y}</p>
+          <p className="text-ink-3 text-xs [writing-mode:vertical-rl] rotate-180 text-center whitespace-nowrap">{w.y}</p>
           <ScatterChart
             data={points}
             x="px"
@@ -65,7 +65,7 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
             aria-label={w.aria.replace('{n}', String(weekend.points.length))}
           />
           <span />
-          <p className="text-ink-3 mt-2 pl-11 text-center text-2xs">{w.x}</p>
+          <p className="text-ink-3 mt-2 pl-11 text-center text-xs">{w.x}</p>
         </div>
         <div className="text-ink-3 mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-xs">
           <p className="flex items-center gap-2">

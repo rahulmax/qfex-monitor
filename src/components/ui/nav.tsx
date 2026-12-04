@@ -39,7 +39,7 @@ function isActive(pathname: string, href: string) {
   return href === '/' ? pathname === '/' : pathname === href || pathname.startsWith(`${href}/`)
 }
 
-/** The page list. A raised marker slides to the current page; it never animates on first paint. */
+/** The page list. A raised fill slides to the current page; it never animates on first paint. No accent bar: the fill, the ink text and the accent icon mark the page. */
 export function NavList({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname()
   const ref = useRef<HTMLElement>(null)
@@ -89,9 +89,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
           y == null && 'hidden',
         )}
         style={y == null ? undefined : { transform: `translateY(${y}px)` }}
-      >
-        <span className="bg-accent-400 absolute top-1/2 left-0 h-4 w-0.5 -translate-y-1/2 rounded-full" />
-      </span>
+      />
       {nav.groups.map((group) => (
         <div key={group.key} className="flex flex-col">
           {group.label ? <p className="label-caps text-ink-3 mb-2 px-3">{group.label}</p> : null}

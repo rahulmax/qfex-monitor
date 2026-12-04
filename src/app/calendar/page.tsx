@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import { calendar as t } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { dateDay, int, timeUtc, usdParts } from '@/lib/format'
+import { dateDay, int, timeUtc, usd } from '@/lib/format'
 import { CalendarList } from '@/components/pages/calendar-list'
 import { Card, Grid } from '@/components/ui/card'
 import { Empty } from '@/components/ui/empty'
@@ -49,7 +49,7 @@ export default async function CalendarPage() {
           </div>
           <Kpi i={2} label={t.kpi.earnings.label} value={int(earnings.length)} note={t.kpi.earnings.note} />
           <Kpi i={3} label={t.kpi.economic.label} value={int(economic.length)} />
-          <Kpi i={4} label={t.kpi.oiAtRisk.label} value={usdParts(oiAtRisk)} note={t.kpi.oiAtRisk.note} className="col-span-2 xl:col-span-1" />
+          <Kpi i={4} label={t.kpi.oiAtRisk.label} value={usd(oiAtRisk)} note={t.kpi.oiAtRisk.note} className="col-span-2 xl:col-span-1" />
         </div>
         <Card title={t.list} lede={t.listLede} footnote={t.footnote} i={5} flush className="md:col-span-12" bodyClassName="mt-0">
           <CalendarList events={events} today={today} />

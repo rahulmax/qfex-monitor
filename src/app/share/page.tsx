@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { common, share as t, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { change, int, pctParts, share as fmtShare, usd, usdParts } from '@/lib/format'
+import { change, int, pct, share as fmtShare, usd } from '@/lib/format'
 import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import { OverlapCard, SharePctCard, VenueHistoryCard } from '@/components/pages/share-panels'
@@ -49,7 +49,7 @@ export default async function SharePage() {
       <Grid>
         <Card i={1} className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.share.label}</p>
-          <Figure value={pctParts(qfexShare == null ? null : qfexShare * 100, 2)} size="xl" settle i={1} className="mt-2" />
+          <Figure value={pct(qfexShare == null ? null : qfexShare * 100, 2)} size="xl" settle i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 max-w-sm text-xs">{t.kpi.share.note}</p>
           <div className="mt-auto flex flex-col gap-3 pt-6">
             <Draw>
@@ -63,10 +63,10 @@ export default async function SharePage() {
           </div>
         </Card>
         <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
-          <Kpi i={2} label={t.kpi.qfexOi.label} value={usdParts(qfex?.rwaOi)} delta={change(snapshot.overview.oi, snapshot.overview.oi30dAgo)} deltaLabel={common.vs.d30}>
+          <Kpi i={2} label={t.kpi.qfexOi.label} value={usd(qfex?.rwaOi)} delta={change(snapshot.overview.oi, snapshot.overview.oi30dAgo)} deltaLabel={common.vs.d30}>
             <Spark values={snapshot.daily.slice(-30).map((day) => day.oi)} label={t.kpi.qfexOi.spark} className="h-auto w-full max-w-36" />
           </Kpi>
-          <Kpi i={3} label={t.kpi.total.label} value={usdParts(total)} note={t.kpi.total.note.replace('{n}', String(now.length))}>
+          <Kpi i={3} label={t.kpi.total.label} value={usd(total)} note={t.kpi.total.note.replace('{n}', String(now.length))}>
             {leader ? (
               <p className="text-ink-3 flex items-center gap-2 text-xs">
                 <span aria-hidden="true" className={`size-2 rounded-full ${VENUE_DOT[leader.key]}`} />
@@ -74,7 +74,7 @@ export default async function SharePage() {
               </p>
             ) : null}
           </Kpi>
-          <Kpi i={4} label={t.kpi.rank.label} value={rank ? { prefix: '', int: int(rank), frac: '', unit: '' } : '–'} note={t.kpi.rank.of.replace('{n}', String(now.length))} className="col-span-2 md:col-span-1">
+          <Kpi i={4} label={t.kpi.rank.label} value={rank ? int(rank) : '–'} note={t.kpi.rank.of.replace('{n}', String(now.length))} className="col-span-2 md:col-span-1">
             {/* One pip per venue, largest first. The figure above already says the rank. */}
             <div aria-hidden="true" className="flex gap-1">
               {now.map((v) => (

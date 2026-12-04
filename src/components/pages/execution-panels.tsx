@@ -42,7 +42,6 @@ function median(values: (number | null)[]): number | null {
   return xs.length % 2 ? xs[mid] : (xs[mid - 1] + xs[mid]) / 2
 }
 
-const bpsParts = (v: number | null) => (v == null ? DASH : { prefix: '', int: v.toFixed(1).split('.')[0], frac: `.${v.toFixed(1).split('.')[1]}`, unit: 'bps' })
 
 /** The fee rates read for one venue, as "0.6 to 10 bps" or a single rate. */
 function feeRange(rows: ExecutionRow[], venue: ExecutionRow['venue']) {
@@ -129,9 +128,9 @@ export function ExecutionBoard({ rows, reads, asOf }: { rows: ExecutionRow[]; re
       </div>
 
       <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
-        <Kpi i={3} label={t.kpi.spread.label} hint={t.kpi.spread.note} value={bpsParts(spread('qfex'))} note={versus(spread('xyz'))} />
-        <Kpi i={4} label={t.kpi.cost10k.label} hint={t.kpi.cost10k[basis]} value={bpsParts(med('qfex', 'cost10kBps'))} note={versus(med('xyz', 'cost10kBps'))} />
-        <Kpi i={5} label={t.kpi.cost100k.label} hint={t.kpi.cost100k[basis]} value={bpsParts(med('qfex', 'cost100kBps'))} note={versus(med('xyz', 'cost100kBps'))} />
+        <Kpi i={3} label={t.kpi.spread.label} hint={t.kpi.spread.note} value={bps(spread('qfex'))} note={versus(spread('xyz'))} />
+        <Kpi i={4} label={t.kpi.cost10k.label} hint={t.kpi.cost10k[basis]} value={bps(med('qfex', 'cost10kBps'))} note={versus(med('xyz', 'cost10kBps'))} />
+        <Kpi i={5} label={t.kpi.cost100k.label} hint={t.kpi.cost100k[basis]} value={bps(med('qfex', 'cost100kBps'))} note={versus(med('xyz', 'cost100kBps'))} />
         <Kpi
           i={6}
           label={t.kpi.wins.label}
@@ -147,7 +146,7 @@ export function ExecutionBoard({ rows, reads, asOf }: { rows: ExecutionRow[]; re
       </div>
 
       <CostDotsCard pairs={pairs} basis={basis} i={7} className="md:col-span-12 xl:col-span-7" />
-      <Card title={t.depth.title} lede={t.depth.lede} i={8} className="md:col-span-12 xl:col-span-5" summary={<Legend items={LEGEND} />}>
+      <Card title={t.depth.title} lede={t.depth.lede} i={8} className="md:col-span-12 xl:col-span-5">
         <Draw>
           <PairedBars rows={depth} ariaLabel={t.depth.title} a={{ label: venues.qfex.label }} b={{ label: venues.xyz.label }} />
         </Draw>

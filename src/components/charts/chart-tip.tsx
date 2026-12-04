@@ -15,7 +15,7 @@ type ChartTipProps = {
 /** The tooltip body every chart shares: a title, then label and value pairs side by side. */
 export function ChartTip({ title, rows, total, note, className }: ChartTipProps) {
   return (
-    <div className={cn('surface-pop min-w-36 px-3 py-2 text-xs', className)}>
+    <div className={cn('surface-pop min-w-40 px-3 py-2 text-sm', className)}>
       {title ? <p className="num text-ink-2 mb-2 font-medium">{title}</p> : null}
       <ul className="flex flex-col gap-1">
         {rows.map((row) => (
@@ -28,12 +28,12 @@ export function ChartTip({ title, rows, total, note, className }: ChartTipProps)
         ))}
       </ul>
       {total ? (
-        <p className="border-line mt-2 flex items-center gap-2 border-t pt-2 whitespace-nowrap">
+        <p className="border-line-strong mt-2 flex items-center gap-2 border-t pt-2 whitespace-nowrap">
           <span className="text-ink-2">{total.label}</span>
           <span className="num text-ink ml-auto pl-4 font-semibold">{total.value}</span>
         </p>
       ) : null}
-      {note ? <p className="text-ink-3 mt-2 max-w-48">{note}</p> : null}
+      {note ? <p className="text-ink-2 mt-2 max-w-52 text-xs">{note}</p> : null}
     </div>
   )
 }

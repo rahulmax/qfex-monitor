@@ -20,13 +20,13 @@ export type BarItem = {
 export type BarTone = 'accent' | 'peri' | 'amber' | 'sky' | 'rose' | 'silver' | 'steel'
 
 const TONES: Record<BarTone, { body: string; cap: string }> = {
-  accent: { body: 'bg-linear-to-r from-accent-400/15 to-accent-400/55', cap: 'bg-accent-400' },
-  peri: { body: 'bg-linear-to-r from-peri-400/15 to-peri-400/55', cap: 'bg-peri-400' },
-  amber: { body: 'bg-linear-to-r from-amber-400/15 to-amber-400/55', cap: 'bg-amber-400' },
-  sky: { body: 'bg-linear-to-r from-sky-400/15 to-sky-400/55', cap: 'bg-sky-400' },
-  rose: { body: 'bg-linear-to-r from-rose-400/15 to-rose-400/55', cap: 'bg-rose-400' },
-  silver: { body: 'bg-linear-to-r from-grey-300/15 to-grey-300/55', cap: 'bg-grey-300' },
-  steel: { body: 'bg-linear-to-r from-grey-500/25 to-grey-500/60', cap: 'bg-grey-400' },
+  accent: { body: 'bg-accent-400/45', cap: 'bg-accent-400' },
+  peri: { body: 'bg-peri-400/45', cap: 'bg-peri-400' },
+  amber: { body: 'bg-amber-400/45', cap: 'bg-amber-400' },
+  sky: { body: 'bg-sky-400/45', cap: 'bg-sky-400' },
+  rose: { body: 'bg-rose-400/45', cap: 'bg-rose-400' },
+  silver: { body: 'bg-grey-300/45', cap: 'bg-grey-300' },
+  steel: { body: 'bg-grey-500/60', cap: 'bg-grey-400' },
 }
 
 type BarListProps = {
@@ -41,7 +41,8 @@ type BarListProps = {
 
 /**
  * Horizontal capped bars. The label and its value sit together on one line,
- * the bar runs underneath: a quiet body with a bright tick on the end.
+ * the bar runs underneath: an even body with a bright tick on the end. The body
+ * does not fade, so a short bar still shows where it starts.
  */
 export function BarList({ items, max, ranked = false, className, ariaLabel }: BarListProps) {
   const top = max ?? Math.max(...items.map((item) => item.value), 0)
@@ -53,7 +54,7 @@ export function BarList({ items, max, ranked = false, className, ariaLabel }: Ba
         const row = (
           <>
             <div className="flex items-baseline gap-2">
-              {ranked ? <span className="num text-ink-4 w-4 shrink-0 text-xs">{k + 1}</span> : null}
+              {ranked ? <span className="num text-ink-3 w-4 shrink-0 text-xs">{k + 1}</span> : null}
               <span className="text-ink truncate text-sm font-medium">{item.label}</span>
               <span className="num text-ink text-sm font-semibold">{item.display}</span>
               {item.aside ? <span className="num text-ink-3 text-xs">{item.aside}</span> : null}

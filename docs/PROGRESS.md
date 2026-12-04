@@ -132,3 +132,14 @@ QFEX reports OI two-sided; we halve it to match DefiLlama and the other venues. 
 - Live build budget raised to 100 s and `maxDuration = 120` set in the root layout: a full live build took 41 s locally, so the old 25 s budget would have kept the site on the committed snapshot.
 - Deployed to Vercel (project rmax/qfex-monitor) with the CLI: https://qfex-monitor.vercel.app. All nine routes return 200.
 - Open: confirm the first hourly ISR refresh replaces the build-time snapshot (the "As of" time should move). trade.xyz taker fee (0.9 bps) and the fees range are estimates. Ask QFEX about candle vs daily-series volume from 16 Apr to 24 Jul. Ostium's DefiLlama OI drop is unexplained.
+
+## 2026-12-04 · ui, readability pass
+
+- Numbers are one string at one size, weight and colour. `Figure` takes a formatted string ("$184M", "1.8 bps", "−5.56 pts"); the split helpers (`usdParts`, `pctParts`, `usdRangeParts`, the local `bpsParts`) and the `fig-prefix` / `fig-minor` styles are gone. Standalone figures use proportional digits at 0 tracking (`.fig`); columns keep tabular digits (`.num`). The hero stays 44px from `sm` up and is 32px on phones; tiles stay 24px, 32px from `sm`.
+- Text tokens lifted: `ink-2` 7.8 to 9.4:1, `ink-3` 5.3 to 6.7:1, `ink-4` 3.0 to 4.7:1 on a card. `line` and `line-strong` are a step lighter, so table rows and list dividers separate. The 11px step is removed; nothing is set below 12px.
+- Paired bars (order-book depth, shared tickers): hairline between rows, venue name at the start of each bar, value at the end in 13px, even body instead of the fade. The cards' legends are removed since every bar is named.
+- Horizontal bars (bar lists, bullet) have an even body. Vertical bars keep a fade but end at 28% instead of 14%, so their feet show.
+- Nav: the accent bar on the active item is removed. The raised fill, ink text and accent icon mark the page.
+- Tooltips and hints are 13px with `ink` values; the hint icon is `ink-3`. Rank numbers and "paused" are `ink-3`.
+- Phone heatmap: cells are taller than wide, so the day labels fit at 12px without touching. Phone cost plot: the "10" tick is hidden so it no longer runs into "15 bps".
+- `docs/DESIGN.md` has the number rule, the contrast rule, the 12px floor, the bar rule and the nav rule. Shots refreshed for all nine pages at 1440 and 390. typecheck, lint and build pass. Not deployed.

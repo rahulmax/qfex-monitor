@@ -1,13 +1,13 @@
 import type { CSSProperties, ReactNode } from 'react'
 import { cn } from '@/lib/cn'
-import { type FigureParts, unbroken } from '@/lib/format'
+import { unbroken } from '@/lib/format'
 import { Delta } from './delta'
 import { Figure } from './figure'
 import { Hint } from './hint'
 
 type KpiProps = {
   label: string
-  value: string | FigureParts
+  value: string
   /** Change in percent against the period named in `deltaLabel`. */
   delta?: number | null
   deltaLabel?: string
@@ -63,7 +63,7 @@ export function Stat({ label, value, note, hint, dot, className, size = 'md' }: 
         {label}
         {hint ? <Hint text={hint} className="ml-1 align-[-3px]" /> : null}
       </p>
-      <p className={cn('num text-ink font-semibold', size === 'md' ? 'text-lg' : 'text-md')}>{value}</p>
+      <p className={cn('fig text-ink font-semibold', size === 'md' ? 'text-lg' : 'text-md')}>{value}</p>
       {note ? <p className="text-ink-3 text-xs">{note}</p> : null}
     </div>
   )

@@ -60,7 +60,7 @@ export function Card({
         </header>
       ) : null}
       {summary ? <div className={cn('mt-4', flush && 'px-4 sm:px-6')}>{summary}</div> : null}
-      {unit ? <p className={cn('text-ink-3 num mt-6 mb-2 text-2xs', flush && 'px-4 sm:px-6')}>{unit}</p> : null}
+      {unit ? <p className={cn('text-ink-3 num mt-6 mb-2 text-xs', flush && 'px-4 sm:px-6')}>{unit}</p> : null}
       <div className={cn('flex min-w-0 flex-1 flex-col', !unit && (title || summary) ? 'mt-6' : null, bodyClassName)}>
         {children}
       </div>
