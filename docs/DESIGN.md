@@ -153,13 +153,35 @@ Six pages, in nav order: Overview, Trading hours, Compare, Markets, Leaderboard,
 
 IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawings on a 32-unit grid. They are decoration. Lucide stays the icon set for anything that is pressed or that carries meaning.
 
-- A card gets a pictogram only when its subject has a literal picture. Today that is eight cards: a calendar on This week, a dated calendar on Upcoming earnings, a moon on the off-hours share card, a clock on Volume by hour of the week, scales on the QFEX vs trade.xyz scorecard, a globe on Tracked venues, a trophy on the leaderboard's lead tile, a bank on Funding rate vs risk-free rate. No obvious picture, no pictogram: KPI tiles, charts, tables with controls and the Method page have none.
-- At most two on a screen, and never two of the same.
-- Placement is fixed: the top right corner of the card, on the card's padding (`Card pictogram={…}`). 40px, 32px below `sm`. The mark is positioned, so it adds no height; the header keeps 48px clear on the right (56px from `sm`) so a title or a control never runs under it. On a phone a long lede can wrap one line more for that reason.
+**Where they go**
+
+- KPI tiles. Every tile in a row gets one, or none does. The mark pictures the tile's subject: banknotes changing hands for volume, a stack of contracts for open interest, a receipt for fees.
+- Cards whose header is a title and a lede. A chart card takes the mark for its subject when there is a plain picture for it (a clock on the hour-of-week heatmap, a target on the hit rate, a bank on the T-bill comparison) and otherwise the mark for its chart's form: bars, line, shares of a whole, histogram, scatter.
+- Untitled cards whose top right corner is empty: a lead tile, the off-hours band on the Overview.
+- A legend is not a header control. It sits in the summary row, right of the stats where there is room and under them where there is not, so the corner stays free for the mark. Daily volume, the funding Distribution and Profit and loss by rank follow this.
+- A card with a real control in its header (a segmented control, a search field, a button) keeps the control and has no mark. The one card with both is the scorecard, whose single key chip stays beside its mark.
+- No mark: tables with controls, the Markets summary band (its bar runs to the corner), Compare's three narrow tiles (229px at most, and two of them carry a sparkline or pips), the Method page.
+- Never the same mark twice on one page. The three Markets views count as one page.
+
+| Page | Marks |
+| --- | --- |
+| Overview | `volume`, `contracts`, `launch`, `fees` on the four tiles; `night` on the off-hours band; `bars` on Daily volume; `line` on Open interest; `share` on Asset class mix; `calendar` on This week |
+| Trading hours | `night` on the lead card; `bars` on Volume by session; `clock` on the heatmap; `scatter` on Weekend price vs Monday open; `target` on Direction matched |
+| Compare | `scales` on the scorecard; `share` on the lead tile; `globe` on Tracked venues; `median`, `price`, `prices`, `medal` on the Execution tiles; `bars` on Order-book depth |
+| Markets | `calendarEvent` on Upcoming earnings; `median`, `weighted`, `treasury`, `pays` on the funding tiles; `histogram` on Distribution; `bank` on Funding rate vs risk-free rate |
+| Leaderboard | `trophy` on the lead tile; `bars` on Profit and loss by rank |
+
+**Placement**
+
+- One size on cards and tiles: 32px, one pixel per unit of the drawing's grid. The mark is positioned, so it adds no height.
+- On a card (`Card pictogram={…}`): top right, 16px from the top edge and in line with the content's right edge (10px and 16px below `sm`). That centres it on the title line and ends it where the lede begins. Only the title keeps 48px clear; the lede keeps its full width, so adding a mark never rewraps a lede or shifts a card out of line with its neighbour. A header that also holds something on its right keeps the 48px clear as a whole.
+- On a KPI tile (`Kpi pictogram={…}`): top right, 16px from both edges. The label gives up 28px while the mark shows, and the info icon stays beside the label.
+- A tile shows its mark only when it is at least 260px wide (212px inside its padding), measured on the tile with a container query. Below that the label needs the whole line. So the marks show on two-up rows from 640px and on four-up rows from 1416px; a four-up row between 1280 and 1415px and a two-up row on a phone have none. Every tile in a row is the same width, so a row never shows some and hides others.
+- A KPI label that should keep one line beside a mark stays under 184px, about 26 characters. "Median cost, $100k order" with its info icon is 182px.
 - One colour, `grey-500`, no fill, no accent. It is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything. Never on a figure, never in a table row, never animated.
-- `Pictogram` (`src/components/ui/pictogram.tsx`) sets size, colour and `aria-hidden`. Sizes: `sm` 32, `md` 40, `lg` 48, `xl` 64.
-- Two short lists, and nothing else from the library. `statePictograms` (five marks for the states below) may be imported anywhere. `cardPictograms` (`card-pictograms.ts`) is server-only: a card mark is drawn on the server and costs the browser no script. A client component that renders a marked card takes the node as a prop from its page. Do not build a name-to-glyph map in a file a client component imports; the bundler then keeps every glyph in it.
-- Adding one: import it by name in one of the two lists. The package's install script is IBM telemetry and stays off (`allowBuilds: false` in `pnpm-workspace.yaml`).
+- `Pictogram` (`src/components/ui/pictogram.tsx`) sets size, colour and `aria-hidden`. Sizes: `sm` 32 (cards and tiles; the slot sets it), `md` 40, `lg` 48 and `xl` 64 (states).
+- Two short lists, and nothing else from the library. `statePictograms` (five marks for the states below) may be imported anywhere. `cardPictograms` (`card-pictograms.ts`, 25 marks, each named for what it pictures) is server-only: a mark is drawn on the server and costs the browser no script. A client component that renders a marked card or tile takes the node as a prop from its page. Do not build a name-to-glyph map in a file a client component imports; the bundler then keeps every glyph in it.
+- Adding one: import it by name in one of the two lists, check the page does not already use it, and add it to the table above. The package's install script is IBM telemetry and stays off (`allowBuilds: false` in `pnpm-workspace.yaml`).
 
 ## Missing data and floors
 

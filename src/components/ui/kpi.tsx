@@ -13,6 +13,12 @@ type KpiProps = {
   deltaLabel?: string
   note?: ReactNode
   hint?: string
+  /**
+   * A quiet mark in the top right corner: `<Pictogram icon={cardPictograms.fees} />`. Decoration only.
+   * It shows when the tile is at least 260px wide (212px inside its padding), where the label can spare the room.
+   * Give every tile in a row one, or none.
+   */
+  pictogram?: ReactNode
   /** A sparkline or small chart under the figure. */
   children?: ReactNode
   size?: 'md' | 'lg' | 'xl'
@@ -23,13 +29,15 @@ type KpiProps = {
 }
 
 /** One headline figure with its label directly above and its context directly below. */
-export function Kpi({ label, value, delta, deltaLabel, note, hint, children, size = 'lg', hero = false, i = 0, className }: KpiProps) {
+export function Kpi({ label, value, delta, deltaLabel, note, hint, pictogram, children, size = 'lg', hero = false, i = 0, className }: KpiProps) {
   return (
     <div
       style={{ '--i': i } as CSSProperties}
-      className={cn(hero ? 'surface-hero' : 'surface-card', 'lift enter flex min-w-0 flex-col p-4 sm:p-6', className)}
+      className={cn(hero ? 'surface-hero' : 'surface-card', 'lift enter flex min-w-0 flex-col p-4 sm:p-6', pictogram && '@container', className)}
     >
-      <p className="text-ink-2 text-sm font-medium text-balance">
+      {/* Sized by the tile, not the screen: four tiles on a laptop are narrower than two on a tablet. */}
+      {pictogram ? <span className="absolute top-4 right-4 hidden @[13.25rem]:block [&>svg]:size-8">{pictogram}</span> : null}
+      <p className={cn('text-ink-2 text-sm font-medium text-balance', pictogram && '@[13.25rem]:pr-7')}>
         {label}
         {hint ? <Hint text={hint} className="ml-2 align-[-3px]" /> : null}
       </p>

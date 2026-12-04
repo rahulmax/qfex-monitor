@@ -2,7 +2,7 @@
 
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { classes, common, overview } from '@/content/copy'
 import type { ClassDay, ClassTotal, DayPoint, Market } from '@/data/types'
 import { change, dateShort, pct, sharesOf, usd } from '@/lib/format'
@@ -22,7 +22,17 @@ import { Segmented } from '@/components/ui/segmented'
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
 /** Daily volume as capped bars, with the totals for the chosen range above the plot. */
-export function VolumeCard({ daily, i, className }: { daily: DayPoint[]; i?: number; className?: string }) {
+export function VolumeCard({
+  daily,
+  pictogram,
+  i,
+  className,
+}: {
+  daily: DayPoint[]
+  pictogram?: ReactNode
+  i?: number
+  className?: string
+}) {
   const { range } = useRange()
   const rows = useMemo(() => sliceRange(daily, range), [daily, range])
   const vols = rows.map((r) => r.vol)
@@ -35,23 +45,24 @@ export function VolumeCard({ daily, i, className }: { daily: DayPoint[]; i?: num
       title={t.title}
       lede={t.lede}
       footnote={t.footnote}
+      pictogram={pictogram}
       i={i}
       nested
       className={className}
-      actions={
-        <Legend
-          items={[
-            { key: 'vol', label: t.series, dot: 'bg-accent-400' },
-            { key: 'avg', label: t.avg, dot: 'bg-grey-300', line: true },
-          ]}
-        />
-      }
       summary={
-        <StatRow>
-          <Stat label={t.stat.total} value={usd(total)} note={<RangeLabel />} />
-          <Stat label={t.stat.avg} value={usd(rows.length ? total / rows.length : null)} />
-          <Stat label={t.stat.peak} value={usd(peak?.vol)} note={peak ? dateShort(peak.d) : undefined} />
-        </StatRow>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+          <StatRow>
+            <Stat label={t.stat.total} value={usd(total)} note={<RangeLabel />} />
+            <Stat label={t.stat.avg} value={usd(rows.length ? total / rows.length : null)} />
+            <Stat label={t.stat.peak} value={usd(peak?.vol)} note={peak ? dateShort(peak.d) : undefined} />
+          </StatRow>
+          <Legend
+            items={[
+              { key: 'vol', label: t.series, dot: 'bg-accent-400' },
+              { key: 'avg', label: t.avg, dot: 'bg-grey-300', line: true },
+            ]}
+          />
+        </div>
       }
     >
       <TimeChart
@@ -69,7 +80,17 @@ export function VolumeCard({ daily, i, className }: { daily: DayPoint[]; i?: num
 }
 
 /** Open interest as a line, with where it stands and how far it moved in the range. */
-export function OiCard({ daily, i, className }: { daily: DayPoint[]; i?: number; className?: string }) {
+export function OiCard({
+  daily,
+  pictogram,
+  i,
+  className,
+}: {
+  daily: DayPoint[]
+  pictogram?: ReactNode
+  i?: number
+  className?: string
+}) {
   const { range } = useRange()
   const rows = useMemo(() => sliceRange(daily, range), [daily, range])
   const now = rows.at(-1)?.oi ?? null
@@ -81,6 +102,7 @@ export function OiCard({ daily, i, className }: { daily: DayPoint[]; i?: number;
     <Card
       title={t.title}
       lede={t.lede}
+      pictogram={pictogram}
       i={i}
       nested
       className={className}
@@ -168,12 +190,14 @@ export function ClassMixCard({
   classDaily,
   totals,
   footnote,
+  pictogram,
   i,
   className,
 }: {
   classDaily: ClassDay[]
   totals: ClassTotal[]
   footnote?: string
+  pictogram?: ReactNode
   i?: number
   className?: string
 }) {
@@ -188,7 +212,7 @@ export function ClassMixCard({
   }, [classDaily, totals, range])
 
   return (
-    <Card title={t.title} lede={t.lede} footnote={footnote} i={i} nested className={className}>
+    <Card title={t.title} lede={t.lede} footnote={footnote} pictogram={pictogram} i={i} nested className={className}>
       <Draw className="flex flex-1 flex-col justify-center">
         <BarList
           ariaLabel={t.title}

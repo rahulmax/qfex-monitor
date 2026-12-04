@@ -66,19 +66,44 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
   return (
     <>
       <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
-        <Kpi i={3} label={t.kpi.median.label} value={pct(med, 2, true)} note={t.kpi.median.note} />
-        <Kpi i={4} label={t.kpi.avg.label} value={pct(avg, 2, true)} note={t.kpi.avg.note} />
-        <Kpi i={5} label={t.kpi.tbill.label} value={pct(data.tbill, 2)} note={t.kpi.tbill.note} />
-        <Kpi i={6} label={t.kpi.positive.label} value={int(positive)} note={t.kpi.positive.of.replace('{n}', String(rates.length))} />
+        <Kpi
+          i={3}
+          pictogram={<Pictogram icon={cardPictograms.median} />}
+          label={t.kpi.median.label}
+          value={pct(med, 2, true)}
+          note={t.kpi.median.note}
+        />
+        <Kpi
+          i={4}
+          pictogram={<Pictogram icon={cardPictograms.weighted} />}
+          label={t.kpi.avg.label}
+          value={pct(avg, 2, true)}
+          note={t.kpi.avg.note}
+        />
+        <Kpi
+          i={5}
+          pictogram={<Pictogram icon={cardPictograms.treasury} />}
+          label={t.kpi.tbill.label}
+          value={pct(data.tbill, 2)}
+          note={t.kpi.tbill.note}
+        />
+        <Kpi
+          i={6}
+          pictogram={<Pictogram icon={cardPictograms.pays} />}
+          label={t.kpi.positive.label}
+          value={int(positive)}
+          note={t.kpi.positive.of.replace('{n}', String(rates.length))}
+        />
       </div>
 
       <Card
         title={t.hist.title}
         lede={t.hist.lede}
         footnote={paused > 0 ? t.hist.paused.replace('{n}', String(paused)) : undefined}
+        pictogram={<Pictogram icon={cardPictograms.histogram} />}
         i={7}
         className="md:col-span-12 xl:col-span-7"
-        actions={
+        summary={
           <Legend
             items={[
               { key: 'shorts', label: t.hist.series.shorts, dot: 'bg-coral-400' },

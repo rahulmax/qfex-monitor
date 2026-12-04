@@ -29,8 +29,18 @@ export default async function HoursPage() {
   const study =
     weekend && weekend.points.length ? (
       <>
-        <WeekendCard weekend={weekend} i={5} className="md:col-span-12 xl:col-span-7" />
-        <ByWeekendCard weekend={weekend} i={6} className="md:col-span-12 xl:col-span-5" />
+        <WeekendCard
+          weekend={weekend}
+          pictogram={<Pictogram icon={cardPictograms.scatter} />}
+          i={5}
+          className="md:col-span-12 xl:col-span-7"
+        />
+        <ByWeekendCard
+          weekend={weekend}
+          pictogram={<Pictogram icon={cardPictograms.target} />}
+          i={6}
+          className="md:col-span-12 xl:col-span-5"
+        />
       </>
     ) : (
       <Card title={t.weekend.title} lede={t.weekend.lede} i={5} className="md:col-span-12">
@@ -167,6 +177,7 @@ export default async function HoursPage() {
           title={t.sessions.title}
           lede={t.sessions.lede}
           footnote={excluded}
+          pictogram={<Pictogram icon={cardPictograms.bars} />}
           i={3}
           className="md:col-span-12 xl:col-span-5"
         >

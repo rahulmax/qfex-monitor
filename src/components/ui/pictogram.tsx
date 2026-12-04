@@ -25,9 +25,9 @@ export const statePictograms = {
 } as const
 
 const SIZES = {
-  /** 32px: in a card header on a phone. */
+  /** 32px: on a card or a KPI tile. Their `pictogram` slot sets this size itself. */
   sm: 'size-8',
-  /** 40px: in a card header. */
+  /** 40px: on its own, outside a slot. */
   md: 'size-10',
   /** 48px: above the title of a state inside a card. */
   lg: 'size-12',

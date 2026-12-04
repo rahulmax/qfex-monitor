@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { type ReactNode, useMemo, useState } from 'react'
 import { common, compare, execution as t, venues } from '@/content/copy'
 import type { Execution, ExecutionRow } from '@/data/types'
 import { DASH, asOf as asOfText, bps, int, pct, usd } from '@/lib/format'
@@ -85,7 +85,16 @@ const LEGEND = [
  * were read; one control sets the cost basis, and the figures, the chart and
  * the count of cheaper tickers all follow it.
  */
-export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number }) {
+export function ExecutionSection({
+  data,
+  marks,
+  i = 0,
+}: {
+  data: Execution
+  /** Marks for the four tiles and the depth card, drawn by the page: this file runs in the browser. */
+  marks?: Partial<Record<'spread' | 'cost10k' | 'cost100k' | 'wins' | 'depth', ReactNode>>
+  i?: number
+}) {
   const { rows } = data
   const [basis, setBasis] = useState<Basis>('book')
   const [open, setOpen] = useState(false)
@@ -172,6 +181,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
       <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
         <Kpi
           i={i + 1}
+          pictogram={marks?.spread}
           label={t.kpi.spread.label}
           hint={t.kpi.spread.note.replace('{n}', String(pairs.length))}
           value={spread('qfex')}
@@ -179,6 +189,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         />
         <Kpi
           i={i + 2}
+          pictogram={marks?.cost10k}
           label={t.kpi.cost10k.label}
           hint={t.kpi.cost10k[basis]}
           value={med('qfex', 'cost10kBps')}
@@ -186,6 +197,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         />
         <Kpi
           i={i + 3}
+          pictogram={marks?.cost100k}
           label={t.kpi.cost100k.label}
           hint={t.kpi.cost100k[basis]}
           value={med('qfex', 'cost100kBps')}
@@ -193,6 +205,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         />
         <Kpi
           i={i + 4}
+          pictogram={marks?.wins}
           label={t.kpi.wins.label}
           hint={t.kpi.wins.note}
           value={int(small.wins)}
@@ -218,6 +231,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         title={t.depth.title}
         lede={t.depth.lede}
         footnote={`${t.depth.shown.replace('{n}', String(depth.length)).replace('{total}', String(deep.length))}${depthBound ? ` ${t.depth.bound}` : ''}`}
+        pictogram={marks?.depth}
         i={i + 5}
         className="md:col-span-12 xl:col-span-5"
       >

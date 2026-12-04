@@ -13,11 +13,13 @@ import {
 } from '@/components/pages/overview-panels'
 import { ThisWeek } from '@/components/pages/this-week'
 import { Card, Grid } from '@/components/ui/card'
+import { cardPictograms } from '@/components/ui/card-pictograms'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Figure } from '@/components/ui/figure'
 import { Kpi } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
+import { Pictogram } from '@/components/ui/pictogram'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 
@@ -47,6 +49,7 @@ export default async function OverviewPage() {
           <Kpi
             i={1}
             hero
+            pictogram={<Pictogram icon={cardPictograms.volume} />}
             label={t.kpi.vol30d.label}
             value={usd(o.vol30d)}
             delta={o.growth.volume.mom}
@@ -56,6 +59,7 @@ export default async function OverviewPage() {
           {/* The figure is live and the change is between two day-end closes, so the tile names the close it is measured from. */}
           <Kpi
             i={2}
+            pictogram={<Pictogram icon={cardPictograms.contracts} />}
             label={t.kpi.oi.label}
             hint={t.kpi.oi.hint
               .replace('{latest}', usd(o.oiSeriesLatest))
@@ -70,12 +74,14 @@ export default async function OverviewPage() {
           />
           <Kpi
             i={3}
+            pictogram={<Pictogram icon={cardPictograms.launch} />}
             label={t.kpi.cumulative.label}
             value={usd(o.cumulativeVolume)}
             note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))}
           />
           <Kpi
             i={4}
+            pictogram={<Pictogram icon={cardPictograms.fees} />}
             label={t.kpi.fees.label}
             hint={t.kpi.fees.hint.replace('{high}', usd(o.fees30d?.high))}
             value={o.fees30d ? t.kpi.fees.low.replace('{value}', usd(o.fees30d.low)) : usd(null)}
@@ -86,7 +92,7 @@ export default async function OverviewPage() {
 
         {/* The edge, in one line: how much trades while the reference market is shut. */}
         {hours && closedShare != null ? (
-          <Card i={5} className="md:col-span-12">
+          <Card i={5} pictogram={<Pictogram icon={cardPictograms.night} />} className="md:col-span-12">
             <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:gap-12">
               <div className="shrink-0">
                 <h2 className="text-ink-2 text-sm font-medium">{t.offHours.label}</h2>
@@ -127,7 +133,7 @@ export default async function OverviewPage() {
               </div>
               <Link
                 href="/hours"
-                className="hit text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit shrink-0 items-center gap-1 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150"
+                className="hit text-ink decoration-accent-400 hover:text-grey-50 inline-flex w-fit shrink-0 items-center gap-1 rounded-sm text-sm font-medium underline decoration-2 underline-offset-4 transition-colors duration-150 lg:self-end"
               >
                 {t.offHours.link}
                 <ArrowRight aria-hidden="true" className="size-3.5" />
@@ -137,8 +143,18 @@ export default async function OverviewPage() {
         ) : null}
 
         <SectionHead title={common.range.group} actions={<RangeSelect />} i={6} />
-        <VolumeCard daily={daily} i={7} className="md:col-span-12 xl:col-span-8" />
-        <OiCard daily={daily} i={8} className="md:col-span-12 xl:col-span-4" />
+        <VolumeCard
+          daily={daily}
+          pictogram={<Pictogram icon={cardPictograms.bars} />}
+          i={7}
+          className="md:col-span-12 xl:col-span-8"
+        />
+        <OiCard
+          daily={daily}
+          pictogram={<Pictogram icon={cardPictograms.line} />}
+          i={8}
+          className="md:col-span-12 xl:col-span-4"
+        />
         <ClassStackCard classDaily={classDaily} i={9} className="md:col-span-12 xl:col-span-8" />
         <ClassMixCard
           classDaily={classDaily}
@@ -150,6 +166,7 @@ export default async function OverviewPage() {
                   .replace('{small}', int(conc.marketsUnder1mOi))
               : undefined
           }
+          pictogram={<Pictogram icon={cardPictograms.share} />}
           i={10}
           className="md:col-span-12 xl:col-span-4"
         />

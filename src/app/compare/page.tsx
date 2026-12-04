@@ -90,7 +90,17 @@ export default async function ComparePage() {
           </Card>
         )}
         {execution?.rows.length ? (
-          <ExecutionSection data={execution} i={12} />
+          <ExecutionSection
+            data={execution}
+            marks={{
+              spread: <Pictogram icon={cardPictograms.median} />,
+              cost10k: <Pictogram icon={cardPictograms.price} />,
+              cost100k: <Pictogram icon={cardPictograms.prices} />,
+              wins: <Pictogram icon={cardPictograms.medal} />,
+              depth: <Pictogram icon={cardPictograms.bars} />,
+            }}
+            i={12}
+          />
         ) : (
           <>
             <SectionHead i={12} id="execution" title={t.section.execution} />
@@ -134,8 +144,8 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
 
   return (
     <>
-        <Card i={1} hero className="md:col-span-12 xl:col-span-5">
-          <p className="text-ink-2 text-sm font-medium">{s.kpi.share.label}</p>
+        <Card i={1} hero pictogram={<Pictogram icon={cardPictograms.share} />} className="md:col-span-12 xl:col-span-5">
+          <p className="text-ink-2 pr-12 text-sm font-medium">{s.kpi.share.label}</p>
           <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 max-w-sm text-xs">
             {s.kpi.share.note.replace('{n}', String(now.length))}

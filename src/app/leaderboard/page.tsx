@@ -93,23 +93,24 @@ export default async function LeaderboardPage() {
         <Card
           title={t.dist.title}
           lede={t.dist.lede}
+          pictogram={<Pictogram icon={cardPictograms.bars} />}
           i={2}
           className="md:col-span-12 xl:col-span-7"
-          actions={
-            <Legend
-              items={[
-                { key: 'profit', label: t.dist.series.profit, dot: 'bg-accent-400' },
-                ...(ranked.some((r) => r.pnl < 0) ? [{ key: 'loss', label: t.dist.series.loss, dot: 'bg-coral-400' }] : []),
-              ]}
-            />
-          }
           summary={
-            <StatRow>
-              <Stat label={t.dist.stat.top} value={usd(top?.pnl, true)} note={top?.name ?? t.table.anonymous} />
-              <Stat label={t.dist.stat.median} value={usd(medianPnl, true)} />
-              <Stat label={t.dist.stat.last.replace('{rank}', String(last.rank))} value={usd(last.pnl, true)} />
-              <Stat label={t.dist.stat.equity} value={usd(data.totalEquity)} note={t.dist.stat.equityNote} />
-            </StatRow>
+            <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+              <StatRow>
+                <Stat label={t.dist.stat.top} value={usd(top?.pnl, true)} note={top?.name ?? t.table.anonymous} />
+                <Stat label={t.dist.stat.median} value={usd(medianPnl, true)} />
+                <Stat label={t.dist.stat.last.replace('{rank}', String(last.rank))} value={usd(last.pnl, true)} />
+                <Stat label={t.dist.stat.equity} value={usd(data.totalEquity)} note={t.dist.stat.equityNote} />
+              </StatRow>
+              <Legend
+                items={[
+                  { key: 'profit', label: t.dist.series.profit, dot: 'bg-accent-400' },
+                  ...(ranked.some((r) => r.pnl < 0) ? [{ key: 'loss', label: t.dist.series.loss, dot: 'bg-coral-400' }] : []),
+                ]}
+              />
+            </div>
           }
         >
           <PnlByRank rows={ranked} />

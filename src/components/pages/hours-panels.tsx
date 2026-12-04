@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { hours as t, venues } from '@/content/copy'
 import type { Weekend } from '@/data/types'
 import { dateShort, int, pct, share } from '@/lib/format'
@@ -117,10 +117,12 @@ export function OffHoursTrendCard({
 /** One bar per weekend: how often the weekend move pointed the way Monday went. The spread is the point. */
 export function ByWeekendCard({
   weekend,
+  pictogram,
   i,
   className,
 }: {
   weekend: Weekend
+  pictogram?: ReactNode
   i?: number
   className?: string
 }) {
@@ -136,6 +138,7 @@ export function ByWeekendCard({
       title={c.title}
       lede={c.lede}
       footnote={c.footnote}
+      pictogram={pictogram}
       i={i}
       className={className}
       summary={
@@ -165,7 +168,17 @@ export function ByWeekendCard({
 }
 
 /** Weekend move against Monday's move. Dots on the dashed line mean the weekend price was right. */
-export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: number; className?: string }) {
+export function WeekendCard({
+  weekend,
+  pictogram,
+  i,
+  className,
+}: {
+  weekend: Weekend
+  pictogram?: ReactNode
+  i?: number
+  className?: string
+}) {
   const w = t.weekend
   const loo = weekend.leaveOneOut
   const range = (r: { min: number; max: number } | null | undefined, text: (v: number) => string) =>
@@ -201,6 +214,7 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
       title={w.title}
       lede={w.lede}
       footnote={w.footnote.replace('{n}', String(weekend.weekends))}
+      pictogram={pictogram}
       i={i}
       className={className}
       summary={

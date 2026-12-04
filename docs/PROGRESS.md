@@ -306,3 +306,12 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - DESIGN.md: new Pictograms and Empty and error states sections; Tables, Motion and Loading updated.
 - Shots refreshed for all six pages at 1440 and 390, plus `sort-icon-before/after.png` and `card-pictogram-before/after.png`. typecheck, lint and build pass. Not deployed.
 - Added after the merge of `/design`: its text moved from `copy.ts` to `src/content/design.ts`. In `copy.ts` it shipped to every page (about 3 kB each: Overview 299 kB, Method 126). Now only `/design` loads it, and the other pages are back to 296, 293, 288, 283, 165 and 122 kB. The footer label is `site.designLink`.
+
+## 2026-12-04 · ui, pictograms on tiles and chart cards
+
+- Marks now sit on KPI tiles (Overview, Execution, Funding), the off-hours band and the chart cards with no control in their header. 17 new marks in `card-pictograms.ts`, 25 in all, each named for what it pictures; no mark repeats on a page. The table of which mark sits where is in DESIGN.md, Pictograms.
+- One size, 32px, on cards and tiles (cards were 40px). A card's mark is centred on the title line and only the title makes room for it, so a lede keeps its full width. The earlier rule, the whole header giving up 56px, wrapped the lede on Funding rate vs risk-free rate and would have wrapped it on three of the newly marked cards at 1440, putting Open interest out of line with Daily volume.
+- `Kpi` has a `pictogram` slot. The mark shows when the tile is at least 260px wide (container query), which is every two-up row from 640px and every four-up row from 1416px. Between 1280 and 1415px and on a phone the tiles keep their labels on the lines they had and show no mark.
+- Legends moved out of the header into the summary row on Daily volume, the funding Distribution and Profit and loss by rank. A card with a control in its header keeps the control and has no mark. The off-hours band's "Trading hours" link sits bottom right from `lg`, clear of the mark.
+- First Load JS is unchanged on every page (Overview 296 kB, Compare 293, Trading hours 288, Leaderboard 284, Markets 165, Method 123). The marks are in the HTML: gzipped, Overview 71.4 to 77.9 kB, Compare 41.8 to 47.7, Markets 70.4 to 73.7, Trading hours 31.2 to 32.7, Leaderboard 22.6 to 22.9.
+- No title, lede or KPI label wraps differently at 1440, 1280, 1024, 768, 390 or 375. Shots refreshed for Overview, Trading hours, Compare, Leaderboard and `/design`; new `markets-funding-desktop/mobile.png` and `kpi-pictograms.png`. typecheck, lint and build pass. Not deployed.
