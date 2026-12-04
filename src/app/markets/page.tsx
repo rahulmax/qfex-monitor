@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { classes, common, markets as t } from '@/content/copy'
+import { classes, common, markets as t, pageMeta } from '@/content/copy'
 import { getSnapshot } from '@/data'
 import { int, pct, share, sharesOf, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
@@ -11,7 +11,7 @@ import { Draw } from '@/components/ui/draw'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
 
-export const metadata: Metadata = { title: t.title, description: t.description }
+export const metadata: Metadata = pageMeta(t.title, t.description)
 
 export default async function MarketsPage() {
   const snapshot = await getSnapshot()
@@ -22,7 +22,8 @@ export default async function MarketsPage() {
   const ordered = CLASS_ORDER.flatMap((c) => totals.filter((row) => row.class === c && row.markets > 0))
   const mix = sharesOf(ordered.map((row) => row.vol24h), 1)
   const conc = overview.concentration
-  const earnings = (snapshot.calendar ?? []).filter((e) => e.kind === 'earnings')
+  // Null when the calendar could not be read: the Earnings view then says so, rather than "none scheduled".
+  const earnings = snapshot.calendar?.filter((e) => e.kind === 'earnings') ?? null
 
   return (
     <>

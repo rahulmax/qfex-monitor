@@ -156,7 +156,7 @@ export default async function OverviewPage() {
 
         <TopMarketsCard markets={markets} i={11} className="mt-4 md:col-span-12" />
         <ThisWeek
-          events={snapshot.calendar ?? []}
+          events={snapshot.calendar}
           meta={snapshot.calendarMeta ?? null}
           now={snapshot.asOf}
           i={12}

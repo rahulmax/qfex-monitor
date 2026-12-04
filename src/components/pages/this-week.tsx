@@ -5,7 +5,9 @@ import type { CalendarEvent, CalendarMeta } from '@/data/types'
 import { clock, dateDay, dateLong, daysBetween, usd } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
+import { Empty } from '@/components/ui/empty'
 
+/** Today and the six days after it: seven calendar days, as the card says. */
 const DAYS = 7
 
 /** Releases are titled with the country first. The code goes in a tag and the name comes off the title. */
@@ -59,16 +61,24 @@ export function ThisWeek({
   i,
   className,
 }: {
-  events: CalendarEvent[]
+  /** Null when the calendar could not be read, which is not the same as an empty week. */
+  events: CalendarEvent[] | null
   meta: CalendarMeta | null
   /** The snapshot time. */
   now: string
   i?: number
   className?: string
 }) {
+  if (!events) {
+    return (
+      <Card id="this-week" title={t.title} lede={t.lede} i={i} className={cn('scroll-mt-20', className)}>
+        <Empty />
+      </Card>
+    )
+  }
   const today = now.slice(0, 10)
   const week = events
-    .filter((e) => e.date >= today && daysBetween(today, e.date) <= DAYS && (e.kind === 'earnings' || major(e)))
+    .filter((e) => e.date >= today && daysBetween(today, e.date) < DAYS && (e.kind === 'earnings' || major(e)))
     .sort((a, b) => stamp(a).localeCompare(stamp(b)))
   const next = week.find((e) => stamp(e) > now)
   const groups = [

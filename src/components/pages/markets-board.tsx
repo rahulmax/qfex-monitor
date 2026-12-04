@@ -1,6 +1,7 @@
 'use client'
 
-import { useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
+import { useSearchParams } from 'next/navigation'
+import { Suspense, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { classes, empty, markets as t } from '@/content/copy'
 import type { AssetClass, CalendarEvent, Market } from '@/data/types'
 import { DASH, clock, dateDay, pct, price, share, usd } from '@/lib/format'
@@ -29,6 +30,20 @@ const SESSION_RANK = { open: 0, extended: 1, overnight: 2, weekend: 3, holiday: 
 const PICK_VIEW =
   "(function(s){var v=new URLSearchParams(location.search).get('view');if(v==='funding'||v==='earnings')s.parentElement.dataset.view=v})(document.currentScript)"
 
+const viewOf = (asked: string | null): View => (VIEWS.includes(asked as View) ? (asked as View) : 'table')
+
+/**
+ * Keeps the view in step with the address after the first paint: a link to
+ * `/markets` or `/markets?view=earnings` taken while already on this page does
+ * not remount the board. It renders nothing, and sits in its own Suspense
+ * boundary so that reading the query does not pull the board out of the static page.
+ */
+function FollowAddress({ onView }: { onView: (view: View) => void }) {
+  const asked = useSearchParams().get('view')
+  useLayoutEffect(() => onView(viewOf(asked)), [asked, onView])
+  return null
+}
+
 /**
  * Markets below the class strip: one control picks the view. The address
  * carries the view (`?view=funding`), so a link lands on the right one. All
@@ -41,7 +56,8 @@ export function MarketsBoard({
   funding,
 }: {
   markets: Market[]
-  earnings: CalendarEvent[]
+  /** Null when the calendar could not be read. */
+  earnings: CalendarEvent[] | null
   /** The snapshot time, to tell past events from upcoming ones. */
   now: string
   /** The funding view, rendered on the server. */
@@ -49,10 +65,8 @@ export function MarketsBoard({
 }) {
   const [view, setView] = useState<View>('table')
 
-  useLayoutEffect(() => {
-    const asked = new URLSearchParams(window.location.search).get('view') as View | null
-    if (asked && VIEWS.includes(asked)) setView(asked)
-  }, [])
+  // On mount, before paint: the inline script has already shown the asked view, and the control must agree.
+  useLayoutEffect(() => setView(viewOf(new URLSearchParams(window.location.search).get('view'))), [])
 
   const pick = (next: View) => {
     setView(next)
@@ -65,6 +79,9 @@ export function MarketsBoard({
   return (
     <div data-view={view} suppressHydrationWarning className="views contents">
       <script dangerouslySetInnerHTML={{ __html: PICK_VIEW }} />
+      <Suspense fallback={null}>
+        <FollowAddress onView={setView} />
+      </Suspense>
       <div style={{ '--i': 2 } as CSSProperties} className="enter flex md:col-span-12">
         <Segmented
           label={t.view.label}
@@ -267,7 +284,8 @@ function MarketsTable({ markets }: { markets: Market[] }) {
   const capped = !all && !q && rows.length > TOP
   const shown = capped ? TOP : rows.length
 
-  const columns = marketColumns(maxVol)
+  // Stable, so the table's sort is not redone on every keystroke in the search.
+  const columns = useMemo(() => marketColumns(maxVol), [maxVol])
 
   const reset = () => {
     setFilter('all')
@@ -342,7 +360,7 @@ function parse(title: string) {
 }
 
 /** Earnings on listed markets, soonest first. A report already out is dimmed. */
-function EarningsTable({ events, now }: { events: CalendarEvent[]; now: string }) {
+function EarningsTable({ events, now }: { events: CalendarEvent[] | null; now: string }) {
   const c = t.earnings.cols
   const past = (e: CalendarEvent) => (e.at ? e.at < now : e.date < now.slice(0, 10))
   const dim = (e: CalendarEvent, on: string) => cn(past(e) ? 'text-ink-3' : on)
@@ -390,6 +408,7 @@ function EarningsTable({ events, now }: { events: CalendarEvent[]; now: string }
       cell: (e) => <span className={dim(e, 'text-ink')}>{usd(e.oi)}</span>,
     },
   ]
+  if (!events) return <Empty />
   if (!events.length) return <Empty title={t.earnings.empty.title} body={t.earnings.empty.body} />
   return (
     <DataTable
