@@ -61,6 +61,19 @@ export function HeaderBones({ meta = false, actions = false }: { meta?: boolean;
   )
 }
 
+/** A section heading inside the grid, with the control that drives the cards under it. */
+export function SectionBones({ note = false, actions = false }: { note?: boolean; actions?: boolean }) {
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 pt-4 md:col-span-12">
+      <div className="flex min-w-0 flex-1 basis-64 flex-col gap-1">
+        <Line on="page" box="h-7" bar="h-4 w-28" />
+        {note ? <Line on="page" box="h-5" bar="h-3 w-full max-w-lg" /> : null}
+      </div>
+      {actions ? <Bone on="page" className="h-9 w-44 shrink-0 rounded-lg" /> : null}
+    </div>
+  )
+}
+
 type KpiBonesProps = {
   className?: string
   /** Lead tile: the larger figure. */
@@ -239,39 +252,6 @@ export function HeatBones() {
           <span key={k} className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5">
             <span className="bg-grey-850 block size-full rounded-xs sm:rounded-sm" />
           </span>
-        ))}
-      </div>
-    </div>
-  )
-}
-
-const GROUPS = [3, 2, 4] as const
-
-/** The calendar: three dates, each with a short label and two to four event rows. */
-export function CalendarBones() {
-  return (
-    <div aria-hidden="true" className="flex flex-col">
-      <div className="flex gap-2 px-4 pt-4 sm:px-6 sm:pt-6">
-        <Bone className="h-8 w-16 rounded-full" />
-        <Bone className="h-8 w-24 rounded-full" />
-        <Bone className="h-8 w-24 rounded-full" />
-      </div>
-      <div className="mt-4 flex flex-col">
-        {GROUPS.map((n, g) => (
-          <div key={g} className="grid gap-x-8 gap-y-3 px-4 py-6 sm:px-6 md:grid-cols-[10rem_1fr]">
-            <div className="flex flex-col">
-              <Line box="h-6" bar="h-4 w-24" />
-              <Line box="h-4" bar="h-2.5 w-28" />
-            </div>
-            <div className="flex flex-col gap-3">
-              {Array.from({ length: n }, (_, k) => (
-                <div key={k} className="grid grid-cols-[3.25rem_1fr] items-center gap-x-4">
-                  <Line box="h-5" bar="h-3 w-9" />
-                  <Line box="h-5" bar={k % 2 ? 'h-3 w-2/5' : 'h-3 w-3/5'} />
-                </div>
-              ))}
-            </div>
-          </div>
         ))}
       </div>
     </div>
