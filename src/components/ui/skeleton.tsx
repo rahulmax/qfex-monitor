@@ -5,7 +5,9 @@ import { cn } from '@/lib/cn'
 /*
  * Placeholders. Each one has the shape and the size of the thing it stands for,
  * so nothing moves when the real page arrives. Rules, in docs/DESIGN.md:
- * held back 240 ms, opacity-only pulse, still under reduced motion, no words.
+ * held back 240 ms, opacity-only pulse that travels down the page, still under
+ * reduced motion, no words. Loading is the wordless member of the state family
+ * in empty.tsx: a page uses `SkeletonPage`, a single card uses `CardBones`.
  */
 
 type BoneProps = {
@@ -35,10 +37,13 @@ function Line({ box, bar, on }: { box: string; bar: string; on?: 'card' | 'page'
   )
 }
 
-/** Wraps a page's placeholder. Announced once; at least a screen tall, so the footer never shows above the fold and then jumps. */
+/**
+ * Wraps a page's placeholder. Announced once; at least a screen tall, so the footer never shows above the fold and then jumps.
+ * `wave` starts each block of the grid a beat after the one before, so the pulse reads as one movement down the page.
+ */
 export function SkeletonPage({ children }: { children: ReactNode }) {
   return (
-    <div role="status" aria-label={common.loading} className="held min-h-dvh">
+    <div role="status" aria-label={common.loading} className="held wave min-h-dvh">
       {children}
     </div>
   )
