@@ -1,3 +1,6 @@
+// The script runs outside Next, so section caches live in memory for this process.
+process.env.SNAPSHOT_NO_NEXT_CACHE = '1'
+
 import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { buildSnapshot } from '../src/data/build'
@@ -9,7 +12,13 @@ const OUT = resolve(__dirname, '../data/snapshot.json')
 const usd = (n: number | null | undefined) => (n === null || n === undefined ? 'null' : `$${Math.round(n).toLocaleString('en-US')}`)
 
 const main = async () => {
-  const snap = await buildSnapshot()
+  // SNAPSHOT_RUNS=2 builds twice in one process to time a cold and then a warm build.
+  const runs = Number(process.env.SNAPSHOT_RUNS) || 1
+  let snap = await buildSnapshot()
+  for (let i = 1; i < runs; i += 1) {
+    console.log(`run ${i} buildSeconds ${diagnostics.buildSeconds}`)
+    snap = await buildSnapshot()
+  }
   const checked = asSnapshot(snap)
   // The committed file is the fallback for every failed live build, so it must be complete.
   const missing = [

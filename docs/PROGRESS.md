@@ -226,3 +226,9 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - `vol7dChange` is null when the earlier week had under $250K of volume (89 markets).
 - Method: sessions paragraph matches the 5-minute split; depth says grouped books are approximate; share entry notes Variational's long side ($199M) would rank above QFEX.
 - Build time 55.6 s when Hyperliquid's rate limit is fresh; back-to-back builds within a minute hit 429s and take much longer, so run snapshots a few minutes apart.
+
+## 2026-12-04 · data, section caches
+
+- `src/data/cache.ts`: `cachedSection` wraps history-only fetches in `unstable_cache` (6 h, keyed by UTC day so each new day refreshes): QFEX daily candles per ticker, QFEX hourly candles for hours and weekend per ticker, trade.xyz daily volume totals, trade.xyz hourly candles per ticker. A throw is never cached; the section then falls back to null as before. Outside Next (the snapshot script) it is an in-process map; `SNAPSHOT_RUNS=2 pnpm snapshot` times a cold then a warm build.
+- Measured: cold 49.7 s, warm 25.7 s (script, in-memory cache). Not yet verified inside the Next runtime (nested `unstable_cache` inside the hourly snapshot cache); check the first live refresh on a deploy.
+- `getSnapshot` keeps the committed share, `hours.vsXyz` and `execution` if a live build lacks trade.xyz data; `pnpm snapshot` refuses to write an incomplete file; `headlineQfexShare` is null without trade.xyz.

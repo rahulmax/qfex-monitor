@@ -2,6 +2,7 @@ import { round, sum } from '../stats'
 import { fetchOiHistory, OI_SLUGS } from '../sources/defillama'
 import { fetchHlCandles, fetchXyz, type XyzAsset } from '../sources/hyperliquid'
 import { fetchLighterRwa } from '../sources/lighter'
+import { cachedSection, SIX_HOURS } from '../cache'
 import { poolSettled } from '../sources/http'
 import { startOfUtcDay, utcDay } from '../sources/time'
 import { fetchVariationalRwa } from '../sources/variational'
@@ -64,19 +65,24 @@ const buildXyzVolume = async (ctx: Ctx, xyz: XyzAsset[], daily: DayPoint[]): Pro
   const from = Date.parse(`${daily[0].d}T00:00:00Z`)
   const to = startOfUtcDay(ctx.now)
   // A partial total would understate trade.xyz and flatter QFEX, so one failed market means no series.
-  const rows = await poolSettled(xyz, 3, (a) => fetchHlCandles(a.coin, '1d', from, to))
-  const failed = rows.filter((r) => r === null).length
-  diagnostics.xyzVolumeFailedMarkets = failed
-  if (failed > 0) return null
-  const xyzByDay = new Map<string, number>()
-  for (const r of rows) {
-    if (!r) continue
-    for (const c of r) {
-      if (c.t >= to) continue
-      const d = utcDay(c.t)
-      xyzByDay.set(d, (xyzByDay.get(d) ?? 0) + c.usd)
+  // Daily totals through yesterday are history, so they are cached for six hours (per UTC day).
+  const totals = await cachedSection(['xyz-daily-volume', daily[0].d, utcDay(to), String(xyz.length)], SIX_HOURS, async () => {
+    const rows = await poolSettled(xyz, 3, (a) => fetchHlCandles(a.coin, '1d', from, to))
+    const failed = rows.filter((r) => r === null).length
+    diagnostics.xyzVolumeFailedMarkets = failed
+    if (failed > 0) throw new Error(`trade.xyz candles failed for ${failed} markets`)
+    const byDay: Record<string, number> = {}
+    for (const r of rows) {
+      for (const c of r ?? []) {
+        if (c.t >= to) continue
+        const d = utcDay(c.t)
+        byDay[d] = (byDay[d] ?? 0) + c.usd
+      }
     }
-  }
+    return byDay
+  }).catch(() => null)
+  if (!totals) return null
+  const xyzByDay = new Map(Object.entries(totals))
   const days = daily
     .filter((r) => xyzByDay.has(r.d))
     .map((r) => {

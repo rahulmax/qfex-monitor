@@ -1,3 +1,4 @@
+import { cachedSection, SIX_HOURS } from '../cache'
 import { hasReferenceMarket, holidayMarketFor, sessionAt } from '../sessions'
 import { fetchHlCandles, fetchXyz } from '../sources/hyperliquid'
 import { matchXyz } from './share'
@@ -38,9 +39,14 @@ export const buildHours = async (ctx: Ctx): Promise<Hours> => {
   const same = xyzAssets
     ? matchXyz(ctx, xyzAssets).matched.filter((x) => top.some((m) => m.ticker === x.ticker) && hasReferenceMarket(ctx.refs.get(x.ticker)?.hours ?? null))
     : []
-  const xyzCandles = await poolSettled(same, 3, (x) => fetchHlCandles(x.xyz.coin, '1h', start, end))
+  const day = utcDay(end)
+  const xyzCandles = await poolSettled(same, 3, (x) =>
+    cachedSection(['xyz-1h', x.xyz.coin, day], SIX_HOURS, () => fetchHlCandles(x.xyz.coin, '1h', start, end)),
+  )
 
-  const candles = await poolSettled(top, 8, (m) => fetchCandles(m.ticker, '1HOUR', start, end))
+  const candles = await poolSettled(top, 8, (m) =>
+    cachedSection(['qfex-1h', m.ticker, utcDay(end)], SIX_HOURS, () => fetchCandles(m.ticker, '1HOUR', start, end)),
+  )
 
   const bySession = new Map<Session, number>(SESSIONS.map((s) => [s, 0]))
   const classTotal = new Map<AssetClass, { all: number; closed: number }>()

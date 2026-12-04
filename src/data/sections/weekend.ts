@@ -1,7 +1,8 @@
 import { median, pearson, round, sum } from '../stats'
-import { addDays, localParts, startOfUtcDay } from '../sources/time'
+import { addDays, localParts, startOfUtcDay, utcDay } from '../sources/time'
 import { fetchCandles, type Candle } from '../sources/qfex'
 import { poolSettled } from '../sources/http'
+import { cachedSection, SIX_HOURS } from '../cache'
 import { hasReferenceMarket } from '../sessions'
 import type { Ctx } from '../context'
 import type { Weekend, WeekendPoint } from '../types'
@@ -33,7 +34,9 @@ export const buildWeekend = async (ctx: Ctx): Promise<Weekend> => {
   const to = startOfUtcDay(ctx.now)
 
   const usHolidays = ctx.holidays.get('us_equities') ?? new Set<string>()
-  const candles = await poolSettled(universe, 8, (m) => fetchCandles(m.ticker, '1HOUR', from, to))
+  const candles = await poolSettled(universe, 8, (m) =>
+    cachedSection(['qfex-1h-weekend', m.ticker, utcDay(to)], SIX_HOURS, () => fetchCandles(m.ticker, '1HOUR', from, to)),
+  )
 
   const points: WeekendPoint[] = []
   universe.forEach((m, i) => {

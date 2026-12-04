@@ -1,4 +1,5 @@
 import { diagnostics, type Ctx } from './context'
+import { cachedSection, SIX_HOURS } from './cache'
 import { hasReferenceMarket, holidayMarketFor, inWindows, sessionAt, weeklyHours } from './sessions'
 import { buildExecution } from './sections/execution'
 import { buildHours } from './sections/hours'
@@ -131,7 +132,9 @@ export const buildSnapshot = async (): Promise<Snapshot> => {
   const histTickers = refdata.map((r) => r.ticker)
   const fromMs = Date.parse(`${launch}T00:00:00Z`)
   const toMs = startOfUtcDay(now)
-  const candleRows = await poolSettled(histTickers, CANDLE_CONCURRENCY, (t) => fetchCandles(t, '1DAY', fromMs, toMs))
+  const candleRows = await poolSettled(histTickers, CANDLE_CONCURRENCY, (t) =>
+    cachedSection(['qfex-1d', t, launch, today], SIX_HOURS, () => fetchCandles(t, '1DAY', fromMs, toMs)),
+  )
   const dayCandles = new Map<string, Candle[]>()
   let candleFailures = 0
   histTickers.forEach((t, i) => {
