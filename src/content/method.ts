@@ -3,6 +3,9 @@
  *
  * Reference style. Each entry says what the number is, then how it is made.
  * Formulas are plain text, one per line. Keys are stable.
+ *
+ * Counts and dates that the snapshot carries are written as `{tokens}` and filled
+ * on the page, so the text cannot drift from the data.
  */
 
 export const method = {
@@ -11,6 +14,24 @@ export const method = {
   toc: 'On this page',
   formula: 'Formula',
   usedOn: 'Used on',
+
+  /**
+   * Sentences made of snapshot figures. A body places one with `{key}`; the page fills its tokens,
+   * and leaves the sentence out when the snapshot does not carry the figures. Each starts with a
+   * space so that leaving it out leaves no gap.
+   */
+  facts: {
+    candles: ' From {from} to {to} ({days} days), per-market candles report about 10 times that daily series; on those days, the daily series is used as the total and asset-class splits are scaled to match it.',
+    measured: ' ({markets} excluding pre-IPO markets)',
+    residual: {
+      lead: ' Correlating the weekend move with the subsequent post-weekend move (Monday move minus weekend move) is {r} across all {weekends} weekends',
+      /** The sign changes when one weekend is left out. */
+      flips: ', so Monday tends to extend the weekend move; without the single most unusual weekend it is {min}, so Monday gives part of it back. The sign depends on one weekend; treat it as unsettled.',
+      holds: '; with any one weekend left out, it ranges from {min} to {max}.',
+    },
+  },
+  /** The study sizes the data layer is built to, used only when the snapshot lacks the section that reports them. */
+  design: { hoursTop: 40, hoursDays: 28, weekendMarkets: 25, weekends: 12, reads: 3, gapSeconds: 1, tickers: 10 },
 
   sources: {
     id: 'sources',
@@ -78,7 +99,7 @@ export const method = {
       {
         key: 'volume',
         term: 'Volume',
-        body: 'US dollar value of executed trades, counted once per trade (a $100 trade between buyer and seller counts as $100, not $200). Totals use QFEX’s daily series. From 16 April to 24 July 2026 (67 days), per-market candles report about 10 times that daily series; on those days, the daily series is used as the total and asset-class splits are scaled to match it. Local-currency volume reported in that series for non-USD markets (won, yen, krona) is excluded.',
+        body: 'US dollar value of executed trades, counted once per trade (a $100 trade between buyer and seller counts as $100, not $200). Totals use QFEX’s daily series.{candles} Local-currency volume reported in that series for non-USD markets (won, yen, krona) is excluded.',
         formula: ['volume = Σ price × size, per trade'],
       },
       {
@@ -120,19 +141,19 @@ export const method = {
       {
         key: 'closedShare',
         term: 'Off-hours share',
-        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays), measured from hourly candles across the top 40 markets by 30-day volume (38 excluding pre-IPO markets) over the last 28 complete UTC days. Hours straddling an open or close are split proportionally by minutes in each session. Markets trading continuously with no reference market (such as OPENAI and ANTHROPIC) are excluded, and early-close days are not adjusted for because they are absent from the exchange calendar. The trade.xyz comparison applies the same session rules to trade.xyz hourly candles across shared tickers. The historical chart uses a trailing 7-day window because a single weekend day is 100% off-hours.',
+        body: 'Share of volume traded outside regular hours (extended hours, overnight, weekends, and holidays), measured from hourly candles across the top {hoursTop} markets by 30-day volume{measured} over the last {hoursDays} complete UTC days. Hours straddling an open or close are split proportionally by minutes in each session. Markets trading continuously with no reference market (such as OPENAI and ANTHROPIC) are excluded, and early-close days are not adjusted for because they are absent from the exchange calendar. The trade.xyz comparison applies the same session rules to trade.xyz hourly candles across shared tickers. The historical chart uses a trailing 7-day window because a single weekend day is 100% off-hours.',
         formula: ['share while closed = volume outside regular hours ÷ all volume'],
       },
       {
         key: 'heatmap',
         term: 'Hour-of-week volume',
-        body: 'Average US dollar volume per hour of the week (New York time), summed across the top 40 markets by 30-day volume excluding markets with no reference market (OPENAI and ANTHROPIC). Each cell divides total volume by the number of times that hour occurred in the 28-day window to account for daylight saving transitions.',
+        body: 'Average US dollar volume per hour of the week (New York time), summed across the top {hoursTop} markets by 30-day volume excluding markets with no reference market (OPENAI and ANTHROPIC). Each cell divides total volume by the number of times that hour occurred in the {hoursDays}-day window to account for daylight saving transitions.',
         formula: ['cell = volume in that hour of the week ÷ times the hour occurred'],
       },
       {
         key: 'weekend',
         term: 'Weekend and Monday moves',
-        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close) to Sunday at 18:00 ET (17:00 ET candle close) for the weekend move, and to Monday at 10:00 ET (30 minutes after regular open) for the Monday move. Covers the top 25 US stocks plus US100 and US500 over the last 12 complete weekends, excluding weekends adjacent to US equity holidays and pre-IPO markets (OPENAI, ANTHROPIC) that lack a weekday close. Summary statistics include the linear regression slope of Monday moves on weekend moves and leave-one-weekend-out sensitivity ranges for hit rate, correlation, and slope. Correlating the weekend move with the subsequent post-weekend move (Monday move minus weekend move) is 0.27 across all 12 weekends, so Monday tends to extend the weekend move; without the single most unusual weekend it is -0.16, so Monday gives part of it back. The sign depends on one weekend; treat it as unsettled.',
+        body: 'Measured from Friday’s 16:00 ET close (15:00 ET candle close) to Sunday at 18:00 ET (17:00 ET candle close) for the weekend move, and to Monday at 10:00 ET (30 minutes after regular open) for the Monday move. Covers the {weekendMarkets} markets with the highest 30-day volume among stocks and ETFs quoted in US dollars and the US100 and US500 indices, over the last {weekends} complete weekends, excluding weekends adjacent to US equity holidays and pre-IPO markets (OPENAI, ANTHROPIC) that lack a weekday close. Summary statistics include the linear regression slope of Monday moves on weekend moves and leave-one-weekend-out sensitivity ranges for hit rate, correlation, and slope.{residual}',
         formula: [
           'weekend move = Sunday price ÷ Friday close − 1',
           'Monday move = Monday 10:00 price ÷ Friday close − 1',
@@ -173,7 +194,7 @@ export const method = {
       {
         key: 'cost',
         term: 'Execution cost',
-        body: 'Estimated cost of an immediate market buy in bps, calculated by simulating fills across resting ask levels relative to the mid price. Spread is the difference between best bid and best ask in bps of the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each order book is sampled three times, one second apart, and the median is kept. Values marked ≥ indicate a lower bound where the visible order book could not fill the full order.',
+        body: 'Estimated cost of an immediate market buy in bps, calculated by simulating fills across resting ask levels relative to the mid price. Spread is the difference between best bid and best ask in bps of the mid price. Order-book cost is shown by default because taker fees vary by tier; a toggle adds each market’s estimated taker fee. Each order book is sampled {reads} times, {gap} apart, and the median is kept. Values marked ≥ indicate a lower bound where the visible order book could not fill the full order.',
         formula: ['spread = (best ask − best bid) ÷ mid price × 10,000', 'book cost = (average fill price ÷ mid price − 1) × 10,000', 'cost with fee = book cost + taker fee'],
       },
       {
@@ -221,12 +242,12 @@ export const method = {
     lede: 'Known gaps and constraints in the underlying data.',
     items: [
       { key: 'independent', body: 'This site is independent and not affiliated with or reviewed by QFEX. Figures come from public APIs and are not audited.' },
-      { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots: three reads, one second apart, of ten tickers. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed. Compare shows when the books were read and how many of the tickers were closed at that moment.' },
+      { key: 'snapshot', body: 'Order-book metrics are point-in-time snapshots: {reads} reads, {gap} apart, of {tickers} tickers. Spread, slippage, and depth vary throughout the day and widen when the reference market is closed. Compare shows when the books were read and how many of the tickers were closed at that moment.' },
       { key: 'history', body: 'Per-market history for open interest and funding rate is not available from the public API. Open interest history is exchange-wide; funding shows current rates only.' },
       { key: 'longShort', body: 'No long/short breakdown is available. QFEX reports matched positions where longs equal shorts.' },
       { key: 'leaderboard', body: 'The public leaderboard lists only the top 100 profitable accounts by 30-day profit and loss; losing accounts are excluded. The return column uses the value reported by QFEX’s API rather than profit divided by starting equity.' },
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
-      { key: 'candles', body: 'From 16 April to 24 July 2026 (67 days), per-market candles report about 10 times the volume of the exchange’s own daily series. The daily series is treated as authoritative and used for all totals. Asset-class volume in that period scales the candle breakdown down to the daily series total, so the class mix depends on that correction.' },
+      { key: 'candles', body: 'From {from} to {to} ({days} days), per-market candles report about 10 times the volume of the exchange’s own daily series. The daily series is treated as authoritative and used for all totals. Asset-class volume in that period scales the candle breakdown down to the daily series total, so the class mix depends on that correction.' },
       { key: 'today', body: 'Daily charts exclude the current partial UTC day and end at the last complete UTC day.' },
       { key: 'calendar', body: 'Earnings and economic release dates come from QFEX’s public API and may change. The economic list is filtered by name to US jobs (NFP), US CPI and PCE, FOMC, and central-bank rate decisions (ECB, BoE, BoJ, SNB, Riksbank, BoC, RBA, RBNZ, Copom, and others); other countries’ CPI, GDP, and sales releases are excluded. Confirm dates with official announcements.' },
     ],

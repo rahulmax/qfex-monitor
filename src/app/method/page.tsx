@@ -1,13 +1,59 @@
 import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
+import { execution as executionCopy, pageMeta } from '@/content/copy'
 import { method as t } from '@/content/method'
 import { getSnapshot } from '@/data'
+import type { Snapshot } from '@/data/types'
+import { MINUS, dateLong, daysBetween } from '@/lib/format'
 import { PageHeader } from '@/components/ui/page-header'
 
-export const metadata: Metadata = { title: t.title, description: t.description }
+export const metadata: Metadata = pageMeta(t.title, t.description)
 
 type Entry = { key: string; term: string; body: string; formula: readonly string[] | null }
+
+const fill = (text: string, values: Record<string, string | number>) =>
+  text.replace(/\{(\w+)\}/g, (token, key: string) => (key in values ? String(values[key]) : token))
+
+/** A correlation to two places, with a true minus sign. */
+const corr = (v: number) => `${v < 0 ? MINUS : ''}${Math.abs(v).toFixed(2)}`
+
+/**
+ * The figures the text quotes, read from the snapshot: study sizes, windows and dates.
+ * A sentence whose figures the snapshot does not carry is left out (an empty string).
+ */
+function figures(snapshot: Snapshot): Record<string, string | number> {
+  const { hours, weekend, execution, overview } = snapshot
+  const { design, facts } = t
+  const candles = overview.volumeNote.candleDiscrepancy
+  const period = candles ? { from: dateLong(candles.from), to: dateLong(candles.to), days: candles.days } : null
+  const seconds = (execution?.readGapMs ?? design.gapSeconds * 1000) / 1000
+  const r = weekend?.residualCorrelation ?? null
+  const range = weekend?.leaveOneOut.residualCorrelation ?? null
+  const weekends = weekend?.weekends ?? design.weekends
+  return {
+    ...period,
+    candles: period ? fill(facts.candles, period) : '',
+    // The markets measured plus the ones left out for having no reference market.
+    hoursTop: hours ? hours.markets + hours.excludedMarkets.length : design.hoursTop,
+    hoursDays: hours ? daysBetween(hours.from, hours.to) + 1 : design.hoursDays,
+    measured: hours?.excludedMarkets.length ? fill(facts.measured, { markets: hours.markets }) : '',
+    weekendMarkets: weekend?.markets ?? design.weekendMarkets,
+    weekends,
+    residual:
+      r == null || !range
+        ? ''
+        : fill(facts.residual.lead + (r > 0 && range.min < 0 ? facts.residual.flips : facts.residual.holds), {
+            r: corr(r),
+            weekends,
+            min: corr(range.min),
+            max: corr(range.max),
+          }),
+    reads: execution?.reads ?? design.reads,
+    gap: seconds === 1 ? executionCopy.gap.one : executionCopy.gap.many.replace('{n}', String(Number(seconds.toFixed(1)))),
+    tickers: execution ? new Set(execution.rows.map((row) => row.symbol)).size : design.tickers,
+  }
+}
 
 function Section({ id, title, lede, i, children }: { id: string; title: string; lede: string; i: number; children: React.ReactNode }) {
   return (
@@ -51,6 +97,10 @@ function Entries({ items }: { items: readonly Entry[] }) {
 export default async function MethodPage() {
   const snapshot = await getSnapshot()
   const sections = [t.sources, t.definitions, t.estimates, t.limitations]
+  const values = figures(snapshot)
+  const filled = <T extends { body: string }>(items: readonly T[]) => items.map((item) => ({ ...item, body: fill(item.body, values) }))
+  // The candle note describes one period in the history; with no such period there is nothing to say.
+  const limitations = filled(t.limitations.items.filter((item) => item.key !== 'candles' || values.from != null))
 
   return (
     <>
@@ -97,16 +147,16 @@ export default async function MethodPage() {
           </Section>
 
           <Section id={t.definitions.id} title={t.definitions.title} lede={t.definitions.lede} i={2}>
-            <Entries items={t.definitions.items} />
+            <Entries items={filled(t.definitions.items)} />
           </Section>
 
           <Section id={t.estimates.id} title={t.estimates.title} lede={t.estimates.lede} i={3}>
-            <Entries items={t.estimates.items} />
+            <Entries items={filled(t.estimates.items)} />
           </Section>
 
           <Section id={t.limitations.id} title={t.limitations.title} lede={t.limitations.lede} i={4}>
             <ul className="surface-card divide-line flex flex-col divide-y">
-              {t.limitations.items.map((item) => (
+              {limitations.map((item) => (
                 <li key={item.key} className="text-ink-2 flex gap-3 p-4 text-base sm:px-6">
                   <span aria-hidden="true" className="bg-accent-400 mt-2.5 h-px w-3 shrink-0" />
                   <p className="max-w-2xl">{item.body}</p>
