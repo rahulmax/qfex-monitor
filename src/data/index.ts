@@ -6,8 +6,8 @@ import type { Snapshot } from './types'
 
 const committed = fallback as unknown as Snapshot
 
-/** A hosted function gets cut off anyway, so a live build gets this long. */
-const BUILD_BUDGET_MS = 25_000
+/** A live build takes 20-45 s; the page function allows 120 s (maxDuration in the root layout). */
+const BUILD_BUDGET_MS = 100_000
 /** After a failed live build, serve the committed file for this long before trying again. */
 const RETRY_AFTER_MS = 5 * 60_000
 

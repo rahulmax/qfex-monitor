@@ -28,6 +28,8 @@ export const viewport: Viewport = { themeColor: '#121417', colorScheme: 'dark' }
 
 /** Every page is rebuilt from fresh data at most once an hour. */
 export const revalidate = 3600
+// A live data build can take 45 s; give the regenerating function room.
+export const maxDuration = 120
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const snapshot = await getSnapshot()
