@@ -187,21 +187,23 @@ IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawi
 
 **Engraving**
 
-A card or tile mark looks cut into the surface, not drawn on it. One utility, `engraved` (`globals.css`), and `CardMark` applies it.
+A card or tile mark looks cut into the surface, and is easy to see. The line is a mid grey, lighter than the card and under every label and figure. A filter shapes the cut inside the line, lit from above like the card's own top edge.
 
-| Part | Token | Value |
-| --- | --- | --- |
-| The groove: the line itself, darker than the card | `--engrave-groove` | `hsl(210 16% 6%)` |
-| The lit wall: a copy of the line 1px lower | `--engrave-light` | `hsl(210 30% 96% / 0.24)` |
-| The shaded wall: a copy half a pixel higher | `--engrave-shade` | `hsl(210 30% 2% / 0.55)` |
+| Part | Where | Token | Value |
+| --- | --- | --- | --- |
+| The floor of the cut: the line itself | the whole line | `--engrave-groove` | `grey-500`, `hsl(210 7% 42%)` |
+| The upper wall, in shadow | inside the line, along its top edges: 0.6px deep, 0.35px blur | `--engrave-shade` | `hsl(210 30% 2% / 0.7)` |
+| The lower wall, lit | inside the line, along its bottom edges: 0.6px deep, 0.35px blur | `--engrave-glint` | `hsl(210 30% 96% / 0.36)` |
+| The lip of the card's surface, lit | outside the line, 1px under it, no blur | `--engrave-light` | `hsl(210 30% 96% / 0.18)` |
 
-- The light comes from above, as it does on the card's own top edge, so the lower wall of a groove is the one that catches it. The two walls are `drop-shadow` filters with no blur, in that order.
-- The groove is a solid dark, not a dark with alpha: the fill and the stroke overlap, and an alpha colour would be darker where they do. At 6% lightness it is under every card surface (12.5% to 14.5%, and the lead tile's accent wash), so the same recipe holds on a card, a KPI tile, the off-hours band and a lead tile.
-- The lit wall does most of the work of making the mark visible: at 0.14 the marks were lost on a standard screen, at 0.24 they read at arm's length and still look cut in. A lighter fill (`grey-600`) with the same walls was tried and read fainter than the dark groove.
-- It is for a card surface only. On the page background a groove has nothing to be darker than.
-- No accent, no glow, no blur. Never on a figure, never in a table row, never animated. The mark is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
-- With `forced-colors: active` or `prefers-contrast: more` the filters are off and the mark is a plain line (`CanvasText`, `grey-400`).
-- State marks are not engraved. They stand where the content would be and are the first thing read in an empty card, some sit on the page background, and their fine detail (the dotted search mark) breaks up as a groove. They stay a plain `grey-500` line through `Pictogram`.
+- One SVG filter, `#engrave`, defined once in the root layout (`src/app/layout.tsx`). Each part is a sliver cut from the line's own shape: the shape moved down or up (`feOffset`, `feGaussianBlur`), taken out of or kept inside the line (`feComposite`), and coloured from a token (`feFlood`). Lengths are screen pixels whatever the size of the drawing.
+- `CardMark` names the filter in a `filter` attribute, not in the stylesheet: a `url(#engrave)` in an external stylesheet is not read as this document's in every browser. The `engraved` utility sets the colour and turns the filter off where a plain line is wanted.
+- Two walls inside a 1.6px line are 0.6px each. On a standard screen that reads as a line a little darker above and brighter below, with the lip under it; on a 2x screen the walls are seen. A deeper shade (1px) took the horizontal lines out of the drawing and left the vertical ones, so it stays at 0.6px.
+- Why not a dark groove: tried first, with a lit edge under it. Dark on a dark card was not seen at 28px, and at 36px with a doubled line it still did not read well. A cut is seen by its walls, not by being darker.
+- It is for a card surface only: a card, a KPI tile, the off-hours band, a lead tile with the accent wash.
+- No accent, no glow. Never on a figure, never in a table row, never animated. The mark sits under `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
+- With `forced-colors: active` or `prefers-contrast: more` the filter is off and the mark is a plain line (`CanvasText`, `grey-400`).
+- State marks are not engraved. They stand where the content would be and are the first thing read in an empty card, and some sit on the page background. They stay a plain `grey-500` line through `Pictogram`.
 
 **In code**
 

@@ -174,10 +174,14 @@
 }
 
 :root {
-  /* Engraving: a groove darker than its surface, its lower edge catching the light from above. */
-  --engrave-groove: hsl(210 16% 6%);
-  --engrave-light: hsl(210 30% 96% / 0.24);
-  --engrave-shade: hsl(210 30% 2% / 0.55);
+  /*
+   * Engraving: a line cut into a card, lit from above. The floor of the cut is a mid grey; its upper
+   * wall is in shadow, its lower wall is lit, and the card's surface catches the light just under it.
+   */
+  --engrave-groove: var(--color-grey-500);
+  --engrave-shade: hsl(210 30% 2% / 0.7);
+  --engrave-glint: hsl(210 30% 96% / 0.36);
+  --engrave-light: hsl(210 30% 96% / 0.18);
   --dur-press: 140ms;
   --dur-fast: 160ms;
   --dur-draw: 900ms;
@@ -361,14 +365,14 @@
 }
 
 /*
- * Engraved: a drawing cut into a card. The line is darker than the surface; a 1px light edge
- * under it and a half-pixel dark edge over it are the two walls of the groove, lit from above
- * like the card's own top edge. For a filled drawing on a card surface. Where colours are forced
- * or more contrast is asked for, it is a plain line.
+ * Engraved: a pictogram cut into the surface under it. The colour is the floor of the cut. The
+ * `#engrave` filter (root layout) shades the upper wall inside the line, and lights the lower wall
+ * and the lip of the surface under it; `CardMark` names it in a `filter` attribute, because a
+ * `url(#...)` in a stylesheet is not read as this document's in every browser. For a line drawing
+ * on a card surface. Where colours are forced or more contrast is asked for, it is a plain line.
  */
 @utility engraved {
   color: var(--engrave-groove);
-  filter: drop-shadow(0 1px 0 var(--engrave-light)) drop-shadow(0 -0.5px 0 var(--engrave-shade));
   @media (prefers-contrast: more) {
     color: var(--color-grey-400);
     filter: none;

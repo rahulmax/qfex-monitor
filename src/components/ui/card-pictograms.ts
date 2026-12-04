@@ -170,6 +170,8 @@ export function CardMark({ name }: { name: CardPictogramName }) {
     stroke: 'currentColor',
     strokeWidth: stroke,
     strokeLinejoin: 'round',
+    // The filter is in the root layout. The `engraved` class turns it off where a plain line is wanted.
+    filter: 'url(#engrave)',
     className: 'engraved pointer-events-none block overflow-visible',
   })
 }

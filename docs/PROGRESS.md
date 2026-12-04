@@ -331,3 +331,10 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - The title and the first line of the lede give way to the mark (48px, a float), where before only the title did. Ledes that take one more line: Asset class mix and Order-book depth at 1440; Volume by session at 1280; Asset class mix, Volume by session and Volume by hour of the week on a phone; at 375 also Off-hours share, shared tickers and the funding Distribution. No title wraps.
 - Copy: "Estimated fees, 30 days" is "Fees, 30 days (est.)"; "Median cost, $10k order" and "$100k order" lose "order" on the tiles; the Open interest lede is "One-sided, at UTC day close." so its figures stay level with Daily volume's at 1280. KPI label reserve 28px to 44px, limit 168px. The 260px hide rule is unchanged.
 
+## 2026-12-04 · ui, pictograms engraved with an inner shadow
+
+- The dark groove is gone: dark on a dark card was hard to see at any size. The mark is now a mid grey line (`grey-500`), lighter than the card and under every label, and the cut is drawn inside the line: the upper wall in shadow, the lower wall lit, and a 1px lit lip on the card under it.
+- One shared SVG filter, `#engrave`, in the root layout (`feOffset`, `feGaussianBlur`, `feComposite`, `feFlood`), coloured from four tokens in `globals.css`. `CardMark` names it in a `filter` attribute; the `engraved` utility sets the colour and turns the filter off under forced colours and `prefers-contrast: more`.
+- Size (36px), line (1.6px, 1.4px on six fine marks) and the equal inset are unchanged. Rendered at 8x with the filter on: top and right are 24.00px (16.00px on a phone) on whole-pixel cards, within 0.5px elsewhere.
+- Checked in Chromium only; WebKit and Firefox are not installed on this machine.
+

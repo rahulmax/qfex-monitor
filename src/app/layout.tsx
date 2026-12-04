@@ -47,6 +47,45 @@ const SCROLL_TO_HASH =
 const START_WAIT_MS = 8000
 const WAIT_FOR_SCRIPTS = `(function(r){r.dataset.js='';setTimeout(function(){if(!('live' in r.dataset))delete r.dataset.js},${START_WAIT_MS})})(document.documentElement)`
 
+/**
+ * The engraving of a card's pictogram (`engraved` in globals.css), defined once for every page.
+ * Lengths are screen pixels. Three slivers are cut from the line's own shape and coloured:
+ * the upper wall of the cut, in shadow, inside the line along its top edges;
+ * the lower wall, lit, inside the line along its bottom edges;
+ * the lip of the card's surface, lit, one pixel under the line.
+ */
+const ENGRAVE_FILTER = (
+  <svg aria-hidden="true" width="0" height="0" className="absolute">
+    <defs>
+      <filter id="engrave" x="-15%" y="-15%" width="130%" height="130%" colorInterpolationFilters="sRGB">
+        <feOffset in="SourceAlpha" dy={1} result="below" />
+        <feComposite in="below" in2="SourceAlpha" operator="out" result="lip-shape" />
+        <feFlood className="[flood-color:var(--engrave-light)]" />
+        <feComposite in2="lip-shape" operator="in" result="lip" />
+
+        <feOffset in="SourceAlpha" dy={0.6} />
+        <feGaussianBlur stdDeviation={0.35} result="lowered" />
+        <feComposite in="SourceAlpha" in2="lowered" operator="out" result="shade-shape" />
+        <feFlood className="[flood-color:var(--engrave-shade)]" />
+        <feComposite in2="shade-shape" operator="in" result="shade" />
+
+        <feOffset in="SourceAlpha" dy={-0.6} />
+        <feGaussianBlur stdDeviation={0.35} result="raised" />
+        <feComposite in="SourceAlpha" in2="raised" operator="out" result="glint-shape" />
+        <feFlood className="[flood-color:var(--engrave-glint)]" />
+        <feComposite in2="glint-shape" operator="in" result="glint" />
+
+        <feMerge>
+          <feMergeNode in="lip" />
+          <feMergeNode in="SourceGraphic" />
+          <feMergeNode in="shade" />
+          <feMergeNode in="glint" />
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+)
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const snapshot = await getSnapshot()
   return (
@@ -55,6 +94,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
       <body>
         <script dangerouslySetInnerHTML={{ __html: WAIT_FOR_SCRIPTS }} />
         <script dangerouslySetInnerHTML={{ __html: SCROLL_TO_HASH }} />
+        {ENGRAVE_FILTER}
         <AppShell asOf={snapshot.asOf}>{children}</AppShell>
       </body>
     </html>
