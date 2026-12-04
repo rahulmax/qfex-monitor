@@ -4,10 +4,11 @@ import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { type ReactNode, useMemo, useState } from 'react'
 import { classes, common, overview } from '@/content/copy'
-import type { ClassDay, ClassTotal, DayPoint, Market } from '@/data/types'
+import type { ClassDay, ClassTotal, DayPoint, Market, Milestone } from '@/data/types'
 import { change, dateShort, pct, sharesOf, usd } from '@/lib/format'
 import { CLASS_COLOR, CLASS_DOT, CLASS_ORDER } from '@/lib/series'
-import { TimeChart } from '@/components/charts/time-series'
+import { TimeChart, milestoneMarkers } from '@/components/charts/time-series'
+import { MarketMap, type MapMeasure } from '@/components/charts/treemap'
 import { marketColumns } from '@/components/pages/markets-board'
 import { BarList, type BarTone } from '@/components/ui/bar-list'
 import { Card } from '@/components/ui/card'
@@ -21,20 +22,32 @@ import { Segmented } from '@/components/ui/segmented'
 
 const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0)
 
-/** Daily volume as capped bars, with the totals for the chosen range above the plot. */
+type VolumeMode = 'daily' | 'cumulative'
+
+/** Daily volume as capped bars, or the running total since launch, with the totals for the chosen range above the plot. */
 export function VolumeCard({
   daily,
-  pictogram,
+  milestones,
   i,
   className,
 }: {
   daily: DayPoint[]
-  pictogram?: ReactNode
+  milestones?: Milestone[]
   i?: number
   className?: string
 }) {
   const { range } = useRange()
+  const [mode, setMode] = useState<VolumeMode>('daily')
   const rows = useMemo(() => sliceRange(daily, range), [daily, range])
+  // The running total starts at launch whatever the range, so the line ends at the all-time figure.
+  const cumulative = useMemo(() => {
+    let run = 0
+    return daily.map((r) => {
+      run += r.vol
+      return { d: r.d, cum: run }
+    })
+  }, [daily])
+  const markers = useMemo(() => milestoneMarkers(milestones), [milestones])
   const vols = rows.map((r) => r.vol)
   const total = sum(vols)
   const peak = rows.reduce<DayPoint | null>((best, r) => (!best || r.vol > best.vol ? r : best), null)
@@ -43,12 +56,24 @@ export function VolumeCard({
   return (
     <Card
       title={t.title}
-      lede={t.lede}
-      footnote={t.footnote}
-      pictogram={pictogram}
+      lede={mode === 'daily' ? t.lede : t.cumulativeLede}
+      footnote={mode === 'daily' ? t.footnote : undefined}
+      method="volume"
       i={i}
       nested
       className={className}
+      actions={
+        <Segmented
+          size="sm"
+          label={t.mode.label}
+          value={mode}
+          onChange={setMode}
+          options={[
+            { value: 'daily', label: t.mode.daily },
+            { value: 'cumulative', label: t.mode.cumulative },
+          ]}
+        />
+      }
       summary={
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <StatRow>
@@ -57,24 +82,42 @@ export function VolumeCard({
             <Stat label={t.stat.peak} value={usd(peak?.vol)} note={peak ? dateShort(peak.d) : undefined} />
           </StatRow>
           <Legend
-            items={[
-              { key: 'vol', label: t.series, dot: 'bg-accent-400' },
-              { key: 'avg', label: t.avg, dot: 'bg-grey-300', line: true },
-            ]}
+            items={
+              mode === 'daily'
+                ? [
+                    { key: 'vol', label: t.series, dot: 'bg-accent-400' },
+                    { key: 'avg', label: t.avg, dot: 'bg-grey-300', line: true },
+                  ]
+                : [{ key: 'cum', label: t.cumulative, dot: 'bg-accent-400' }]
+            }
           />
         </div>
       }
     >
-      <TimeChart
-        rows={daily}
-        series={[{ key: 'vol', label: t.series, color: 'accent' }]}
-        overlay={[{ key: 'vol7dAvg', label: t.avg, color: 'silver' }]}
-        format="usd"
-        kind="capped"
-        height="md"
-        fill
-        ariaLabel={`${t.title}. ${t.stat.total}: ${usd(total)}.`}
-      />
+      {mode === 'daily' ? (
+        <TimeChart
+          rows={daily}
+          series={[{ key: 'vol', label: t.series, color: 'accent' }]}
+          overlay={[{ key: 'vol7dAvg', label: t.avg, color: 'silver' }]}
+          format="usd"
+          kind="capped"
+          height="md"
+          fill
+          markers={markers}
+          ariaLabel={`${t.title}. ${t.stat.total}: ${usd(total)}.`}
+        />
+      ) : (
+        <TimeChart
+          rows={cumulative}
+          series={[{ key: 'cum', label: t.cumulative, color: 'accent' }]}
+          format="usd"
+          kind="area"
+          height="md"
+          fill
+          markers={markers}
+          ariaLabel={`${t.cumulative}: ${usd(cumulative.at(-1)?.cum)}.`}
+        />
+      )}
     </Card>
   )
 }
@@ -82,15 +125,18 @@ export function VolumeCard({
 /** Open interest as a line, with where it stands and how far it moved in the range. */
 export function OiCard({
   daily,
+  milestones,
   pictogram,
   i,
   className,
 }: {
   daily: DayPoint[]
+  milestones?: Milestone[]
   pictogram?: ReactNode
   i?: number
   className?: string
 }) {
+  const markers = useMemo(() => milestoneMarkers(milestones), [milestones])
   const { range } = useRange()
   const rows = useMemo(() => sliceRange(daily, range), [daily, range])
   const now = rows.at(-1)?.oi ?? null
@@ -102,6 +148,7 @@ export function OiCard({
     <Card
       title={t.title}
       lede={t.lede}
+      method="oi"
       pictogram={pictogram}
       i={i}
       nested
@@ -129,6 +176,7 @@ export function OiCard({
         kind="area"
         height="md"
         fill
+        markers={markers}
         ariaLabel={`${t.title}. ${t.stat.now}: ${usd(now)}.`}
       />
     </Card>
@@ -154,6 +202,7 @@ export function ClassStackCard({ classDaily, i, className }: { classDaily: Class
     <Card
       title={t.title}
       lede={t.lede}
+      method="classes"
       i={i}
       nested
       className={className}
@@ -212,7 +261,7 @@ export function ClassMixCard({
   }, [classDaily, totals, range])
 
   return (
-    <Card title={t.title} lede={t.lede} footnote={footnote} pictogram={pictogram} i={i} nested className={className}>
+    <Card title={t.title} lede={t.lede} footnote={footnote} method="classes" pictogram={pictogram} i={i} nested className={className}>
       <Draw className="flex flex-1 flex-col justify-center">
         <BarList
           ariaLabel={t.title}
@@ -229,6 +278,38 @@ export function ClassMixCard({
           }))}
         />
       </Draw>
+    </Card>
+  )
+}
+
+/** The market map, sized by volume or by open interest. */
+export function MarketMapCard({ markets, i, className }: { markets: Market[]; i?: number; className?: string }) {
+  const [measure, setMeasure] = useState<MapMeasure>('volume')
+  const t = overview.map
+  const present = CLASS_ORDER.filter((c) => markets.some((m) => m.class === c && (measure === 'volume' ? m.vol24h : m.oi) > 0))
+  return (
+    <Card
+      title={t.title}
+      lede={t.lede[measure]}
+      method="marketMap"
+      footnote={t.footnote}
+      i={i}
+      className={className}
+      actions={
+        <Segmented
+          size="sm"
+          label={t.by.label}
+          value={measure}
+          onChange={setMeasure}
+          options={[
+            { value: 'volume', label: t.by.volume },
+            { value: 'oi', label: t.by.oi },
+          ]}
+        />
+      }
+      summary={<Legend items={present.map((c) => ({ key: c, label: classes[c].label, dot: CLASS_DOT[c] }))} />}
+    >
+      <MarketMap markets={markets} measure={measure} />
     </Card>
   )
 }

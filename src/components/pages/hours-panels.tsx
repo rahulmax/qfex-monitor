@@ -1,9 +1,10 @@
 'use client'
 
 import { type ReactNode, useState } from 'react'
-import { hours as t, venues } from '@/content/copy'
-import type { Weekend } from '@/data/types'
-import { dateShort, int, pct, share } from '@/lib/format'
+import { hours as t, sessions, venues } from '@/content/copy'
+import type { Premium, Weekend } from '@/data/types'
+import { bps, dateShort, int, pct, share } from '@/lib/format'
+import { SESSION_DOT } from '@/lib/series'
 import { CategoryBars } from '@/components/charts/category-bars'
 import { ChartTip } from '@/components/charts/chart-tip'
 import { TimeChart } from '@/components/charts/time-series'
@@ -61,6 +62,7 @@ export function OffHoursTrendCard({
   return (
     <Card
       title={c.title}
+      method="closedShare"
       lede={(both ? c.lede.shared : c.lede.all).replace('{n}', String(both ? shared.tickers : markets))}
       i={i}
       className={className}
@@ -136,6 +138,7 @@ export function ByWeekendCard({
   return (
     <Card
       title={c.title}
+      method="weekend"
       lede={c.lede}
       footnote={c.footnote}
       pictogram={pictogram}
@@ -212,6 +215,7 @@ export function WeekendCard({
   return (
     <Card
       title={w.title}
+      method="weekend"
       lede={w.lede}
       footnote={w.footnote.replace('{n}', String(weekend.weekends))}
       pictogram={pictogram}
@@ -293,6 +297,91 @@ export function WeekendCard({
           ) : null}
         </div>
       </Draw>
+    </Card>
+  )
+}
+
+const signedBps = (n: number) => `${n > 0 ? '+' : ''}${bps(n)}`
+
+/**
+ * The gap between QFEX's last trade of each hour and QFEX's index, by session. Each row's bar is
+ * the 90th percentile, faint, with the median solid inside it, on one scale for every session.
+ */
+export function IndexGapCard({ premium, i, className }: { premium: Premium; i?: number; className?: string }) {
+  const g = t.gap
+  const top = Math.max(...premium.sessions.map((s) => s.p90AbsBps), 0)
+  const footnote = g.footnote
+    .replace('{n}', String(premium.markets))
+    .replace('{from}', dateShort(premium.from))
+    .replace('{to}', dateShort(premium.to))
+    .replace('{dropped}', int(premium.dropped))
+
+  return (
+    <Card
+      title={g.title}
+      lede={g.lede}
+      footnote={footnote}
+      method="indexGap"
+      i={i}
+      className={className}
+      summary={
+        <Legend
+          items={[
+            { key: 'median', label: g.median, dot: 'bg-accent-400' },
+            { key: 'p90', label: g.p90, dot: 'bg-accent-400/30' },
+          ]}
+        />
+      }
+    >
+      <table className="w-full text-sm">
+        <caption className="sr-only">{g.title}</caption>
+        <thead>
+          <tr className="text-ink-3 text-xs">
+            <th scope="col" className="pb-2 text-left font-normal">
+              <span className="sr-only">{g.session}</span>
+            </th>
+            <th scope="col" className="hidden w-1/2 pb-2 font-normal sm:table-cell">
+              <span className="sr-only">{g.median}</span>
+            </th>
+            <th scope="col" className="pb-2 pl-4 text-right font-normal">
+              {g.median}
+            </th>
+            <th scope="col" className="pb-2 pl-4 text-right font-normal">
+              {g.p90}
+            </th>
+            <th scope="col" className="hidden pb-2 pl-4 text-right font-normal md:table-cell">
+              {g.mean}
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {premium.sessions.map((s) => (
+            <tr key={s.session} className="border-line border-t">
+              <th scope="row" className="py-2.5 text-left font-normal">
+                <span className="flex items-center gap-2">
+                  <span aria-hidden="true" className={`size-2 shrink-0 rounded-full ${SESSION_DOT[s.session]}`} />
+                  <span className="text-ink font-medium">{sessions[s.session].label}</span>
+                </span>
+                <span className="num text-ink-3 block pl-4 text-xs">{g.hours.replace('{n}', int(s.hours))}</span>
+              </th>
+              <td aria-hidden="true" className="hidden py-2.5 sm:table-cell">
+                <Draw>
+                  <span className="bg-grey-750 relative block h-2 rounded-xs">
+                    <span className="bg-accent-400/25 absolute inset-y-0 left-0 rounded-xs" style={{ width: `${top ? (s.p90AbsBps / top) * 100 : 0}%` }} />
+                    <span
+                      className="bg-accent-400/70 border-accent-400 absolute inset-y-0 left-0 rounded-xs border-r-2"
+                      style={{ width: `${top ? Math.max(1, (s.medianAbsBps / top) * 100) : 0}%` }}
+                    />
+                  </span>
+                </Draw>
+              </td>
+              <td className="num text-ink py-2.5 pl-4 text-right font-semibold whitespace-nowrap">{bps(s.medianAbsBps)}</td>
+              <td className="num text-ink-2 py-2.5 pl-4 text-right whitespace-nowrap">{bps(s.p90AbsBps)}</td>
+              <td className="num text-ink-2 hidden py-2.5 pl-4 text-right whitespace-nowrap md:table-cell">{signedBps(s.meanBps)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Card>
   )
 }

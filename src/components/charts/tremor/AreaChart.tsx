@@ -29,6 +29,7 @@ import {
 } from './chartColors'
 import { cx } from './cx'
 import { getYAxisDomain } from './getYAxisDomain'
+import { renderMarkers, type ChartMarker } from './markers'
 import { hasOnlyOneValueForKey } from './hasOnlyOneValueForKey'
 
 //#region Legend
@@ -461,6 +462,8 @@ interface AreaChartProps extends React.HTMLAttributes<HTMLDivElement> {
   enableLegendSlider?: boolean
   tickGap?: number
   connectNulls?: boolean
+  /** Dated dashed lines across the plot. */
+  markers?: ChartMarker[]
   curve?: 'linear' | 'monotone' | 'step' | 'stepAfter'
   strokeWidth?: number
   xAxisLabel?: string
@@ -492,6 +495,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>((props, ref) 
     maxValue,
     allowDecimals = true,
     connectNulls = false,
+    markers,
     curve = 'monotone',
     strokeWidth: lineWidth = 2,
     className,
@@ -626,6 +630,7 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>((props, ref) 
           {showGridLines ? (
             <CartesianGrid className={cx('stroke-line stroke-1')} horizontal={true} vertical={false} />
           ) : null}
+          {renderMarkers(markers)}
           <XAxis
             padding={{ left: paddingValue, right: paddingValue }}
             hide={!showXAxis}

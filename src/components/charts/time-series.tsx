@@ -1,7 +1,8 @@
 'use client'
 
-import { useMemo } from 'react'
-import { common } from '@/content/copy'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { classes, common } from '@/content/copy'
+import type { Milestone } from '@/data/types'
 import { cn } from '@/lib/cn'
 import { FORMATTERS, axisScale, axisTick, dateDay, dateLong, dateShort, daysBetween, niceMax, pct, type FormatKey } from '@/lib/format'
 import { DOT } from '@/lib/series'
@@ -16,6 +17,22 @@ import type { AvailableChartColorsKeys } from './tremor/chartColors'
 import { LineChart } from './tremor/LineChart'
 
 export type SeriesDef = { key: string; label: string; color: AvailableChartColorsKeys }
+
+/** The y axis and plot margins, and the average width of a 10px label character, in px. */
+const MARKER_AXIS_W = 52
+const MARKER_CHAR_W = 5.6
+
+/** A dated marker for a time chart. */
+export type DayMarker = { d: string; label: string }
+
+/** The snapshot's milestones as chart markers, labelled. */
+export const milestoneMarkers = (milestones: Milestone[] | undefined): DayMarker[] =>
+  (milestones ?? []).map((m) => ({
+    d: m.d,
+    label: m.class
+      ? common.milestone.class.replace('{class}', classes[m.class].label.toLowerCase())
+      : common.milestone.markets.replace('{n}', String(m.markets)),
+  }))
 
 type Row = { d: string } & Record<string, number | string | null | undefined>
 
@@ -42,6 +59,8 @@ type TimeChartProps = {
   autoMin?: boolean
   /** Tooltip rows for a day, in place of the plotted values. Lets a ratio show its parts. */
   tip?: (d: string) => { rows: TipRow[]; total?: { label: string; value: string }; title?: string } | null
+  /** Dated dashed lines; those outside the range shown are left out. */
+  markers?: DayMarker[]
   className?: string
 }
 
@@ -63,6 +82,7 @@ export function TimeChart({
   overlay,
   autoMin = false,
   tip,
+  markers,
   className,
 }: TimeChartProps) {
   const { range } = useRange()
@@ -70,11 +90,45 @@ export function TimeChart({
 
   const all = useMemo(() => (overlay?.length ? [...series, ...overlay] : series), [series, overlay])
 
+  // Past a year, "26 Feb" names two days: the ticks then carry the year.
+  const tickDate = visible.length > 1 && daysBetween(visible[0].d, visible[visible.length - 1].d) >= 365 ? dateLong : dateShort
+
+  // Marker labels are laid out against the plot's width: up to two rows, and a label with no room
+  // on either is left off, its line kept.
+  const plotRef = useRef<HTMLDivElement>(null)
+  const [plotW, setPlotW] = useState(0)
+  useEffect(() => {
+    const el = plotRef.current
+    if (!el || !markers?.length) return
+    const ro = new ResizeObserver(([entry]) => setPlotW(Math.round(entry.contentRect.width)))
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [markers?.length])
+
+  const shownMarkers = useMemo(() => {
+    if (!markers?.length || !visible.length) return undefined
+    const at = new Map(visible.map((r, k) => [r.d, k]))
+    const n = visible.length
+    const w = Math.max(0, plotW - MARKER_AXIS_W)
+    const rowEnd = [-Infinity, -Infinity]
+    return markers
+      .filter((m) => at.has(m.d))
+      .sort((a, b) => (a.d < b.d ? -1 : 1))
+      .map((m) => {
+        const k = at.get(m.d)!
+        // Bars sit in the middle of their band; lines and areas run edge to edge.
+        const x = w * (kind === 'line' || kind === 'area' ? k / Math.max(1, n - 1) : (k + 0.5) / n)
+        const width = m.label.length * MARKER_CHAR_W + 12
+        const fits = x + width <= w + 4
+        const row = fits ? rowEnd.findIndex((end) => end <= x) : -1
+        if (row >= 0) rowEnd[row] = x + width
+        return { x: tickDate(m.d), label: row >= 0 ? m.label : null, row: Math.max(0, row) }
+      })
+  }, [markers, visible, tickDate, plotW, kind])
+
   const { data, max } = useMemo(() => {
     let top = 0
     const stacked = kind === 'stacked' || kind === 'percent'
-    // Past a year, "26 Feb" names two days: the ticks then carry the year.
-    const tickDate = visible.length > 1 && daysBetween(visible[0].d, visible[visible.length - 1].d) >= 365 ? dateLong : dateShort
     const out = visible.map((row) => {
       const point: Record<string, number | string> = { date: tickDate(row.d), _d: row.d }
       let sum = 0
@@ -91,7 +145,7 @@ export function TimeChart({
       return point
     })
     return { data: out, max: top }
-  }, [visible, all, kind])
+  }, [visible, all, kind, tickDate])
 
   const dollars = format === 'usd' && kind !== 'percent'
   const scale = axisScale(max)
@@ -145,6 +199,7 @@ export function TimeChart({
     intervalType: 'preserveStartEnd' as const,
     maxValue: kind === 'percent' || autoMin ? undefined : niceMax(max),
     customTooltip: Tip,
+    markers: shownMarkers,
     className: cn('w-full', HEIGHTS[height], fill && 'xl:h-full xl:min-h-72'),
   }
 
@@ -153,6 +208,7 @@ export function TimeChart({
       {unit ? <p className="num text-ink-3 mb-2 text-xs">{unit}</p> : null}
       {/* A lone line or area gets a faint halo. The ghost holds the gridlines until the chart has measured itself. */}
       <div
+        ref={plotRef}
         role="group"
         aria-label={ariaLabel}
         className={cn('plot', fill && 'xl:min-h-0 xl:flex-1', series.length === 1 && (kind === 'line' || kind === 'area') && 'halo-line')}

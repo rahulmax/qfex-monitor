@@ -28,6 +28,7 @@ import {
 } from './chartColors'
 import { cx } from './cx'
 import { getYAxisDomain } from './getYAxisDomain'
+import { renderMarkers, type ChartMarker } from './markers'
 
 //#region Shape
 
@@ -561,6 +562,8 @@ interface BarChartProps extends React.HTMLAttributes<HTMLDivElement> {
   segmentGap?: number
   /** Categories drawn as a line over the bars, on the same axis: a moving average of the bars. */
   lines?: string[]
+  /** Dated dashed lines across the plot. */
+  markers?: ChartMarker[]
 }
 
 const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forwardedRef) => {
@@ -598,6 +601,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
     maxBarSize = 24,
     segmentGap,
     lines = [],
+    markers,
     ...other
   } = props
   const CustomTooltip = customTooltip
@@ -707,6 +711,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
               vertical={layout === 'vertical'}
             />
           ) : null}
+          {renderMarkers(markers)}
           <XAxis
             hide={!showXAxis}
             tick={{

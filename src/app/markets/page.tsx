@@ -5,18 +5,21 @@ import { int, pct, share, sharesOf, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { FundingView } from '@/components/pages/funding-view'
 import { MarketsBoard } from '@/components/pages/markets-board'
+import { BuyingCard, ConcentrationCard, PositioningCard, TurnoverCard } from '@/components/pages/markets-trends'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
+import { RangeProvider, RangeSelect } from '@/components/ui/range'
+import { SectionHead } from '@/components/ui/section-head'
 import { CardMark } from '@/components/ui/card-pictograms'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
 export default async function MarketsPage() {
   const snapshot = await getSnapshot()
-  const { markets, classes: totals, overview } = snapshot
+  const { markets, classes: totals, overview, flows, milestones } = snapshot
   const vol = markets.reduce((a, m) => a + m.vol24h, 0)
   const oi = markets.reduce((a, m) => a + m.oi, 0)
   // A class with no markets listed is left out rather than shown as a row of zeros.
@@ -27,7 +30,7 @@ export default async function MarketsPage() {
   const earnings = snapshot.calendar?.filter((e) => e.kind === 'earnings') ?? null
 
   return (
-    <>
+    <RangeProvider>
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
       <Grid>
         <Card i={1} className="md:col-span-12">
@@ -72,7 +75,16 @@ export default async function MarketsPage() {
           funding={<FundingView data={snapshot.funding} markets={markets} />}
           earningsMark={<CardMark name="calendarEvent" />}
         />
+        {flows ? (
+          <>
+            <SectionHead title={t.trends.title} note={t.trends.note} actions={<RangeSelect />} i={4} className="mt-4" />
+            <PositioningCard flows={flows} milestones={milestones} i={5} className="md:col-span-6" />
+            <BuyingCard flows={flows} milestones={milestones} i={6} className="md:col-span-6" />
+            <ConcentrationCard flows={flows} milestones={milestones} i={7} className="md:col-span-6" />
+            <TurnoverCard flows={flows} milestones={milestones} i={8} className="md:col-span-6" />
+          </>
+        ) : null}
       </Grid>
-    </>
+    </RangeProvider>
   )
 }

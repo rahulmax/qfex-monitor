@@ -7,7 +7,7 @@ import { dateShort, pct, share, sharesOf, times, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER, SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import { heatmapExtremes } from '@/lib/hours'
 import { Heatmap } from '@/components/charts/heatmap'
-import { ByWeekendCard, OffHoursTrendCard, WeekendCard } from '@/components/pages/hours-panels'
+import { ByWeekendCard, IndexGapCard, OffHoursTrendCard, WeekendCard } from '@/components/pages/hours-panels'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
@@ -22,7 +22,7 @@ export const metadata: Metadata = pageMeta(t.title, t.description)
 
 export default async function HoursPage() {
   const snapshot = await getSnapshot()
-  const { hours, weekend } = snapshot
+  const { hours, weekend, premium } = snapshot
 
   // The weekend study is built on its own, so it shows with or without the hours section.
   const study =
@@ -88,6 +88,7 @@ export default async function HoursPage() {
         {/* Like for like leads: the same tickers on both venues. The all-markets figure has no rival to stand against, so it sits under it. */}
         <Card
           title={vs ? t.vs.title : t.closed.title}
+          method="closedShare"
           lede={vs ? t.vs.lede.replace('{n}', String(vs.tickers.length)) : t.closed.lede}
           pictogram={<CardMark name="night" />}
           i={1}
@@ -174,6 +175,7 @@ export default async function HoursPage() {
 
         <Card
           title={t.sessions.title}
+          method="sessions"
           lede={t.sessions.lede}
           footnote={excluded}
           pictogram={<CardMark name="bars" />}
@@ -229,6 +231,7 @@ export default async function HoursPage() {
 
         <Card
           title={t.heatmap.title}
+          method="heatmap"
           lede={t.heatmap.lede}
           pictogram={<CardMark name="clock" />}
           footnote={t.heatmap.footnote}
@@ -257,6 +260,8 @@ export default async function HoursPage() {
         </Card>
 
         {study}
+
+        {premium && premium.sessions.length ? <IndexGapCard premium={premium} i={7} className="md:col-span-12" /> : null}
       </Grid>
     </>
   )

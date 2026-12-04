@@ -24,6 +24,15 @@ export const CLASS_DOT: Record<AssetClass, string> = {
   fx: 'bg-rose-400',
 }
 
+/** Market map tiles: the class colour as a quiet wash with a brighter edge, so labels stay legible. */
+export const CLASS_TILE: Record<AssetClass, string> = {
+  us: 'bg-accent-400/20 ring-accent-400/45',
+  world: 'bg-peri-400/20 ring-peri-400/45',
+  commodity: 'bg-amber-400/20 ring-amber-400/45',
+  index: 'bg-sky-400/20 ring-sky-400/45',
+  fx: 'bg-rose-400/20 ring-rose-400/45',
+}
+
 export const VENUE_ORDER: Venue['key'][] = ['qfex', 'xyz', 'ostium', 'lighterRh', 'variational']
 
 export const VENUE_COLOR: Record<Venue['key'], AvailableChartColorsKeys> = {

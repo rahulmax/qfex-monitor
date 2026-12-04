@@ -345,3 +345,20 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - The `#engrave` filter now draws nothing on the line and blurs nothing. It adds a solid near-black shadow one pixel over the line (`--engrave-shade`, `hsl(210 30% 2%)`, was 0.6 opacity) and a faint light one pixel under it (`--engrave-light`, 0.18 to 0.1). `--engrave-glint` is gone. The line colour (`grey-400`), size, stroke and inset are unchanged.
 - Six variants were compared on the live Overview at 1x and 2x (KPI tile, chart card, lead tile, phone). A brighter light under the line (0.18 and up) brought the soft look back, so it stays at 0.1.
 - Checks: typecheck, lint and a clean build pass; no overflow or console errors on any page at 1440 and 390; gaps 24.00px (16.00px on a phone) on whole-pixel cards; forced colours and `prefers-contrast: more` still give a plain line. Chromium only. Shots refreshed. Not deployed.
+
+## 2026-12-05 · data, positioning, order flow and the index gap
+
+- Ideas taken from varmonitor.xyz, checked against what QFEX's API serves. New per-market history, read for every market that ever traded (246 of 338): open interest (`/open-interest/{sym}`, `intervalMinutes=1440`), taker buy and sell notional (`/taker-volume/{sym}`) and accounts long and short (`/symbol-long-short/{sym}`, `interval=1d`). A wrong parameter name returns an empty 404.
+- Snapshot sections `flows` (daily long and short counts, taker buys and sells, 7-day taker buy share by class, top-10 share of 7-day volume and of open interest, 7-day volume ÷ OI by class) and `premium` (gap between each hour's last trade and QFEX's index, by session, top 40 markets, 28 days). Markets gain `longs`, `shorts`, `net7d`. `milestones` marks the first trade in each class after launch week and the days 50, 100, 150 and 200 markets had traded.
+- Checks: per-market OI summed matches the daily series within 0.1%; taker buys plus sells match daily volume over 30 days. Some index prints are 40 to 90% off (SNDK, ANTHROPIC); gaps over 10% are dropped and counted (337 market-hours).
+- varmonitor's "price vs reference" was not copied as-is: `/underlier` is QFEX's own index, which keeps moving while the reference market is shut, so the measure is the gap to QFEX's fair value, not drift from the last close.
+- Cold builds took past the 70s section deadline at first; fetching only markets that traded and 8 at a time brought it to 44 to 55s. Snapshot cache key `snapshot-v5`.
+
+## 2026-12-05 · ui, market map, positioning and flow, index gap, chart markers
+
+- Overview: Daily volume has a Daily / Cumulative switch (running total since launch, so the line ends at the all-time figure) and lost its mark, since it now has a header control. New Market map card: a squarified treemap, classes then markets, sized by 24-hour volume or open interest; the 50 largest markets get a tile, the rest one tile per class, placed last. In OI mode that tail is 172 markets and $71M, and the map shows it.
+- Markets: a "Positioning and order flow" section after the table, with its own range: long share of positions (counts in the tooltip), taker buy share by class, ten-largest-markets share of volume and OI, volume ÷ OI by class. Table columns Long (share of positions, counts on hover) and Net buying, 7d.
+- Trading hours: Price vs index, by session. Median, 90th percentile and signed average gap per session; the weekend median is 3.2 bps against 1.8 in the open session, 90th percentile 18.6 against 8.0.
+- Dashed markers from `milestones` on Daily volume, Open interest and the four Markets charts. Labels are laid out against the plot's measured width, two rows at most; a label with no room is left off and its line kept.
+- `Card` takes `method`, an ⓘ after the title linking to `/method#key`. On 18 cards. Six new Method definitions (positions, takerFlow, concentration, marketMap, indexGap, milestones); Turnover now covers the by-class chart. Class chips and search on the markets table already existed.
+- Checks: typecheck, lint and build pass; checked at 1440 and 390 in Chromium, no sideways overflow. Not deployed.

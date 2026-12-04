@@ -7,6 +7,7 @@ import { SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import {
   ClassMixCard,
   ClassStackCard,
+  MarketMapCard,
   OiCard,
   TopMarketsCard,
   VolumeCard,
@@ -24,7 +25,7 @@ import { SectionHead } from '@/components/ui/section-head'
 
 export default async function OverviewPage() {
   const snapshot = await getSnapshot()
-  const { overview: o, daily, classDaily, classes: classTotals, markets, hours } = snapshot
+  const { overview: o, daily, classDaily, classes: classTotals, markets, hours, milestones } = snapshot
 
   const bySession = hours
     ? SESSION_ORDER.flatMap((s) => hours.bySession.filter((row) => row.session === s))
@@ -142,14 +143,16 @@ export default async function OverviewPage() {
         ) : null}
 
         <SectionHead title={common.range.group} actions={<RangeSelect />} i={6} />
+        {/* The switch to cumulative sits in the header, so this card carries no mark. */}
         <VolumeCard
           daily={daily}
-          pictogram={<CardMark name="bars" />}
+          milestones={milestones}
           i={7}
           className="md:col-span-12 xl:col-span-8"
         />
         <OiCard
           daily={daily}
+          milestones={milestones}
           pictogram={<CardMark name="line" />}
           i={8}
           className="md:col-span-12 xl:col-span-4"
@@ -170,12 +173,13 @@ export default async function OverviewPage() {
           className="md:col-span-12 xl:col-span-4"
         />
 
-        <TopMarketsCard markets={markets} i={11} className="mt-4 md:col-span-12" />
+        <MarketMapCard markets={markets} i={11} className="mt-4 md:col-span-12" />
+        <TopMarketsCard markets={markets} i={12} className="md:col-span-12" />
         <ThisWeek
           events={snapshot.calendar}
           meta={snapshot.calendarMeta ?? null}
           now={snapshot.asOf}
-          i={12}
+          i={13}
           className="md:col-span-12"
         />
       </Grid>

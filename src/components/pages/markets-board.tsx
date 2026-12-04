@@ -4,7 +4,7 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { classes, empty, markets as t } from '@/content/copy'
 import type { AssetClass, CalendarEvent, Market } from '@/data/types'
-import { DASH, clock, dateDay, pct, price, share, usd } from '@/lib/format'
+import { DASH, clock, dateDay, int, pct, price, share, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { cn } from '@/lib/cn'
 import { Spark } from '@/components/charts/spark'
@@ -125,6 +125,12 @@ export function MarketsBoard({
 }
 
 /** The columns of a markets table. Shared with the short list on Overview, which picks a few by key. */
+/** Long positions as a share of all positions in the market, or null with none open. */
+const longShareOf = (m: Market) => {
+  const n = (m.longs ?? 0) + (m.shorts ?? 0)
+  return n > 0 ? (m.longs ?? 0) / n : null
+}
+
 export function marketColumns(maxVol: number): Column<Market>[] {
   const c = t.table.cols
   const h = t.table.hints
@@ -245,6 +251,39 @@ export function marketColumns(maxVol: number): Column<Market>[] {
         ) : (
           pct(m.fundingApr, 1, true)
         ),
+    },
+    {
+      key: 'longShare',
+      header: c.longShare,
+      hint: h.longShare,
+      align: 'right',
+      w: 112,
+      sort: (m) => longShareOf(m),
+      // Accounts, not dollars: the bar splits the positions, the counts are one hover away.
+      cell: (m) => {
+        const s = longShareOf(m)
+        if (s == null) return <span className="text-ink-4">{DASH}</span>
+        return (
+          <span
+            className="inline-flex items-center gap-2"
+            title={t.table.longOf.replace('{long}', int(m.longs)).replace('{short}', int(m.shorts))}
+          >
+            <span aria-hidden="true" className="bg-grey-600 hidden h-1 w-8 overflow-hidden rounded-xs sm:flex">
+              <span className="bg-accent-400/70 h-full" style={{ width: `${s * 100}%` }} />
+            </span>
+            <span className="w-10">{pct(s * 100, 0)}</span>
+          </span>
+        )
+      },
+    },
+    {
+      key: 'net7d',
+      header: c.net7d,
+      hint: h.net7d,
+      align: 'right',
+      w: 132,
+      sort: (m) => m.net7d,
+      cell: (m) => (m.net7d == null ? <span className="text-ink-4">{DASH}</span> : usd(m.net7d, true)),
     },
     {
       key: 'session',

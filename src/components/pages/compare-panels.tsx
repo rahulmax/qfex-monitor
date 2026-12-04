@@ -273,6 +273,7 @@ export function SharePctCard({
     <Card
       nested
       title={t.sharePct.title}
+      method="share"
       lede={t.sharePct.lede[measure].replace('{venues}', shown.map((k) => venues[k].short).join(' + '))}
       footnote={measure === 'oi' ? differs : undefined}
       i={i}

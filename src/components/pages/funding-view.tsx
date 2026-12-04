@@ -97,6 +97,7 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
 
       <Card
         title={t.hist.title}
+        method="funding"
         lede={t.hist.lede}
         footnote={paused > 0 ? t.hist.paused.replace('{n}', String(paused)) : undefined}
         pictogram={<CardMark name="histogram" />}

@@ -43,7 +43,7 @@ export const method = {
         key: 'qfex',
         name: 'QFEX public API',
         url: 'https://api.qfex.com',
-        provides: 'Markets, prices, 24-hour volume, open interest, funding rates, order books, hourly and daily candles, reference market hours and holidays, leaderboard, and calendar.',
+        provides: 'Markets, prices, 24-hour volume, open interest, funding rates, order books, hourly and daily candles, per-market history of open interest, taker volume and accounts long and short, hourly index prices, reference market hours and holidays, leaderboard, and calendar.',
         used: 'All pages.',
       },
       {
@@ -117,8 +117,8 @@ export const method = {
       {
         key: 'turnover',
         term: 'Turnover',
-        body: 'Ratio of daily volume to end-of-day open interest, averaged over the last 30 complete UTC days. Higher turnover indicates shorter holding periods.',
-        formula: ['turnover = mean of (daily volume ÷ end-of-day open interest)'],
+        body: 'Ratio of daily volume to end-of-day open interest, averaged over the last 30 complete UTC days. Higher turnover indicates shorter holding periods. The chart by asset class on Markets uses a trailing 7 days instead: average daily volume over the 7 days divided by average open interest over the same days. Class open interest comes from QFEX’s per-market history, in contracts, converted at each day’s closing price; a class is shown once its average is over $1M.',
+        formula: ['turnover = mean of (daily volume ÷ end-of-day open interest)', 'by class = (7-day volume ÷ 7) ÷ (7-day open interest ÷ 7)'],
       },
       {
         key: 'classes',
@@ -172,6 +172,42 @@ export const method = {
         term: 'Volume next to trade.xyz',
         body: 'QFEX volume as a share of QFEX and trade.xyz volume together, over the same days. trade.xyz daily volume is base volume × close from Hyperliquid daily candles, summed across its markets. Other venues do not publish a daily volume history that separates non-crypto markets, so the comparison is between these two.',
         formula: ['volume share = QFEX volume ÷ (QFEX volume + trade.xyz volume)'],
+      },
+      {
+        key: 'positions',
+        term: 'Long and short positions',
+        body: 'QFEX reports, per market and per UTC day, the number of accounts holding a long position and the number holding a short one. The site adds these up across markets, so an account with positions in three markets counts three times, and shows the long count as a share of both. It counts accounts, not dollars: in dollars, long and short open interest are always equal. The Long column on Markets is the same share for one market, from the latest count.',
+        formula: ['long share = Σ accounts long ÷ (Σ accounts long + Σ accounts short)'],
+      },
+      {
+        key: 'takerFlow',
+        term: 'Taker buy share and net buying',
+        body: 'Every trade has a taker, the order that crossed the spread. QFEX reports, per market and per UTC day, the notional of trades whose taker bought and of trades whose taker sold. Taker buy share is the first as a share of both, over a trailing 7 days. Net buying is the first minus the second. Non-USD markets are converted at the current exchange rate. Over the last 30 days, taker buys plus taker sells match QFEX’s daily volume.',
+        formula: ['taker buy share = Σ taker buy notional ÷ Σ (taker buy + taker sell notional)', 'net buying = Σ taker buy notional − Σ taker sell notional'],
+      },
+      {
+        key: 'concentration',
+        term: 'Ten largest markets',
+        body: 'The share of the total held by the ten largest markets on each UTC day. For volume, markets are ranked by their volume over the trailing 7 days, so one busy day does not decide the ranking. For open interest, markets are ranked by one-sided open interest at the day’s close, from QFEX’s per-market history. Markets since delisted count on the days they traded.',
+        formula: ['share = Σ ten largest ÷ Σ all markets'],
+      },
+      {
+        key: 'marketMap',
+        term: 'Market map',
+        body: 'Every active market as a tile, its area proportional to 24-hour volume or to open interest, grouped by asset class. The 50 largest markets each get a tile; the rest are drawn as one tile per class, so the small ones stay legible as a group.',
+        formula: null,
+      },
+      {
+        key: 'indexGap',
+        term: 'Price vs index',
+        body: 'For each hour with a trade, the distance between the hour’s last trade and QFEX’s index price at the same moment, in basis points, grouped by the reference market’s session at the middle of the hour. QFEX’s index keeps moving while the reference market is closed, so the gap shows how far trading sits from QFEX’s own fair value, the gap that funding prices. It does not show how far the price moved since the reference market closed; the weekend study does that. Covers the top markets by 30-day volume over 28 days. Gaps over 10% are bad index prints and are left out.',
+        formula: ['gap = (last trade ÷ index − 1) × 10,000'],
+      },
+      {
+        key: 'milestones',
+        term: 'Chart markers',
+        body: 'Dashed lines on the time charts mark dates taken from the data: the first trade in a new asset class, and the day the number of markets that had traded reached 50, 100, 150 or 200. The first week after launch has none.',
+        formula: null,
       },
     ],
   },

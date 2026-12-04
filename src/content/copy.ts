@@ -72,6 +72,10 @@ export const common = {
   sort: { asc: 'sorted ascending', desc: 'sorted descending', none: 'not sorted', hint: 'Sort by {column}' },
   search: { label: 'Search', clear: 'Clear search' },
   chart: { tableLabel: 'Data table for this chart' },
+  /** The ⓘ beside a card title, linking to its entry on the Method page. */
+  method: 'How {title} is measured',
+  /** Dated markers on time charts. */
+  milestone: { class: 'First {class} market', markets: '{n} markets' },
   loading: 'Loading',
 }
 
@@ -160,6 +164,9 @@ export const overview = {
     footnote: 'Excludes the current partial UTC day; volume typically drops on weekends, which the 7-day average smooths.',
     series: 'Volume',
     avg: '7-day average',
+    cumulative: 'Cumulative volume',
+    cumulativeLede: 'Running total of US dollar volume since launch.',
+    mode: { label: 'Show', daily: 'Daily', cumulative: 'Cumulative' },
     stat: { total: 'Total in range', avg: 'Daily average', peak: 'Peak day' },
   },
   oi: {
@@ -178,6 +185,18 @@ export const overview = {
     lede: 'Share of US dollar volume in the selected range.',
     markets: '{n} markets',
     footnote: 'Includes {n} active markets, {small} of which hold under $1M in open interest.',
+  },
+  map: {
+    title: 'Market map',
+    lede: {
+      volume: 'Each tile is a market, sized by 24-hour volume and grouped by asset class.',
+      oi: 'Each tile is a market, sized by open interest and grouped by asset class.',
+    },
+    by: { label: 'Size by', volume: 'Volume', oi: 'Open interest' },
+    others: '{n} more',
+    othersTip: '{n} smaller markets',
+    aria: 'Market map sized by {measure}. Largest: {list}.',
+    footnote: 'Markets outside the 50 largest are grouped into one tile per asset class.',
   },
   top: {
     title: 'Top markets',
@@ -212,6 +231,8 @@ export const markets = {
       funding: 'Funding',
       session: 'Session',
       spark: 'Volume, 30 days',
+      longShare: 'Long',
+      net7d: 'Net buying, 7d',
     },
     hints: {
       funding: 'Current annualized funding rate. Positive values mean longs pay shorts.',
@@ -220,7 +241,10 @@ export const markets = {
       oiShare: 'Share of total QFEX open interest.',
       volChange: 'Volume over the last 7 complete UTC days vs previous 7 days.',
       price: 'In US dollars. Non-USD markets are converted at the current exchange rate.',
+      longShare: 'Share of accounts holding a position in this market that are long. Counts accounts, not dollars.',
+      net7d: 'Taker buys minus taker sells over the last 7 complete UTC days, in US dollars.',
     },
+    longOf: '{long} long, {short} short',
     fundingPaused: 'Paused',
     local: '{value} {quote}',
     footnote: 'Prices, volume, and open interest are in US dollars; sparklines show the last 30 complete UTC days.',
@@ -234,6 +258,38 @@ export const markets = {
     top10: 'Top 10 share of open interest',
     small: 'Markets under $1M open interest',
     of: 'of {n}',
+  },
+  trends: {
+    title: 'Positioning and order flow',
+    note: 'Daily, from QFEX’s per-market history.',
+    positioning: {
+      title: 'Long and short positions',
+      lede: 'Share of open positions that are long, at each UTC day’s close.',
+      series: 'Long share',
+      stat: { now: 'Long share, latest', longs: 'Long positions', shorts: 'Short positions' },
+      tip: { long: 'Long positions', short: 'Short positions', share: 'Long share' },
+      footnote: 'Counts positions, not dollars: an account holding three markets counts three times. Long and short open interest in dollars are always equal.',
+    },
+    buying: {
+      title: 'Taker buy share',
+      lede: 'Volume from orders that bought at market, as a share of all volume, trailing 7 days.',
+      all: 'All markets',
+      stat: { now: 'All markets, latest', net: 'Net taker buying in range' },
+      footnote: 'Above 50%, buyers took more liquidity than sellers. A class appears once it has volume.',
+    },
+    concentration: {
+      title: 'Ten largest markets',
+      lede: 'Share held by the ten largest markets.',
+      vol: 'Volume, trailing 7 days',
+      oi: 'Open interest',
+      stat: { vol: 'Volume share, latest', oi: 'OI share, latest' },
+    },
+    turnover: {
+      title: 'Volume to open interest',
+      lede: 'Average daily volume ÷ average open interest, trailing 7 days.',
+      stat: { now: 'Latest' },
+      footnote: 'A class appears once its open interest is over $1M.',
+    },
   },
   earnings: {
     title: 'Upcoming earnings',
@@ -353,6 +409,16 @@ export const hours = {
     title: 'Volume by session',
     lede: 'Volume by reference market session at trade time.',
     byClass: 'Off-hours share by asset class',
+  },
+  gap: {
+    title: 'Price vs index, by session',
+    lede: 'Distance from the last trade of each hour to QFEX’s index price, in basis points.',
+    session: 'Session',
+    median: 'Median gap',
+    p90: '90th percentile',
+    mean: 'Average, signed',
+    hours: '{n} market-hours',
+    footnote: 'QFEX’s index keeps moving while the reference market is closed, so this is the gap that funding prices, not the move since the close. Top {n} markets by 30-day volume, {from} to {to}. {dropped} market-hours more than 10% from the index are left out as bad index prints.',
   },
   heatmap: {
     title: 'Volume by hour of the week',

@@ -1,4 +1,7 @@
+import { Info } from 'lucide-react'
+import Link from 'next/link'
 import type { CSSProperties, ReactNode } from 'react'
+import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { unbroken } from '@/lib/format'
 
@@ -29,6 +32,8 @@ type CardProps = {
   /** The card sits under a section heading, so its title is one level down. */
   nested?: boolean
   id?: string
+  /** Key of the card's entry on the Method page. Adds an ⓘ after the title that links to it. */
+  method?: string
 }
 
 /** A panel. One step lighter than the page, lit from above. */
@@ -49,6 +54,7 @@ export function Card({
   as: Tag = 'section',
   nested = false,
   id,
+  method,
 }: CardProps) {
   const Title = nested ? 'h3' : 'h2'
   const headingId = id ? `${id}-title` : undefined
@@ -79,6 +85,7 @@ export function Card({
             {title ? (
               <Title id={headingId} className="text-md text-ink font-semibold">
                 {title}
+                {method ? <MethodLink to={method} title={title} /> : null}
               </Title>
             ) : null}
             {lede ? <p className={cn('text-ink-3 max-w-md text-sm text-pretty', title && 'mt-1')}>{unbroken(lede)}</p> : null}
@@ -101,4 +108,18 @@ export function Card({
 /** The 12-column page grid. Gaps come from the spacing scale: 16px, then 24px on wide screens. */
 export function Grid({ children, className }: { children: ReactNode; className?: string }) {
   return <div className={cn('grid grid-cols-1 gap-4 md:grid-cols-12 xl:gap-6', className)}>{children}</div>
+}
+
+/** The ⓘ after a card title: the card's definition on the Method page. Sits on the title's last line. */
+export function MethodLink({ to, title }: { to: string; title: string }) {
+  return (
+    <Link
+      href={`/method#${to}`}
+      aria-label={common.method.replace('{title}', title)}
+      title={common.method.replace('{title}', title)}
+      className="hit text-ink-3 hover:text-ink ml-1.5 inline-flex translate-y-0.5 rounded-sm align-baseline transition-colors duration-150"
+    >
+      <Info aria-hidden="true" className="size-3.5" />
+    </Link>
+  )
 }
