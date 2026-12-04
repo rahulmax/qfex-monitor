@@ -214,6 +214,25 @@
     pointer-events: none;
   }
 
+  /*
+   * A faint 32px grid behind the content, on the spacing scale (8 × 4px). It is brightest at the top,
+   * under the accent wash, and fades out down the page so it never sits behind dense tables.
+   * Fixed, so it reads as a surface the cards rest on rather than something that scrolls with them.
+   */
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background-image:
+      linear-gradient(to right, hsl(210 30% 96% / 0.04) 1px, transparent 1px),
+      linear-gradient(to bottom, hsl(210 30% 96% / 0.04) 1px, transparent 1px);
+    background-size: 32px 32px;
+    background-position: -1px -1px;
+    mask-image: radial-gradient(90% 70% at 60% 0%, #000 0%, transparent 85%);
+    pointer-events: none;
+  }
+
   ::selection {
     background: hsl(167 84% 56% / 0.28);
     color: var(--color-grey-50);

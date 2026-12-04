@@ -34,6 +34,7 @@ Rules:
 - No gradients on text, no purple.
 - Glow is rationed. A faint halo in the accent (`halo`, `halo-line`, `shadow-peak`) marks the one thing in a view that is "on": the current page's nav icon, a lone accent line or area, the busiest cell of the heatmap. Six pixels of blur at under half strength; never on text, never on a second series, never in another hue.
 - The accent may tint a surface in two places only: a wash on the page background (4% at the top, gone by mid-screen) and behind the lead figure of a page (`surface-hero`, 8% in the corner). Both are radial and fade to nothing; neither has an edge.
+- Behind everything sits a 32px grid of 1px lines at 4% white (`body::after`), on the spacing scale. It is masked to the top of the page like the wash and fixed to the viewport, so it never shows behind dense tables and does not scroll with the cards.
 - Contrast: anything that carries information is `ink-3` or brighter, which clears 4.5:1 on every surface text sits on (card, raised, popover). `ink-4` clears 4.5:1 on a card only, so it stays off raised controls and popovers.
 
 ## Type
