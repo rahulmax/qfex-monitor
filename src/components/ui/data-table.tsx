@@ -91,7 +91,9 @@ export function DataTable<T>({
   const toggle = (column: Column<T>) => {
     const first: Dir = column.firstDir ?? (column.align === 'right' ? 'desc' : 'asc')
     setSort((current) =>
-      current?.key === column.key ? { key: column.key, dir: current.dir === 'asc' ? 'desc' : 'asc' } : { key: column.key, dir: first },
+      current?.key === column.key
+        ? { key: column.key, dir: current.dir === 'asc' ? 'desc' : 'asc' }
+        : { key: column.key, dir: first },
     )
   }
 
@@ -126,7 +128,8 @@ export function DataTable<T>({
       ))}
     </colgroup>
   )
-  const pad = (k: number) => cn(k === 0 ? 'pl-4 sm:pl-6' : 'pl-3', k === columns.length - 1 ? 'pr-4 sm:pr-6' : 'pr-3')
+  const pad = (k: number) =>
+    cn(k === 0 ? 'pl-4 sm:pl-6' : 'pl-3', k === columns.length - 1 ? 'pr-4 sm:pr-6' : 'pr-3')
   const state = (column: Column<T>) =>
     sort?.key === column.key ? (sort.dir === 'asc' ? common.sort.asc : common.sort.desc) : common.sort.none
 
@@ -138,7 +141,11 @@ export function DataTable<T>({
         onScroll={() => follow(head.current, body.current)}
         className={cn('bg-card z-10 overflow-hidden', sticky ? 'sticky top-14 lg:top-0' : 'relative')}
       >
-        <table role="presentation" style={{ minWidth }} className="w-full table-fixed border-separate border-spacing-0 text-sm">
+        <table
+          role="presentation"
+          style={{ minWidth }}
+          className="w-full table-fixed border-separate border-spacing-0 text-sm"
+        >
           {cols}
           <tbody>
             <tr>
@@ -147,7 +154,9 @@ export function DataTable<T>({
                 const right = column.align === 'right'
                 const Icon = active ? (sort.dir === 'asc' ? ArrowUp : ArrowDown) : ChevronsUpDown
                 const label = column.hint ? (
-                  <span className="decoration-grey-500 underline decoration-dotted underline-offset-4">{column.header}</span>
+                  <span className="decoration-grey-500 underline decoration-dotted underline-offset-4">
+                    {column.header}
+                  </span>
                 ) : (
                   column.header
                 )
@@ -169,7 +178,9 @@ export function DataTable<T>({
                       strokeWidth={active ? 2.5 : 2}
                       className={cn(
                         'shrink-0',
-                        active ? 'text-accent-400 size-3.5' : 't-sort-icon text-ink-4 size-3 opacity-0 group-focus-visible/sort:opacity-100',
+                        active
+                          ? 'text-accent-400 size-3.5'
+                          : 't-sort-icon text-ink-4 size-3 opacity-0 group-focus-visible/sort:opacity-100',
                       )}
                     />
                   </button>
@@ -199,7 +210,11 @@ export function DataTable<T>({
         </table>
       </div>
       {/* Positioned, so the screen-reader-only text inside is clipped with the rows and cannot widen the page. */}
-      <div ref={body} onScroll={() => follow(body.current, head.current)} className="relative overflow-x-auto rounded-b-2xl">
+      <div
+        ref={body}
+        onScroll={() => follow(body.current, head.current)}
+        className="relative overflow-x-auto rounded-b-2xl"
+      >
         <table style={{ minWidth }} className="w-full table-fixed border-separate border-spacing-0 text-sm">
           <caption className="sr-only">{caption}</caption>
           {cols}
@@ -211,7 +226,15 @@ export function DataTable<T>({
                   <th
                     key={column.key}
                     scope="col"
-                    aria-sort={column.sort ? (active ? (sort.dir === 'asc' ? 'ascending' : 'descending') : 'none') : undefined}
+                    aria-sort={
+                      column.sort
+                        ? active
+                          ? sort.dir === 'asc'
+                            ? 'ascending'
+                            : 'descending'
+                          : 'none'
+                        : undefined
+                    }
                     className="h-0 p-0"
                   >
                     <span className="sr-only">{column.header}</span>
@@ -244,7 +267,10 @@ export function DataTable<T>({
         </table>
       </div>
       {sorted.length === 0 ? empty : null}
-      <span aria-hidden="true" className="t-fade pointer-events-none absolute inset-y-0 right-0 z-20 w-10 rounded-br-2xl" />
+      <span
+        aria-hidden="true"
+        className="t-fade pointer-events-none absolute inset-y-0 right-0 z-20 w-10 rounded-br-2xl"
+      />
     </div>
   )
 }

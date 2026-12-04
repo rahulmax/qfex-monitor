@@ -32,10 +32,16 @@ export function FundingHistogram({ buckets }: { buckets: Funding['buckets'] }) {
     tick: isPoint(b) ? pct(b.from, 0) : undefined,
   }))
   // An edge next to the zero bar would repeat its label, so it stays bare.
-  const edges = buckets.slice(0, -1).map((b, k) => (isPoint(b) || isPoint(buckets[k + 1]) ? '' : pct(b.to, 0, b.to !== 0)))
+  const edges = buckets
+    .slice(0, -1)
+    .map((b, k) => (isPoint(b) || isPoint(buckets[k + 1]) ? '' : pct(b.to, 0, b.to !== 0)))
   return (
     <Draw>
-      <Histogram bins={bins} edges={edges} ariaLabel={`${t.hist.title}. ${bins.map((b) => `${b.label}: ${b.count}`).join(', ')}.`} />
+      <Histogram
+        bins={bins}
+        edges={edges}
+        ariaLabel={`${t.hist.title}. ${bins.map((b) => `${b.label}: ${b.count}`).join(', ')}.`}
+      />
       <p className="text-ink-3 mt-3 text-center text-xs">{t.hist.axis}</p>
     </Draw>
   )
@@ -56,8 +62,23 @@ export function FundingTable({ caption, rows }: { caption: string; rows: Market[
         </span>
       ),
     },
-    { key: 'funding', header: t.cols.funding, align: 'right', w: 96, cell: (m) => <span className="text-ink font-medium">{pct(m.fundingApr, 1, true)}</span> },
+    {
+      key: 'funding',
+      header: t.cols.funding,
+      align: 'right',
+      w: 96,
+      cell: (m) => <span className="text-ink font-medium">{pct(m.fundingApr, 1, true)}</span>,
+    },
     { key: 'oi', header: t.cols.oi, align: 'right', w: 112, cell: (m) => usd(m.oi) },
   ]
-  return <DataTable caption={caption} columns={columns} rows={rows} rowKey={(m) => m.ticker} sticky={false} dense />
+  return (
+    <DataTable
+      caption={caption}
+      columns={columns}
+      rows={rows}
+      rowKey={(m) => m.ticker}
+      sticky={false}
+      dense
+    />
+  )
 }

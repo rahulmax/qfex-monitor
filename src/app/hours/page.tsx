@@ -37,13 +37,21 @@ export default async function HoursPage() {
   const totalVol = hours.bySession.reduce((a, x) => a + x.vol, 0)
   const closedVol = hours.bySession.filter((s) => s.session !== 'open').reduce((a, s) => a + s.vol, 0)
   const bySession = SESSION_ORDER.flatMap((key) => hours.bySession.filter((s) => s.session === key))
-  const sessionPct = sharesOf(bySession.map((s) => s.share), 1)
+  const sessionPct = sharesOf(
+    bySession.map((s) => s.share),
+    1,
+  )
   const byClass = CLASS_ORDER.flatMap((c) => hours.closedShareByClass.filter((row) => row.class === c))
   const ext = heatmapExtremes(hours.heatmap)
   const vs = hours.vsXyz
-  const window = t.window.replace('{from}', dateShort(hours.from)).replace('{to}', dateShort(hours.to)).replace('{n}', String(hours.markets))
+  const window = t.window
+    .replace('{from}', dateShort(hours.from))
+    .replace('{to}', dateShort(hours.to))
+    .replace('{n}', String(hours.markets))
   // Named on the sessions card rather than in the header, where a second line would shift the page as the font loads.
-  const excluded = hours.excludedMarkets.length ? t.excluded.replace('{list}', hours.excludedMarkets.join(', ')) : undefined
+  const excluded = hours.excludedMarkets.length
+    ? t.excluded.replace('{list}', hours.excludedMarkets.join(', '))
+    : undefined
 
   return (
     <>
@@ -59,19 +67,37 @@ export default async function HoursPage() {
                   <p className="text-ink-3 mt-1 text-xs">{t.closed.gauge}</p>
                 </Gauge>
               </Draw>
-              <Stat label={t.closed.volume} value={usd(closedVol)} note={t.closed.of.replace('{total}', usd(totalVol))} />
+              <Stat
+                label={t.closed.volume}
+                value={usd(closedVol)}
+                note={t.closed.of.replace('{total}', usd(totalVol))}
+              />
             </div>
             {vs ? (
               <div className="mt-auto">
                 <h3 className="text-ink text-sm font-semibold">{t.vs.title}</h3>
-                <p className="text-ink-3 mt-1 text-sm text-pretty">{t.vs.lede.replace('{n}', String(vs.tickers.length))}</p>
+                <p className="text-ink-3 mt-1 text-sm text-pretty">
+                  {t.vs.lede.replace('{n}', String(vs.tickers.length))}
+                </p>
                 <Draw className="mt-4">
                   <BarList
                     ariaLabel={t.vs.title}
                     max={1}
                     items={[
-                      { key: 'qfex', label: venues.qfex.label, value: vs.qfexClosedShare, display: share(vs.qfexClosedShare), tone: 'accent' },
-                      { key: 'xyz', label: venues.xyz.label, value: vs.xyzClosedShare, display: share(vs.xyzClosedShare), tone: 'peri' },
+                      {
+                        key: 'qfex',
+                        label: venues.qfex.label,
+                        value: vs.qfexClosedShare,
+                        display: share(vs.qfexClosedShare),
+                        tone: 'accent',
+                      },
+                      {
+                        key: 'xyz',
+                        label: venues.xyz.label,
+                        value: vs.xyzClosedShare,
+                        display: share(vs.xyzClosedShare),
+                        tone: 'peri',
+                      },
                     ]}
                   />
                 </Draw>
@@ -88,19 +114,33 @@ export default async function HoursPage() {
           className="md:col-span-12 xl:col-span-7"
         />
 
-        <Card title={t.sessions.title} lede={t.sessions.lede} footnote={excluded} i={3} className="md:col-span-12 xl:col-span-5">
+        <Card
+          title={t.sessions.title}
+          lede={t.sessions.lede}
+          footnote={excluded}
+          i={3}
+          className="md:col-span-12 xl:col-span-5"
+        >
           <Draw>
             <CategoryBar
               size="md"
               ariaLabel={t.sessions.title}
-              segments={bySession.map((s) => ({ key: s.session, label: sessions[s.session].label, value: s.share, dot: SESSION_DOT[s.session] }))}
+              segments={bySession.map((s) => ({
+                key: s.session,
+                label: sessions[s.session].label,
+                value: s.share,
+                dot: SESSION_DOT[s.session],
+              }))}
             />
           </Draw>
           <ul className="mt-6 flex flex-col gap-4">
             {bySession.map((s, k) => (
               <li key={s.session} className="flex flex-col gap-0.5">
                 <p className="flex items-baseline gap-2 text-sm">
-                  <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${SESSION_DOT[s.session]}`} />
+                  <span
+                    aria-hidden="true"
+                    className={`size-2 shrink-0 self-center rounded-full ${SESSION_DOT[s.session]}`}
+                  />
                   <span className="text-ink font-medium">{sessions[s.session].label}</span>
                   <span className="num text-ink font-semibold">{pct(sessionPct[k], 1)}</span>
                   <span className="num text-ink-3 text-xs">{usd(s.vol)}</span>
@@ -114,7 +154,14 @@ export default async function HoursPage() {
               <h3 className="text-ink-3 text-xs">{t.sessions.byClass}</h3>
               <StatRow className="mt-3">
                 {byClass.map((row) => (
-                  <Stat key={row.class} size="sm" label={classes[row.class].label} dot={CLASS_DOT[row.class]} value={share(row.share, 0)} note={usd(row.vol)} />
+                  <Stat
+                    key={row.class}
+                    size="sm"
+                    label={classes[row.class].label}
+                    dot={CLASS_DOT[row.class]}
+                    value={share(row.share, 0)}
+                    note={usd(row.vol)}
+                  />
                 ))}
               </StatRow>
             </div>
@@ -129,9 +176,20 @@ export default async function HoursPage() {
           className="md:col-span-12 xl:col-span-7"
           summary={
             <StatRow>
-              <Stat label={t.heatmap.peak} value={ext.peakLabel} note={`${usd(ext.peak?.vol)} ${t.heatmap.perHour}`} />
-              <Stat label={t.heatmap.quiet} value={ext.quietLabel} note={`${usd(ext.quiet?.vol)} ${t.heatmap.perHour}`} />
-              <Stat label={t.heatmap.ratio} value={times(ext.peak && ext.quiet?.vol ? ext.peak.vol / ext.quiet.vol : null)} />
+              <Stat
+                label={t.heatmap.peak}
+                value={ext.peakLabel}
+                note={`${usd(ext.peak?.vol)} ${t.heatmap.perHour}`}
+              />
+              <Stat
+                label={t.heatmap.quiet}
+                value={ext.quietLabel}
+                note={`${usd(ext.quiet?.vol)} ${t.heatmap.perHour}`}
+              />
+              <Stat
+                label={t.heatmap.ratio}
+                value={times(ext.peak && ext.quiet?.vol ? ext.peak.vol / ext.quiet.vol : null)}
+              />
             </StatRow>
           }
         >

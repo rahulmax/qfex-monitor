@@ -1,5 +1,15 @@
 import { Grid } from '@/components/ui/card'
-import { BarListBones, Bone, CardBones, HeaderBones, KpiBones, PlotBones, SectionBones, SkeletonPage, TableBones } from '@/components/ui/skeleton'
+import {
+  BarListBones,
+  Bone,
+  CardBones,
+  HeaderBones,
+  KpiBones,
+  PlotBones,
+  SectionBones,
+  SkeletonPage,
+  TableBones,
+} from '@/components/ui/skeleton'
 
 /** Compare while it loads: the share tiles, the charts under the range control, the venue table, shared tickers, then execution. */
 export default function Loading() {

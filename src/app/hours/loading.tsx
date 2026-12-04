@@ -1,5 +1,14 @@
 import { Grid } from '@/components/ui/card'
-import { BarListBones, Bone, CardBones, HeaderBones, HeatBones, PlotBones, RingBones, SkeletonPage } from '@/components/ui/skeleton'
+import {
+  BarListBones,
+  Bone,
+  CardBones,
+  HeaderBones,
+  HeatBones,
+  PlotBones,
+  RingBones,
+  SkeletonPage,
+} from '@/components/ui/skeleton'
 
 /** Around the clock while it loads: the off-hours gauge, its trend, sessions, the hour grid, then the weekend charts. */
 export default function Loading() {

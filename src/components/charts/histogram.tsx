@@ -39,11 +39,21 @@ export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps)
     <div role="img" aria-label={ariaLabel} className={cn('flex flex-col', className)}>
       <div className="border-line-strong grid h-56 auto-cols-fr grid-flow-col items-end gap-1 border-b sm:gap-2">
         {bins.map((bin, k) => (
-          <div key={bin.key} title={`${bin.label}: ${bin.count}`} className="flex h-full min-w-0 flex-col items-center justify-end gap-2">
-            <span className={cn('num draw-fade text-sm font-semibold', bin.count ? 'text-ink' : 'text-ink-4')} style={{ '--n': 200 + k * 50 } as CSSProperties}>
+          <div
+            key={bin.key}
+            title={`${bin.label}: ${bin.count}`}
+            className="flex h-full min-w-0 flex-col items-center justify-end gap-2"
+          >
+            <span
+              className={cn('num draw-fade text-sm font-semibold', bin.count ? 'text-ink' : 'text-ink-4')}
+              style={{ '--n': 200 + k * 50 } as CSSProperties}
+            >
               {bin.count}
             </span>
-            <div className="draw-y relative w-full max-w-16" style={{ height: `${(bin.count / max) * 82}%`, '--n': k * 50 } as CSSProperties}>
+            <div
+              className="draw-y relative w-full max-w-16"
+              style={{ height: `${(bin.count / max) * 82}%`, '--n': k * 50 } as CSSProperties}
+            >
               {bin.count ? (
                 <>
                   <span className={cn('absolute inset-0 rounded-t-xs', TONE[bin.tone].body)} />
@@ -57,7 +67,11 @@ export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps)
       <div aria-hidden="true" className="num text-ink-3 relative mt-2 h-4 text-xs">
         {bins.map((bin, k) =>
           bin.tick ? (
-            <span key={bin.key} className="absolute -translate-x-1/2 whitespace-nowrap" style={{ left: `${((k + 0.5) / bins.length) * 100}%` }}>
+            <span
+              key={bin.key}
+              className="absolute -translate-x-1/2 whitespace-nowrap"
+              style={{ left: `${((k + 0.5) / bins.length) * 100}%` }}
+            >
               {bin.tick}
             </span>
           ) : null,
@@ -65,7 +79,10 @@ export function Histogram({ bins, edges, ariaLabel, className }: HistogramProps)
         {edges.map((edge, k) => (
           <span
             key={`${k}-${edge}`}
-            className={cn('absolute -translate-x-1/2 whitespace-nowrap', crowded && Math.abs(k - anchor) % 2 === 1 && 'max-sm:hidden')}
+            className={cn(
+              'absolute -translate-x-1/2 whitespace-nowrap',
+              crowded && Math.abs(k - anchor) % 2 === 1 && 'max-sm:hidden',
+            )}
             style={{ left: `${((k + 1) / bins.length) * 100}%` }}
           >
             {edge}

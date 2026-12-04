@@ -4,7 +4,13 @@ import { common, overview as t, sessions } from '@/content/copy'
 import { getSnapshot } from '@/data'
 import { dateLong, dateShort, int, pct, share, sharesOf, usd, usdRange } from '@/lib/format'
 import { SESSION_DOT, SESSION_ORDER } from '@/lib/series'
-import { ClassMixCard, ClassStackCard, OiCard, TopMarketsCard, VolumeCard } from '@/components/pages/overview-panels'
+import {
+  ClassMixCard,
+  ClassStackCard,
+  OiCard,
+  TopMarketsCard,
+  VolumeCard,
+} from '@/components/pages/overview-panels'
 import { ThisWeek } from '@/components/pages/this-week'
 import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
@@ -19,9 +25,16 @@ export default async function OverviewPage() {
   const snapshot = await getSnapshot()
   const { overview: o, daily, classDaily, classes: classTotals, markets, hours } = snapshot
 
-  const bySession = hours ? SESSION_ORDER.flatMap((s) => hours.bySession.filter((row) => row.session === s)) : []
-  const sessionPct = sharesOf(bySession.map((row) => row.share), 1)
-  const closedShare = hours ? bySession.filter((row) => row.session !== 'open').reduce((a, row) => a + row.share, 0) : null
+  const bySession = hours
+    ? SESSION_ORDER.flatMap((s) => hours.bySession.filter((row) => row.session === s))
+    : []
+  const sessionPct = sharesOf(
+    bySession.map((row) => row.share),
+    1,
+  )
+  const closedShare = hours
+    ? bySession.filter((row) => row.session !== 'open').reduce((a, row) => a + row.share, 0)
+    : null
   const conc = o.concentration
 
   return (
@@ -40,9 +53,28 @@ export default async function OverviewPage() {
             deltaLabel={common.vs.prev30}
             note={t.kpi.vol30d.note.replace('{value}', usd(o.vol24h))}
           />
-          <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.hint} value={usd(o.oi)} delta={o.growth.oi.mom} deltaLabel={common.vs.d30} />
-          <Kpi i={3} label={t.kpi.cumulative.label} value={usd(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
-          <Kpi i={4} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={usdRange(o.fees30d)} delta={o.growth.fees.mom} deltaLabel={common.vs.prev30} />
+          <Kpi
+            i={2}
+            label={t.kpi.oi.label}
+            hint={t.kpi.oi.hint}
+            value={usd(o.oi)}
+            delta={o.growth.oi.mom}
+            deltaLabel={common.vs.d30}
+          />
+          <Kpi
+            i={3}
+            label={t.kpi.cumulative.label}
+            value={usd(o.cumulativeVolume)}
+            note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))}
+          />
+          <Kpi
+            i={4}
+            label={t.kpi.fees.label}
+            hint={t.kpi.fees.hint}
+            value={usdRange(o.fees30d)}
+            delta={o.growth.fees.mom}
+            deltaLabel={common.vs.prev30}
+          />
         </div>
 
         {/* The edge, in one line: how much trades while the reference market is shut. */}
@@ -53,7 +85,10 @@ export default async function OverviewPage() {
                 <h2 className="text-ink-2 text-sm font-medium">{t.offHours.label}</h2>
                 <Figure value={share(closedShare)} size="lg" settle i={5} className="mt-2" />
                 <p className="num text-ink-3 mt-2 text-xs">
-                  {t.offHours.window.replace('{from}', dateShort(hours.from)).replace('{to}', dateShort(hours.to)).replace('{n}', String(hours.markets))}
+                  {t.offHours.window
+                    .replace('{from}', dateShort(hours.from))
+                    .replace('{to}', dateShort(hours.to))
+                    .replace('{n}', String(hours.markets))}
                 </p>
               </div>
               <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -62,13 +97,21 @@ export default async function OverviewPage() {
                   <CategoryBar
                     size="md"
                     ariaLabel={t.offHours.bar}
-                    segments={bySession.map((row) => ({ key: row.session, label: sessions[row.session].label, value: row.share, dot: SESSION_DOT[row.session] }))}
+                    segments={bySession.map((row) => ({
+                      key: row.session,
+                      label: sessions[row.session].label,
+                      value: row.share,
+                      dot: SESSION_DOT[row.session],
+                    }))}
                   />
                 </Draw>
                 <ul className="flex flex-wrap gap-x-6 gap-y-1">
                   {bySession.map((row, k) => (
                     <li key={row.session} className="flex items-baseline gap-2 text-xs">
-                      <span aria-hidden="true" className={`size-2 shrink-0 self-center rounded-full ${SESSION_DOT[row.session]}`} />
+                      <span
+                        aria-hidden="true"
+                        className={`size-2 shrink-0 self-center rounded-full ${SESSION_DOT[row.session]}`}
+                      />
                       <span className="text-ink-2">{sessions[row.session].label}</span>
                       <span className="num text-ink font-semibold">{pct(sessionPct[k], 1)}</span>
                     </li>
@@ -93,13 +136,25 @@ export default async function OverviewPage() {
         <ClassMixCard
           classDaily={classDaily}
           totals={classTotals}
-          footnote={conc ? t.mix.footnote.replace('{n}', int(conc.marketsTotal)).replace('{small}', int(conc.marketsUnder1mOi)) : undefined}
+          footnote={
+            conc
+              ? t.mix.footnote
+                  .replace('{n}', int(conc.marketsTotal))
+                  .replace('{small}', int(conc.marketsUnder1mOi))
+              : undefined
+          }
           i={10}
           className="md:col-span-12 xl:col-span-4"
         />
 
         <TopMarketsCard markets={markets} i={11} className="mt-4 md:col-span-12" />
-        <ThisWeek events={snapshot.calendar ?? []} meta={snapshot.calendarMeta ?? null} now={snapshot.asOf} i={12} className="md:col-span-12" />
+        <ThisWeek
+          events={snapshot.calendar ?? []}
+          meta={snapshot.calendarMeta ?? null}
+          now={snapshot.asOf}
+          i={12}
+          className="md:col-span-12"
+        />
       </Grid>
     </RangeProvider>
   )

@@ -82,23 +82,52 @@ export function OffHoursTrendCard({
       summary={
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <StatRow>
-            <Stat label={c.stat.latest} value={share(line.at(-1))} note={rows.length ? dateShort(rows[rows.length - 1].d) : undefined} />
+            <Stat
+              label={c.stat.latest}
+              value={share(line.at(-1))}
+              note={rows.length ? dateShort(rows[rows.length - 1].d) : undefined}
+            />
             <Stat label={c.stat.high} value={share(line.length ? Math.max(...line) : null)} />
             <Stat label={c.stat.low} value={share(line.length ? Math.min(...line) : null)} />
           </StatRow>
-          <Legend items={series.map((s) => ({ key: s.key, label: s.label, dot: s.key === 'qfex' ? 'bg-accent-400' : 'bg-peri-400', line: true }))} />
+          <Legend
+            items={series.map((s) => ({
+              key: s.key,
+              label: s.label,
+              dot: s.key === 'qfex' ? 'bg-accent-400' : 'bg-peri-400',
+              line: true,
+            }))}
+          />
         </div>
       }
     >
-      <TimeChart rows={rows} series={series} format="share" kind="line" ranged={false} height="lg" ariaLabel={c.title} />
+      <TimeChart
+        rows={rows}
+        series={series}
+        format="share"
+        kind="line"
+        ranged={false}
+        height="lg"
+        ariaLabel={c.title}
+      />
     </Card>
   )
 }
 
 /** One bar per weekend: how often the weekend move pointed the way Monday went. The spread is the point. */
-export function ByWeekendCard({ weekend, i, className }: { weekend: Weekend; i?: number; className?: string }) {
+export function ByWeekendCard({
+  weekend,
+  i,
+  className,
+}: {
+  weekend: Weekend
+  i?: number
+  className?: string
+}) {
   const c = t.byWeekend
-  const rows = weekend.perWeekend.filter((w) => w.hitRate != null).map((w) => ({ week: dateShort(w.week), hit: w.hitRate as number, _n: w.n }))
+  const rows = weekend.perWeekend
+    .filter((w) => w.hitRate != null)
+    .map((w) => ({ week: dateShort(w.week), hit: w.hitRate as number, _n: w.n }))
   const rates = rows.map((r) => r.hit)
   const best = rows.reduce<(typeof rows)[number] | null>((a, r) => (!a || r.hit > a.hit ? r : a), null)
   const worst = rows.reduce<(typeof rows)[number] | null>((a, r) => (!a || r.hit < a.hit ? r : a), null)
@@ -113,7 +142,11 @@ export function ByWeekendCard({ weekend, i, className }: { weekend: Weekend; i?:
         <StatRow>
           <Stat label={c.stat.best} value={share(best?.hit, 0)} note={best?.week} />
           <Stat label={c.stat.worst} value={share(worst?.hit, 0)} note={worst?.week} />
-          <Stat label={c.stat.above} value={int(rates.filter((r) => r > 0.5).length)} note={c.stat.of.replace('{n}', String(rates.length))} />
+          <Stat
+            label={c.stat.above}
+            value={int(rates.filter((r) => r > 0.5).length)}
+            note={c.stat.of.replace('{n}', String(rates.length))}
+          />
         </StatRow>
       }
     >
@@ -137,9 +170,12 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
   const loo = weekend.leaveOneOut
   // One wild move would flatten every other dot, so the frame covers 97% of the
   // moves and the few beyond it sit on the edge. The tooltip keeps the true value.
-  const sizes = weekend.points.flatMap((p) => [Math.abs(p.weekendMove), Math.abs(p.mondayMove)]).sort((x, y) => x - y)
+  const sizes = weekend.points
+    .flatMap((p) => [Math.abs(p.weekendMove), Math.abs(p.mondayMove)])
+    .sort((x, y) => x - y)
   const typical = sizes.length ? sizes[Math.min(sizes.length - 1, Math.floor(sizes.length * 0.97))] : 1
-  const limit = [1, 2, 4, 6, 8, 10, 16, 20, 30, 40, 60, 100].find((step) => step >= typical) ?? Math.ceil(typical)
+  const limit =
+    [1, 2, 4, 6, 8, 10, 16, 20, 30, 40, 60, 100].find((step) => step >= typical) ?? Math.ceil(typical)
   const clamp = (v: number) => Math.max(-limit, Math.min(limit, v))
   const points = weekend.points.map((p) => ({ ...p, px: clamp(p.weekendMove), py: clamp(p.mondayMove) }))
   const beyond = points.filter((p) => p.px !== p.weekendMove || p.py !== p.mondayMove).length
@@ -170,27 +206,55 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
             label={w.stat.hit.label}
             hint={w.stat.hit.note}
             value={share(weekend.directionHitRate, 0)}
-            note={loo.hitRate ? w.stat.range.replace('{low}', share(loo.hitRate.min, 0)).replace('{high}', share(loo.hitRate.max, 0)) : undefined}
+            note={
+              loo.hitRate
+                ? w.stat.range
+                    .replace('{low}', share(loo.hitRate.min, 0))
+                    .replace('{high}', share(loo.hitRate.max, 0))
+                : undefined
+            }
           />
           <Stat
             label={w.stat.corr.label}
             hint={w.stat.corr.note}
             value={weekend.correlation == null ? '–' : weekend.correlation.toFixed(2)}
-            note={loo.correlation ? w.stat.range.replace('{low}', loo.correlation.min.toFixed(2)).replace('{high}', loo.correlation.max.toFixed(2)) : undefined}
+            note={
+              loo.correlation
+                ? w.stat.range
+                    .replace('{low}', loo.correlation.min.toFixed(2))
+                    .replace('{high}', loo.correlation.max.toFixed(2))
+                : undefined
+            }
           />
-          <Stat label={w.stat.slope.label} hint={w.stat.slope.note} value={weekend.slope == null ? '–' : weekend.slope.toFixed(2)} />
-          <Stat label={w.stat.err.label} hint={w.stat.err.note} value={weekend.medianError == null ? '–' : t.weekend.points.replace('{n}', weekend.medianError.toFixed(2))} />
+          <Stat
+            label={w.stat.slope.label}
+            hint={w.stat.slope.note}
+            value={weekend.slope == null ? '–' : weekend.slope.toFixed(2)}
+          />
+          <Stat
+            label={w.stat.err.label}
+            hint={w.stat.err.note}
+            value={
+              weekend.medianError == null
+                ? '–'
+                : t.weekend.points.replace('{n}', weekend.medianError.toFixed(2))
+            }
+          />
           <Stat
             label={w.stat.n.label}
             value={int(weekend.n)}
-            note={w.stat.n.note.replace('{markets}', String(weekend.markets)).replace('{weekends}', String(weekend.weekends))}
+            note={w.stat.n.note
+              .replace('{markets}', String(weekend.markets))
+              .replace('{weekends}', String(weekend.weekends))}
           />
         </div>
       }
     >
       <Draw>
         <div className="grid grid-cols-[1rem_1fr] items-center gap-x-1">
-          <p className="text-ink-3 text-xs [writing-mode:vertical-rl] rotate-180 text-center whitespace-nowrap">{w.y}</p>
+          <p className="text-ink-3 rotate-180 text-center text-xs whitespace-nowrap [writing-mode:vertical-rl]">
+            {w.y}
+          </p>
           <ScatterChart
             data={points}
             x="px"
@@ -210,7 +274,13 @@ export function WeekendCard({ weekend, i, className }: { weekend: Weekend; i?: n
             <span aria-hidden="true" className="border-grey-300 w-5 border-t border-dashed" />
             {w.line}
           </p>
-          {beyond ? <p className="num">{(beyond === 1 ? w.beyond.one : w.beyond.many).replace('{n}', String(beyond)).replace('{limit}', String(limit))}</p> : null}
+          {beyond ? (
+            <p className="num">
+              {(beyond === 1 ? w.beyond.one : w.beyond.many)
+                .replace('{n}', String(beyond))
+                .replace('{limit}', String(limit))}
+            </p>
+          ) : null}
         </div>
       </Draw>
     </Card>

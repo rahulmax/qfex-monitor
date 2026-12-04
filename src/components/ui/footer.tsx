@@ -16,14 +16,14 @@ export function Footer() {
       </div>
       <div className="flex flex-col gap-2">
         <p className="label-caps">{site.sourcesLabel}</p>
-        <ul className="flex flex-wrap gap-x-4 gap-y-1 pointer-coarse:gap-y-0 md:max-w-xs">
+        <ul className="flex flex-wrap gap-x-4 gap-y-1 md:max-w-xs pointer-coarse:gap-y-0">
           {site.sources.map((source) => (
             <li key={source.name}>
               <a
                 href={source.href}
                 target="_blank"
                 rel="noreferrer"
-                className="text-ink-2 hover:text-ink pointer-coarse:inline-flex pointer-coarse:h-11 pointer-coarse:items-center transition-colors duration-150"
+                className="text-ink-2 hover:text-ink transition-colors duration-150 pointer-coarse:inline-flex pointer-coarse:h-11 pointer-coarse:items-center"
               >
                 {source.name}
               </a>

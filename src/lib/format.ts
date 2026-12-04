@@ -13,7 +13,7 @@ export const MINUS = '−'
  * Keeps compound words whole when a line wraps: "30-day", "T-bill", "non-crypto".
  * Swaps the hyphen between two word characters for a non-breaking one.
  */
-export const unbroken = <T,>(text: T): T =>
+export const unbroken = <T>(text: T): T =>
   (typeof text === 'string' ? text.replace(/(?<=[A-Za-z0-9])-(?=[A-Za-z0-9])/g, '\u2011') : text) as T
 
 type Scale = { div: number; unit: string }
@@ -251,6 +251,13 @@ export function axisScale(max: number): { div: number; unit: string } {
 export function axisTick(n: number, div: number): string {
   const v = n / div
   const abs = Math.abs(v)
-  const body = abs === 0 ? '0' : abs >= 100 ? abs.toFixed(0) : abs >= 10 ? abs.toFixed(abs % 1 ? 1 : 0) : abs.toFixed(abs % 1 ? (abs < 1 ? 2 : 1) : 0)
+  const body =
+    abs === 0
+      ? '0'
+      : abs >= 100
+        ? abs.toFixed(0)
+        : abs >= 10
+          ? abs.toFixed(abs % 1 ? 1 : 0)
+          : abs.toFixed(abs % 1 ? (abs < 1 ? 2 : 1) : 0)
   return `${v < 0 ? MINUS : ''}${body.replace(/\.?0+$/, (m) => (m.startsWith('.') ? '' : m))}`
 }

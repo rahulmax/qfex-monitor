@@ -84,13 +84,24 @@ export function SharePctCard({
       }
       summary={
         <StatRow>
-          <Stat label={t.sharePct.stat.now} value={pct(last?.share, 2)} note={last ? dateShort(last.d) : undefined} />
+          <Stat
+            label={t.sharePct.stat.now}
+            value={pct(last?.share, 2)}
+            note={last ? dateShort(last.d) : undefined}
+          />
           <Stat label={t.sharePct.stat.high} value={pct(high, 2)} />
           <Stat label={t.sharePct.stat.low} value={pct(low, 2)} />
         </StatRow>
       }
     >
-      <TimeChart rows={rows} series={[{ key: 'share', label: t.sharePct.series, color: 'accent' }]} format="pct" kind="area" height="lg" ariaLabel={t.sharePct.title} />
+      <TimeChart
+        rows={rows}
+        series={[{ key: 'share', label: t.sharePct.series, color: 'accent' }]}
+        format="pct"
+        kind="area"
+        height="lg"
+        ariaLabel={t.sharePct.title}
+      />
     </Card>
   )
 }
@@ -131,7 +142,10 @@ export function VenueLinesCard({
       const out: Row = { d: row.d }
       for (const key of keys) {
         const span = rows.slice(Math.max(0, k - smooth + 1), k + 1).map((r) => r[key])
-        out[key] = k >= smooth - 1 && span.every((v) => v != null) ? span.reduce<number>((a, v) => a + (v as number), 0) / smooth : null
+        out[key] =
+          k >= smooth - 1 && span.every((v) => v != null)
+            ? span.reduce<number>((a, v) => a + (v as number), 0) / smooth
+            : null
       }
       return out
     })
@@ -182,7 +196,11 @@ export function VenueLinesCard({
           ]}
         />
       }
-      summary={<Legend items={keys.map((k) => ({ key: k, label: venues[k].short, dot: VENUE_DOT[k], line: true }))} />}
+      summary={
+        <Legend
+          items={keys.map((k) => ({ key: k, label: venues[k].short, dot: VENUE_DOT[k], line: true }))}
+        />
+      }
     >
       {scale === 'index' ? <p className="num text-ink-3 mb-2 text-xs">{t.lines.index}</p> : null}
       <TimeChart
@@ -223,8 +241,25 @@ export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay
         </span>
       ),
     },
-    { key: 'oi', header: c.oi, align: 'right', sort: (v) => v.rwaOi, cell: (v) => <span className="font-medium">{usd(v.rwaOi)}</span> },
-    { key: 'share', header: c.share, align: 'right', w: 88, sort: (v) => v.rwaOi, cell: (v) => pct(total && v.rwaOi != null ? (v.rwaOi / total) * 100 : null, v.rwaOi != null && v.rwaOi / total < 0.1 ? 2 : 1) },
+    {
+      key: 'oi',
+      header: c.oi,
+      align: 'right',
+      sort: (v) => v.rwaOi,
+      cell: (v) => <span className="font-medium">{usd(v.rwaOi)}</span>,
+    },
+    {
+      key: 'share',
+      header: c.share,
+      align: 'right',
+      w: 88,
+      sort: (v) => v.rwaOi,
+      cell: (v) =>
+        pct(
+          total && v.rwaOi != null ? (v.rwaOi / total) * 100 : null,
+          v.rwaOi != null && v.rwaOi / total < 0.1 ? 2 : 1,
+        ),
+    },
     {
       key: 'change',
       header: c.change,
@@ -233,10 +268,20 @@ export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay
       sort: (v) => (v.inHistory ? growth(v.key) : null),
       cell: (v) => {
         const g = v.inHistory ? growth(v.key) : null
-        return g == null ? <span className="text-ink-4">{DASH}</span> : <Delta value={g} variant="plain" className="text-sm" />
+        return g == null ? (
+          <span className="text-ink-4">{DASH}</span>
+        ) : (
+          <Delta value={g} variant="plain" className="text-sm" />
+        )
       },
     },
-    { key: 'vol', header: c.vol, align: 'right', sort: (v) => v.rwaVol24h, cell: (v) => (v.rwaVol24h == null ? <span className="text-ink-4">{DASH}</span> : usd(v.rwaVol24h)) },
+    {
+      key: 'vol',
+      header: c.vol,
+      align: 'right',
+      sort: (v) => v.rwaVol24h,
+      cell: (v) => (v.rwaVol24h == null ? <span className="text-ink-4">{DASH}</span> : usd(v.rwaVol24h)),
+    },
     {
       key: 'vs',
       header: c.vs,
@@ -244,10 +289,24 @@ export function VenueTable({ rows, history }: { rows: Venue[]; history: ShareDay
       align: 'right',
       w: 128,
       sort: (v) => (v.key === 'qfex' || !v.rwaOi || qfex == null ? null : qfex / v.rwaOi),
-      cell: (v) => (v.key === 'qfex' || !v.rwaOi || qfex == null ? <span className="text-ink-4">{DASH}</span> : <span className="text-ink-2">{times(qfex / v.rwaOi, 2)}</span>),
+      cell: (v) =>
+        v.key === 'qfex' || !v.rwaOi || qfex == null ? (
+          <span className="text-ink-4">{DASH}</span>
+        ) : (
+          <span className="text-ink-2">{times(qfex / v.rwaOi, 2)}</span>
+        ),
     },
   ]
-  return <DataTable caption={t.venues.title} columns={columns} rows={rows} rowKey={(v) => v.key} initialSort={{ key: 'oi', dir: 'desc' }} sticky={false} />
+  return (
+    <DataTable
+      caption={t.venues.title}
+      columns={columns}
+      rows={rows}
+      rowKey={(v) => v.key}
+      initialSort={{ key: 'oi', dir: 'desc' }}
+      sticky={false}
+    />
+  )
 }
 
 type Metric = 'oi' | 'vol'
@@ -256,7 +315,15 @@ type Metric = 'oi' | 'vol'
  * The same tickers on QFEX and trade.xyz. Each row is one whole split in two,
  * sorted by the QFEX part, so the tickers where QFEX is close come first.
  */
-export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?: number; className?: string }) {
+export function OverlapCard({
+  overlap,
+  i,
+  className,
+}: {
+  overlap: Overlap[]
+  i?: number
+  className?: string
+}) {
   const [metric, setMetric] = useState<Metric>('oi')
   const rows = useMemo(
     () =>
@@ -304,13 +371,20 @@ export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?:
           {rows.map((row, k) => (
             <li
               key={row.key}
-              aria-label={t.overlap.row.replace('{symbol}', row.key).replace('{a}', usd(row.a)).replace('{b}', usd(row.b)).replace('{share}', pct(row.share * 100, 0))}
+              aria-label={t.overlap.row
+                .replace('{symbol}', row.key)
+                .replace('{a}', usd(row.a))
+                .replace('{b}', usd(row.b))
+                .replace('{share}', pct(row.share * 100, 0))}
               className="border-line grid break-inside-avoid grid-cols-[3.75rem_1fr_3rem] items-center gap-x-3 border-b py-3"
             >
               <span className="text-ink text-sm font-semibold">{row.key}</span>
               <div aria-hidden="true" className="flex min-w-0 flex-col gap-2">
                 <div className="draw-w flex h-2 gap-0.5" style={{ '--n': k * 30 } as CSSProperties}>
-                  <span className="bg-accent-400 min-w-0.5 rounded-xs" style={{ width: `${row.share * 100}%` }} />
+                  <span
+                    className="bg-accent-400 min-w-0.5 rounded-xs"
+                    style={{ width: `${row.share * 100}%` }}
+                  />
                   <span className="bg-peri-400/45 min-w-0.5 flex-1 rounded-xs" />
                 </div>
                 <p className="num text-ink-3 flex gap-4 text-xs">

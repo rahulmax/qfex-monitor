@@ -30,7 +30,8 @@ const DEPTH_ROWS = 6
 const SESSION_RANK = { open: 0, extended: 1, overnight: 2, weekend: 3, holiday: 4 } as const
 
 const num = (v: number | null | undefined) => (v == null ? DASH : v.toFixed(v >= 100 ? 0 : 1))
-const atLeast = (text: string, bound: boolean) => (bound && text !== DASH ? common.atLeast.replace('{value}', text) : text)
+const atLeast = (text: string, bound: boolean) =>
+  bound && text !== DASH ? common.atLeast.replace('{value}', text) : text
 
 /**
  * The cost of an order on the chosen basis. The snapshot stores cost with the
@@ -81,7 +82,9 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
   const med = (venue: 'qfex' | 'xyz', size: Size) => median(pairs.map((p) => cost(p[venue], size, basis)))
   const spread = (venue: 'qfex' | 'xyz') => median(pairs.map((p) => p[venue]?.spreadBps ?? null))
   const tally = (size: Size) => {
-    const both = pairs.map((p) => [cost(p.qfex, size, basis), cost(p.xyz, size, basis)]).filter((c): c is [number, number] => c[0] != null && c[1] != null)
+    const both = pairs
+      .map((p) => [cost(p.qfex, size, basis), cost(p.xyz, size, basis)])
+      .filter((c): c is [number, number] => c[0] != null && c[1] != null)
     return { wins: both.filter(([q, x]) => q < x).length, n: both.length }
   }
   const small = tally('cost10kBps')
@@ -94,7 +97,9 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
     </span>
   )
 
-  const deep = pairs.filter((p) => p.qfex?.depth10Bps != null || p.xyz?.depth10Bps != null).sort((a, b) => (b.qfex?.depth10Bps ?? 0) - (a.qfex?.depth10Bps ?? 0))
+  const deep = pairs
+    .filter((p) => p.qfex?.depth10Bps != null || p.xyz?.depth10Bps != null)
+    .sort((a, b) => (b.qfex?.depth10Bps ?? 0) - (a.qfex?.depth10Bps ?? 0))
   const depth = deep.slice(0, DEPTH_ROWS).map((p) => ({
     key: p.symbol,
     label: p.symbol,
@@ -108,7 +113,10 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
   const seconds = data.readGapMs / 1000
   const sample = t.sample
     .replace('{reads}', int(data.reads))
-    .replace('{gap}', seconds === 1 ? t.gap.one : t.gap.many.replace('{n}', String(Number(seconds.toFixed(1)))))
+    .replace(
+      '{gap}',
+      seconds === 1 ? t.gap.one : t.gap.many.replace('{n}', String(Number(seconds.toFixed(1)))),
+    )
     .replace('{asOf}', asOfText(data.asOf))
     .replace('{closed}', pct(data.closedAtSampleShare == null ? null : data.closedAtSampleShare * 100, 0))
 
@@ -133,9 +141,27 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
       />
 
       <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
-        <Kpi i={i + 1} label={t.kpi.spread.label} hint={t.kpi.spread.note} value={bps(spread('qfex'))} note={versus(spread('xyz'))} />
-        <Kpi i={i + 2} label={t.kpi.cost10k.label} hint={t.kpi.cost10k[basis]} value={bps(med('qfex', 'cost10kBps'))} note={versus(med('xyz', 'cost10kBps'))} />
-        <Kpi i={i + 3} label={t.kpi.cost100k.label} hint={t.kpi.cost100k[basis]} value={bps(med('qfex', 'cost100kBps'))} note={versus(med('xyz', 'cost100kBps'))} />
+        <Kpi
+          i={i + 1}
+          label={t.kpi.spread.label}
+          hint={t.kpi.spread.note}
+          value={bps(spread('qfex'))}
+          note={versus(spread('xyz'))}
+        />
+        <Kpi
+          i={i + 2}
+          label={t.kpi.cost10k.label}
+          hint={t.kpi.cost10k[basis]}
+          value={bps(med('qfex', 'cost10kBps'))}
+          note={versus(med('xyz', 'cost10kBps'))}
+        />
+        <Kpi
+          i={i + 3}
+          label={t.kpi.cost100k.label}
+          hint={t.kpi.cost100k[basis]}
+          value={bps(med('qfex', 'cost100kBps'))}
+          note={versus(med('xyz', 'cost100kBps'))}
+        />
         <Kpi
           i={i + 4}
           label={t.kpi.wins.label}
@@ -144,13 +170,20 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
           note={
             <>
               {t.kpi.wins.of.replace('{n}', String(small.n))}
-              <span className="mt-1 block">{t.kpi.wins.large.replace('{wins}', String(large.wins)).replace('{n}', String(large.n))}</span>
+              <span className="mt-1 block">
+                {t.kpi.wins.large.replace('{wins}', String(large.wins)).replace('{n}', String(large.n))}
+              </span>
             </>
           }
         />
       </div>
-      <p className="text-ink-3 -mt-1 max-w-4xl text-xs text-pretty md:col-span-12 xl:-mt-3" aria-live="polite">
-        {basis === 'book' ? t.basis.bookNote : t.basis.feeNote.replace('{qfex}', data.feeBasis.qfex).replace('{xyz}', data.feeBasis.xyz)}
+      <p
+        className="text-ink-3 -mt-1 max-w-4xl text-xs text-pretty md:col-span-12 xl:-mt-3"
+        aria-live="polite"
+      >
+        {basis === 'book'
+          ? t.basis.bookNote
+          : t.basis.feeNote.replace('{qfex}', data.feeBasis.qfex).replace('{xyz}', data.feeBasis.xyz)}
       </p>
 
       <Card
@@ -162,7 +195,13 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         className="md:col-span-12 xl:col-span-5"
       >
         <Draw className="flex flex-1 flex-col">
-          <PairedBars rows={depth} ariaLabel={t.depth.title} a={{ label: venues.qfex.label }} b={{ label: venues.xyz.label }} className="flex-1 justify-between" />
+          <PairedBars
+            rows={depth}
+            ariaLabel={t.depth.title}
+            a={{ label: venues.qfex.label }}
+            b={{ label: venues.xyz.label }}
+            className="flex-1 justify-between"
+          />
         </Draw>
       </Card>
       <CostDotsCard pairs={pairs} basis={basis} i={i + 6} className="md:col-span-12 xl:col-span-7" />
@@ -178,7 +217,10 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         actions={
           <Button onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-controls="execution-table">
             {open ? common.table.hide : common.table.show}
-            <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
+            <ChevronDown
+              aria-hidden="true"
+              className={cn('size-4 transition-transform duration-200', open && 'rotate-180')}
+            />
           </Button>
         }
       >
@@ -189,18 +231,39 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
 }
 
 /** Cost per ticker on both venues, as dumbbells on one basis-point scale. */
-function CostDotsCard({ pairs, basis, i, className }: { pairs: Pair[]; basis: Basis; i?: number; className?: string }) {
+function CostDotsCard({
+  pairs,
+  basis,
+  i,
+  className,
+}: {
+  pairs: Pair[]
+  basis: Basis
+  i?: number
+  className?: string
+}) {
   const [metric, setMetric] = useState<Metric>('cost10kBps')
   const { rows, max, ticks, off, floor } = useMemo(() => {
-    const read = (row: ExecutionRow | null) => (metric === 'spreadBps' ? (row?.spreadBps ?? null) : cost(row, metric, basis))
+    const read = (row: ExecutionRow | null) =>
+      metric === 'spreadBps' ? (row?.spreadBps ?? null) : cost(row, metric, basis)
     const flag = (row: ExecutionRow | null) => metric !== 'spreadBps' && bounded(row, metric)
     const list = pairs
-      .map((p) => ({ key: p.symbol, label: p.symbol, a: read(p.qfex), b: read(p.xyz), aBound: flag(p.qfex), bBound: flag(p.xyz) }))
+      .map((p) => ({
+        key: p.symbol,
+        label: p.symbol,
+        a: read(p.qfex),
+        b: read(p.xyz),
+        aBound: flag(p.qfex),
+        bBound: flag(p.xyz),
+      }))
       .filter((r) => r.a != null || r.b != null)
       .sort((x, y) => (x.a ?? Infinity) - (y.a ?? Infinity))
       .map((r) => ({ ...r, aText: atLeast(num(r.a), r.aBound), bText: atLeast(num(r.b), r.bBound) }))
     // One thin book can cost many times the rest. Scale to the next reading and pin the outlier to the edge.
-    const sorted = list.flatMap((r) => [r.a, r.b]).filter((v): v is number => v != null).sort((x, y) => y - x)
+    const sorted = list
+      .flatMap((r) => [r.a, r.b])
+      .filter((v): v is number => v != null)
+      .sort((x, y) => y - x)
     const top = Math.max(sorted.length > 1 && sorted[0] > sorted[1] * 2 ? sorted[1] : (sorted[0] ?? 0), 1)
     const step = [1, 2, 5, 10, 20, 50, 100].find((s) => top / s <= 5) ?? 200
     const limit = Math.ceil(top / step) * step
@@ -209,7 +272,10 @@ function CostDotsCard({ pairs, basis, i, className }: { pairs: Pair[]; basis: Ba
       off: sorted[0] > limit,
       floor: list.some((r) => r.aBound || r.bBound),
       max: limit,
-      ticks: Array.from({ length: Math.round(limit / step) + 1 }, (_, k) => ({ at: k * step, label: k === Math.round(limit / step) ? bps(k * step, 0) : String(k * step) })),
+      ticks: Array.from({ length: Math.round(limit / step) + 1 }, (_, k) => ({
+        at: k * step,
+        label: k === Math.round(limit / step) ? bps(k * step, 0) : String(k * step),
+      })),
     }
   }, [pairs, metric, basis])
 
@@ -238,7 +304,14 @@ function CostDotsCard({ pairs, basis, i, className }: { pairs: Pair[]; basis: Ba
     >
       {/* Drawn in once. Changing the measure or the basis moves the dots at once, with no replay. */}
       <Draw className="flex flex-1 flex-col justify-center">
-        <DotPlot rows={rows} max={max} ticks={ticks} ariaLabel={t.dots.title} a={{ label: venues.qfex.label }} b={{ label: venues.xyz.label }} />
+        <DotPlot
+          rows={rows}
+          max={max}
+          ticks={ticks}
+          ariaLabel={t.dots.title}
+          a={{ label: venues.qfex.label }}
+          b={{ label: venues.xyz.label }}
+        />
       </Draw>
     </Card>
   )
@@ -250,7 +323,13 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
   const h = t.table.hints
   const muted = (text: string) => <span className="text-ink-2">{text}</span>
   const columns: Column<ExecutionRow>[] = [
-    { key: 'symbol', header: c.symbol, w: 112, sort: (r) => r.symbol, cell: (r) => <span className="text-ink font-semibold">{r.symbol}</span> },
+    {
+      key: 'symbol',
+      header: c.symbol,
+      w: 112,
+      sort: (r) => r.symbol,
+      cell: (r) => <span className="text-ink font-semibold">{r.symbol}</span>,
+    },
     {
       key: 'venue',
       header: c.venue,
@@ -263,9 +342,33 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
         </span>
       ),
     },
-    { key: 'session', header: c.session, hint: h.session, w: 120, sort: (r) => (r.session ? SESSION_RANK[r.session] : null), cell: (r) => <SessionBadge session={r.session} /> },
-    { key: 'spread', header: c.spread, align: 'right', w: 96, firstDir: 'asc', sort: (r) => r.spreadBps, cell: (r) => bps(r.spreadBps) },
-    { key: 'book10k', header: c.book10k, hint: h.book, align: 'right', w: 136, firstDir: 'asc', sort: (r) => cost(r, 'cost10kBps', 'book'), cell: (r) => bps(cost(r, 'cost10kBps', 'book')) },
+    {
+      key: 'session',
+      header: c.session,
+      hint: h.session,
+      w: 120,
+      sort: (r) => (r.session ? SESSION_RANK[r.session] : null),
+      cell: (r) => <SessionBadge session={r.session} />,
+    },
+    {
+      key: 'spread',
+      header: c.spread,
+      align: 'right',
+      w: 96,
+      firstDir: 'asc',
+      sort: (r) => r.spreadBps,
+      cell: (r) => bps(r.spreadBps),
+    },
+    {
+      key: 'book10k',
+      header: c.book10k,
+      hint: h.book,
+      align: 'right',
+      w: 136,
+      firstDir: 'asc',
+      sort: (r) => cost(r, 'cost10kBps', 'book'),
+      cell: (r) => bps(cost(r, 'cost10kBps', 'book')),
+    },
     {
       key: 'book100k',
       header: c.book100k,
@@ -276,10 +379,52 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
       sort: (r) => cost(r, 'cost100kBps', 'book'),
       cell: (r) => atLeast(bps(cost(r, 'cost100kBps', 'book')), r.cost100kLowerBound),
     },
-    { key: 'fee', header: c.fee, hint: h.fee, align: 'right', w: 104, firstDir: 'asc', sort: (r) => r.takerFeeBps, cell: (r) => muted(bps(r.takerFeeBps)) },
-    { key: 'total10k', header: c.total10k, hint: h.total, align: 'right', w: 128, firstDir: 'asc', sort: (r) => r.cost10kBps, cell: (r) => muted(bps(r.cost10kBps)) },
-    { key: 'total100k', header: c.total100k, hint: h.total, align: 'right', w: 136, firstDir: 'asc', sort: (r) => r.cost100kBps, cell: (r) => muted(atLeast(bps(r.cost100kBps), r.cost100kLowerBound)) },
-    { key: 'depth', header: c.depth, align: 'right', w: 128, sort: (r) => r.depth10Bps, cell: (r) => atLeast(usd(r.depth10Bps), r.depthLowerBound) },
+    {
+      key: 'fee',
+      header: c.fee,
+      hint: h.fee,
+      align: 'right',
+      w: 104,
+      firstDir: 'asc',
+      sort: (r) => r.takerFeeBps,
+      cell: (r) => muted(bps(r.takerFeeBps)),
+    },
+    {
+      key: 'total10k',
+      header: c.total10k,
+      hint: h.total,
+      align: 'right',
+      w: 128,
+      firstDir: 'asc',
+      sort: (r) => r.cost10kBps,
+      cell: (r) => muted(bps(r.cost10kBps)),
+    },
+    {
+      key: 'total100k',
+      header: c.total100k,
+      hint: h.total,
+      align: 'right',
+      w: 136,
+      firstDir: 'asc',
+      sort: (r) => r.cost100kBps,
+      cell: (r) => muted(atLeast(bps(r.cost100kBps), r.cost100kLowerBound)),
+    },
+    {
+      key: 'depth',
+      header: c.depth,
+      align: 'right',
+      w: 128,
+      sort: (r) => r.depth10Bps,
+      cell: (r) => atLeast(usd(r.depth10Bps), r.depthLowerBound),
+    },
   ]
-  return <DataTable caption={t.table.title} columns={columns} rows={rows} rowKey={(r) => `${r.symbol}-${r.venue}`} initialSort={{ key: 'symbol', dir: 'asc' }} />
+  return (
+    <DataTable
+      caption={t.table.title}
+      columns={columns}
+      rows={rows}
+      rowKey={(r) => `${r.symbol}-${r.venue}`}
+      initialSort={{ key: 'symbol', dir: 'asc' }}
+    />
+  )
 }
