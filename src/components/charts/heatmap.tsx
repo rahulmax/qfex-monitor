@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type CSSProperties } from 'react'
 import { hours as copy } from '@/content/copy'
+import { cn } from '@/lib/cn'
 import type { HourCell } from '@/data/types'
 import { usd } from '@/lib/format'
 import { Draw } from '@/components/ui/draw'
@@ -66,10 +67,13 @@ export function Heatmap({ cells }: { cells: HourCell[] }) {
                   className="aspect-[2/3] p-px sm:aspect-square sm:p-0.5"
                   onMouseEnter={() => setHover(cell)}
                 >
-                  <div
-                    className="draw-fade size-full rounded-xs sm:rounded-sm"
-                    style={{ background: tint(level(cell?.vol ?? 0, max)), '--n': (dow + hour) * 14 } as CSSProperties}
-                  />
+                  {/* The well gives the grid its shape before the tints fade in. The busiest hour gets a soft halo. */}
+                  <div className="bg-grey-850 size-full rounded-xs sm:rounded-sm">
+                    <div
+                      className={cn('draw-fade size-full rounded-[inherit]', cell && cell === peak && 'shadow-peak relative z-[1]')}
+                      style={{ background: tint(level(cell?.vol ?? 0, max)), '--n': (dow + hour) * 14 } as CSSProperties}
+                    />
+                  </div>
                 </div>
               )),
             )}

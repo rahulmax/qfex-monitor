@@ -114,7 +114,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
                     <Icon
                       aria-hidden="true"
                       strokeWidth={1.75}
-                      className={cn('size-4 shrink-0 transition-colors duration-150', active ? 'text-accent-400' : 'text-ink-3')}
+                      className={cn('size-4 shrink-0 transition-colors duration-150', active ? 'text-accent-400 halo' : 'text-ink-3')}
                     />
                     {item.label}
                   </Link>

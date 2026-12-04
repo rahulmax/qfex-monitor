@@ -169,3 +169,24 @@ New data
 - Execution: `closedAtSampleShare`, per-row `session`, `readGapMs`.
 
 Not built, and why: hourly spread/depth time series (needs a sampler that stores history; no store in this app), trader counts (no public source), liquidations (no public source), per-market OI history (QFEX per-symbol history endpoints return empty).
+
+## 2026-12-04 · ui, loaders and surface polish
+
+No change to page structure, widget order, data or copy. No text added. No single-sided borders added.
+
+Loading
+- Found the layout shift: the loading shell is in every prerendered page, and when it paints before the content the footer shows above the fold, then jumps. Measured with the stream paused 600ms: 0.105 on Method, 0.085 on Overview (old build). Now 0.000 on all nine pages. It was not the "On this page" rail.
+- Each route has its own `loading.tsx` in the page's real grid, at least one screen tall. The Overview moved into `src/app/(overview)/` (same URL), because a root `loading.tsx` is the outer placeholder for every route and showed the Overview's shape on all of them.
+- `src/components/ui/skeleton.tsx` rewritten: `Bone`, `SkeletonPage`, `HeaderBones`, `KpiBones`, `CardBones`, `PlotGhost`, `PlotBones`, `RingBones`, `TableBones`, `BarListBones`, `HeatBones`, `CalendarBones`, `TextBones`. Held back 240ms, opacity pulse (1.6s), still under reduced motion. The moving sheen is gone.
+- Inside a loaded page: time and bar charts show a gridline ghost until recharts has measured itself; the donut a thin ring; split bars their track; heatmap cells their wells.
+- KPI figures: the gap was the settle animation trailing the card, not missing data. The first character now leaves 20ms after its card (was 80ms), 18ms apart (was 24ms), 380ms (was 420ms). No bar in the tile itself: with a 240ms hold it could only ever flash.
+- `NavProgress`: a 2px accent bar at the top, shown only if a page takes longer than 150ms after a click. No library; transform and opacity only.
+
+Surface
+- Page: a 4% accent wash from the top. Lead tile on Overview and Market share: `surface-hero` (accent wash behind the figure, accent tint in the shadow).
+- Hover, fine pointers only: KPI tiles and the lead tile go up one elevation step (`lift`, 120ms, nothing moves); bar-list rows get a raised fill behind them (`row-lift`).
+- Lead figure on Overview ($519M) and Market share (3.88%) counts up in 600ms, once, only if it is still fading in when the script arrives.
+- A lone accent line or area has a faint halo; area fill is 36% at the line (was 30%) with a longer tail. The hover crosshair and dot were already there.
+- Segmented thumb has a brighter top edge. The current nav icon has a faint halo. The busiest heatmap cell has a hairline and a soft halo.
+- Donut segments already had 2px gaps; unchanged.
+- `docs/DESIGN.md`: Loading section, elevation and hover rules, the rationed-glow rule (replaces "no glow"), the no-single-sided-borders rule. Shots refreshed for all nine pages at 1440 and 390. typecheck, lint and build pass. Not deployed.

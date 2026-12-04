@@ -533,7 +533,8 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>((props, ref) 
     activeLegend: string | undefined
     category: string
   }) => {
-    const stopOpacity = activeDot || (activeLegend && activeLegend !== category) ? 0.1 : 0.3
+    // 36% at the line, down to nothing at the axis.
+    const stopOpacity = activeDot || (activeLegend && activeLegend !== category) ? 0.1 : 0.36
 
     switch (fillType) {
       case 'none':
@@ -541,8 +542,9 @@ const AreaChart = React.forwardRef<HTMLDivElement, AreaChartProps>((props, ref) 
       case 'gradient':
         return (
           <>
-            <stop offset="5%" stopColor="currentColor" stopOpacity={stopOpacity} />
-            <stop offset="95%" stopColor="currentColor" stopOpacity={0} />
+            <stop offset="0%" stopColor="currentColor" stopOpacity={stopOpacity} />
+            <stop offset="45%" stopColor="currentColor" stopOpacity={stopOpacity * 0.36} />
+            <stop offset="100%" stopColor="currentColor" stopOpacity={0} />
           </>
         )
       case 'solid':

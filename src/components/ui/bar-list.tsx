@@ -42,7 +42,8 @@ type BarListProps = {
 /**
  * Horizontal capped bars. The label and its value sit together on one line,
  * the bar runs underneath: an even body with a bright tick on the end. The body
- * does not fade, so a short bar still shows where it starts.
+ * does not fade, so a short bar still shows where it starts. The row under the
+ * pointer gets a raised fill behind it, as table rows do.
  */
 export function BarList({ items, max, ranked = false, className, ariaLabel }: BarListProps) {
   const top = max ?? Math.max(...items.map((item) => item.value), 0)
@@ -72,7 +73,7 @@ export function BarList({ items, max, ranked = false, className, ariaLabel }: Ba
           </>
         )
         return (
-          <li key={item.key}>
+          <li key={item.key} className="row-lift">
             {item.href ? (
               <Link href={item.href} className="group block rounded-sm">
                 {row}

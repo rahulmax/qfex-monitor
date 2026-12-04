@@ -47,9 +47,9 @@ export default async function SharePage() {
     <RangeProvider>
       <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} actions={<RangeSelect />} />
       <Grid>
-        <Card i={1} className="md:col-span-12 xl:col-span-5">
+        <Card i={1} hero className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.share.label}</p>
-          <Figure value={pct(qfexShare == null ? null : qfexShare * 100, 2)} size="xl" settle i={1} className="mt-2" />
+          <Figure value={pct(qfexShare == null ? null : qfexShare * 100, 2)} size="xl" count i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 max-w-sm text-xs">{t.kpi.share.note}</p>
           <div className="mt-auto flex flex-col gap-3 pt-6">
             <Draw>

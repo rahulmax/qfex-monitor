@@ -4,6 +4,7 @@ import { FORMATTERS, type FormatKey } from '@/lib/format'
 import { DOT } from '@/lib/series'
 import { cn } from '@/lib/cn'
 import { Draw } from '@/components/ui/draw'
+import { PlotGhost } from '@/components/ui/skeleton'
 import { ChartTip } from './chart-tip'
 import { BarChart, type TooltipProps } from './tremor/BarChart'
 import type { SeriesDef } from './time-series'
@@ -69,7 +70,8 @@ export function CategoryBars({
 
   return (
     <Draw className={className}>
-      <div role="img" aria-label={ariaLabel}>
+      <div role="img" aria-label={ariaLabel} className="plot">
+        <PlotGhost cover gutter={yAxisWidth} className="ghost held" />
         <BarChart
           data={data}
           index={index}

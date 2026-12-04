@@ -19,8 +19,10 @@ export function CategoryBar({ segments, ariaLabel, size = 'sm', className }: Cat
     <div
       role="img"
       aria-label={`${ariaLabel}: ${summary}`}
-      className={cn('flex w-full gap-0.5', size === 'sm' ? 'h-1.5' : 'h-3', className)}
+      className={cn('relative flex w-full gap-0.5', size === 'sm' ? 'h-1.5' : 'h-3', className)}
     >
+      {/* The empty track, until the parts draw in. */}
+      <span aria-hidden="true" className="ghost-mark held bg-grey-900 absolute inset-0 rounded-xs" />
       {parts.map((s, k) => (
         <span
           key={s.key}

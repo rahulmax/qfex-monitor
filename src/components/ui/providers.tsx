@@ -3,6 +3,7 @@
 import * as Tooltip from '@radix-ui/react-tooltip'
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
+import { NavProgress } from './nav-progress'
 
 /** Long enough for the first page's staggered entrance and settling figures to finish. */
 const ENTRANCE_MS = 1600
@@ -36,6 +37,7 @@ export function Providers({ children }: { children: ReactNode }) {
   useMotionFlags()
   return (
     <Tooltip.Provider delayDuration={250} skipDelayDuration={500}>
+      <NavProgress />
       {children}
     </Tooltip.Provider>
   )

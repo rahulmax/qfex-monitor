@@ -168,6 +168,8 @@ export function ClassMix({ totals }: { totals: ClassTotal[] }) {
     <div className="@container flex flex-1 flex-col justify-center">
       <div className="flex flex-col items-center gap-6 @md:flex-row @md:gap-8">
       <Draw className="relative shrink-0">
+        {/* A thin ring at the donut's size, until the donut draws. */}
+        <span aria-hidden="true" className="ghost-mark held border-grey-50/12 absolute inset-0 rounded-full border-8" />
         <DonutChart
           data={data}
           category="name"

@@ -17,6 +17,8 @@ type CardProps = {
   className?: string
   bodyClassName?: string
   flush?: boolean
+  /** The lead tile of a page: a soft wash of the accent behind its figure, and one elevation step under the pointer. */
+  hero?: boolean
   children?: ReactNode
   as?: 'section' | 'article' | 'div'
   id?: string
@@ -34,6 +36,7 @@ export function Card({
   className,
   bodyClassName,
   flush = false,
+  hero = false,
   children,
   as: Tag = 'section',
   id,
@@ -44,7 +47,7 @@ export function Card({
       id={id}
       aria-labelledby={title && headingId ? headingId : undefined}
       style={{ '--i': i } as CSSProperties}
-      className={cn('surface-card enter flex min-w-0 flex-col', !flush && 'p-4 sm:p-6', className)}
+      className={cn(hero ? 'surface-hero lift' : 'surface-card', 'enter flex min-w-0 flex-col', !flush && 'p-4 sm:p-6', className)}
     >
       {title || actions ? (
         <header className={cn('flex flex-wrap items-start justify-between gap-x-6 gap-y-3', flush && 'p-4 pb-0 sm:p-6 sm:pb-0')}>

@@ -31,7 +31,9 @@ Rules:
 - Colour follows the entity. Asset classes are always US stocks accent, world stocks periwinkle, commodities amber, indices sky, currencies rose, in that order (`src/lib/series.ts`). Venues: QFEX accent, trade.xyz periwinkle, the rest grey.
 - Text never wears a series colour. A dot beside the label carries identity. The one exception is signed profit and loss.
 - The class palette passes the dataviz validator for adjacent pairs (stacks, donut) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
-- No gradients on text, no glow, no purple.
+- No gradients on text, no purple.
+- Glow is rationed. A faint halo in the accent (`halo`, `halo-line`, `shadow-peak`) marks the one thing in a view that is "on": the current page's nav icon, a lone accent line or area, the busiest cell of the heatmap. Six pixels of blur at under half strength; never on text, never on a second series, never in another hue.
+- The accent may tint a surface in two places only: a wash on the page background (4% at the top, gone by mid-screen) and behind the lead figure of a page (`surface-hero`, 8% in the corner). Both are radial and fade to nothing; neither has an edge.
 - Contrast: anything that carries information is `ink-3` or brighter, which clears 4.5:1 on every surface text sits on (card, raised, popover). `ink-4` clears 4.5:1 on a card only, so it stays off raised controls and popovers.
 
 ## Type
@@ -64,6 +66,10 @@ Rules for numbers:
 - Radius: 2 (bars), 6, 8, 12 (controls), 16, 22 (cards).
 - Light comes from above. `e0` is a well (inset). `e1` card, `e2` raised control, `e3` popover, `e4` sheet: each is a 1px top highlight plus a soft shadow that deepens with height. Utilities: `surface-well`, `surface-card`, `surface-raised`, `surface-pop`.
 
+- The lead tile of a page is `surface-hero`: the card, plus the accent wash and an accent tint in its top highlight and its shadow. One per page (Overview: 24-hour volume; Market share: the share figure).
+- One elevation step under the pointer. KPI tiles and the lead tile carry `lift`: a layer with the next shadow up and a 2% lighter face fades in over 120ms. Nothing moves, because a tile that rose would read as a button. Rows in a bar list carry `row-lift`: a raised fill fades in behind the row, the same idea as the table row hover. Both are opacity only, so they can be interrupted, and both sit under `(hover: hover) and (pointer: fine)`.
+- The selected segment of a segmented control is `surface-thumb`: raised, with a brighter top edge (17% against 9%) so it reads as the one lit key in the well.
+- No single-sided borders as decoration: no accent bar on one edge of a card, row or tab, no rule along one side for emphasis. Emphasis is a fill, a shadow or a halo, which go all the way round. Hairlines between table rows and list entries are structure, not decoration, and stay.
 - Selection is a fill, not an edge. The current page in the nav is a raised fill with `ink` text and an accent icon; there is no accent bar on the side. The same goes for segmented controls and filter chips.
 - Tables: 13px cells, 12px headers in `ink-3`, 40 or 48px rows, a `line` hairline under every row. Tooltips and hints are 13px on a popover surface with `ink` values.
 
@@ -99,9 +105,12 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out`
 | --- | --- |
 | Cards, first page of a visit | Fade and 8px rise, 280ms, staggered 45ms by `--i` |
 | Cards, every later page | One 160ms fade, no rise, no stagger |
-| KPI figures | Characters settle in turn (`settle`) on the first page. After that a figure that changes re-settles in 200ms with no stagger, and only the characters that changed move. |
+| KPI figures | Characters settle in turn (`settle`, 380ms, 18ms apart) on the first page. The first character leaves 20ms after its card, so a tile is never up with an empty figure. After that a figure that changes re-settles in 200ms with no stagger, and only the characters that changed move. |
+| Lead figure | Counts up from zero in 600ms (`CountUp`, quartic ease-out), once, on the first page of a visit. The server sends the final value; the count starts only if the figure is still fading in when the script arrives, so a number already on screen never drops back to zero. No count under reduced motion. |
 | Chart series | Draw in once when first scrolled into view on the first page (`Draw`, 900ms). Range changes, toggles and later pages are instant. |
-| Loading skeleton | Held back 240ms, so a fast page never flashes it |
+| Loading skeleton | Held back 240ms, then a 240ms fade. Bars pulse in opacity, 1.6s there and back. See Loading. |
+| Page progress bar | 2px accent bar at the top. Appears 150ms after a click on an internal link if the page has not arrived, creeps to 82% (`scaleX`), finishes in 180ms and fades. |
+| Hover lift | 120ms `--ease-out`, opacity only |
 | Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard and on first paint |
 | Pressables | `scale(0.97)` on `:active`, 140ms |
 | Hover | Only under `(hover: hover) and (pointer: fine)` |
@@ -111,6 +120,18 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out`
 `Providers` sets two flags on the root element: `data-loaded` once the first entrance is over, `data-nav` once the visitor has moved to another page. The stylesheet shortens the entrance under the first and turns chart draw-in off under the second. Only timing and distance change, never the animation name, so nothing already on screen replays when a flag lands.
 
 Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-motion` everything becomes a short fade.
+
+## Loading
+
+Pages are prerendered, so most visits never see a placeholder. The ones that do are a cold regeneration, a slow connection, and a slow device between first paint and the scripts arriving.
+
+- Every route has its own `loading.tsx`, built from the shapes in `src/components/ui/skeleton.tsx`, in the same grid as the page. There is no shared root placeholder: the Overview sits in the `(overview)` route group so that its placeholder is not the outer one for every other page.
+- A placeholder is at least one screen tall (`SkeletonPage`), so the footer never appears above the fold and then jumps. With a short placeholder that jump was a layout shift of 0.09 to 0.11 on any page whose shell painted before its content.
+- Held back 240ms (`held`). A page that arrives quickly never flashes one.
+- Bars (`Bone`) are darker than the card they sit on (`grey-900`), lighter than the page (`grey-800`), and sized to the line of text they replace. They pulse in opacity only. Dense grids (heatmap cells, tracks) hold still. Under reduced motion nothing pulses.
+- Shapes, not words: a KPI is a label bar, a figure bar at the figure's height and 60% width, and a context bar. A chart is its gridlines and axis ticks, with no series (`PlotGhost`). A table is a header row and rows of cell bars, with a narrow pill for a sparkline column. A donut or gauge is a thin ring at 12%. The heatmap is 7 by 24 wells. The calendar is three dates with two to four rows each.
+- Inside a loaded page, a mark that waits for its script keeps its frame. Time and bar charts show `PlotGhost` under the plot until recharts has measured itself (`.plot:has(.recharts-wrapper)` hides it). The donut shows a ring, a split bar its track, heatmap cells their wells (`ghost-mark`, hidden once the chart draws).
+- Placeholders carry no text. The page announces "Loading" once, through `role="status"`.
 
 ## Copy
 

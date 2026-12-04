@@ -39,9 +39,9 @@ export default async function OverviewPage() {
 
       <Grid>
         {/* The headline: one large figure, its week in context, and the last 30 days as bars. */}
-        <div style={{ '--i': 1 } as React.CSSProperties} className="surface-card enter flex flex-col p-4 sm:p-6 md:col-span-12 xl:col-span-5">
+        <div style={{ '--i': 1 } as React.CSSProperties} className="surface-hero lift enter flex flex-col p-4 sm:p-6 md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{t.kpi.vol24h.label}</p>
-          <Figure value={usd(o.vol24h)} size="xl" settle i={1} className="mt-2" />
+          <Figure value={usd(o.vol24h)} size="xl" count i={1} className="mt-2" />
           <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
             <span className="text-ink-3">{t.kpi.vol7d.label}</span>
             <span className="num text-ink font-semibold">{usd(o.vol7d)}</span>

@@ -8,6 +8,7 @@ import { DOT } from '@/lib/series'
 import { Draw } from '@/components/ui/draw'
 import { Empty } from '@/components/ui/empty'
 import { sliceRange, useRange } from '@/components/ui/range'
+import { PlotGhost } from '@/components/ui/skeleton'
 import { ChartTip } from './chart-tip'
 import { AreaChart } from './tremor/AreaChart'
 import { BarChart, type TooltipProps } from './tremor/BarChart'
@@ -133,7 +134,13 @@ export function TimeChart({
   return (
     <Draw className={cn(fill && 'xl:flex xl:flex-1 xl:flex-col', className)}>
       {unit ? <p className="num text-ink-3 mb-2 text-xs">{unit}</p> : null}
-      <div role="img" aria-label={ariaLabel} className={cn(fill && 'xl:min-h-0 xl:flex-1')}>
+      {/* A lone line or area gets a faint halo. The ghost holds the gridlines until the chart has measured itself. */}
+      <div
+        role="img"
+        aria-label={ariaLabel}
+        className={cn('plot', fill && 'xl:min-h-0 xl:flex-1', series.length === 1 && (kind === 'line' || kind === 'area') && 'halo-line')}
+      >
+        <PlotGhost cover axis={showXAxis} className="ghost held" />
         {kind === 'line' ? (
           <LineChart {...shared} autoMinValue={autoMin} connectNulls={false} />
         ) : kind === 'area' ? (

@@ -52,7 +52,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
           transition: byKeyboard.current ? 'none' : 'transform 220ms var(--ease-out)',
         }}
       >
-        <span className="surface-raised block size-full rounded-md" />
+        <span className="surface-thumb block size-full rounded-md" />
       </span>
       {options.map((option) => (
         <ToggleGroup.Item
