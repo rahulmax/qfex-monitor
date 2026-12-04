@@ -301,7 +301,7 @@
 @keyframes enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(var(--enter-rise, 8px));
   }
   to {
     opacity: 1;
@@ -494,6 +494,31 @@ dialog.sheet[open]::backdrop {
 
 .recharts-cartesian-grid line {
   shape-rendering: crispEdges;
+}
+
+/*
+ * The staggered entrance and the chart draw-in play once, on the first page a
+ * visitor loads. Moving between pages happens often, so after that a page
+ * fades in as one piece and its charts arrive drawn. The flags are set by
+ * Providers. Only timing and distance change here, never the animation name,
+ * so nothing already on screen replays when a flag lands.
+ */
+[data-loaded] .enter {
+  --enter-rise: 0px;
+  animation-duration: var(--dur-fast);
+  animation-delay: 0ms;
+}
+
+/* A figure that changes after load re-settles at once, without the entrance stagger. */
+[data-loaded] .settle > span {
+  animation-duration: 200ms;
+  animation-delay: calc(var(--c, 0) * 10ms);
+}
+
+[data-nav] [data-draw] :is(.draw-x, .draw-y, .draw-w, .draw-fade, .draw-ring),
+[data-nav] [data-draw] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
+  opacity: 1;
+  animation: none;
 }
 
 /* Reduced motion: keep fades, drop movement. */

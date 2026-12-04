@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import { funding as t } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { classes, funding as t } from '@/content/copy'
+import { getSnapshot } from '@/data'
 import { int, niceMax, pct, pctParts } from '@/lib/format'
+import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { Bullet } from '@/components/charts/bullet'
 import { FundingHistogram, FundingTable } from '@/components/pages/funding-panels'
 import { Card, Grid } from '@/components/ui/card'
@@ -45,6 +46,12 @@ export default async function FundingPage() {
   const gap = avg != null && data.tbill != null ? avg - data.tbill : null
   const positive = rates.filter((r) => r > 0).length
   const paused = snapshot.markets.length - withFunding.length
+  // The same open-interest weighting as the headline average, one asset class at a time.
+  const byClass = CLASS_ORDER.flatMap((cls) => {
+    const held = withFunding.filter((m) => m.class === cls && m.oi > 0)
+    const oi = held.reduce((sum, m) => sum + m.oi, 0)
+    return oi > 0 ? [{ cls, apr: held.reduce((sum, m) => sum + (m.fundingApr as number) * m.oi, 0) / oi }] : []
+  })
   const byRate = [...withFunding].sort((a, b) => (b.fundingApr ?? 0) - (a.fundingApr ?? 0))
 
   const top = niceMax(Math.max(avg ?? 0, data.tbill ?? 0, q3 ?? 0, 1))
@@ -93,6 +100,16 @@ export default async function FundingPage() {
               ariaLabel={t.bullet.aria.replace('{avg}', pct(avg, 2, true)).replace('{tbill}', pct(data.tbill, 2)).replace('{median}', pct(med, 2, true))}
             />
           </Draw>
+          {byClass.length > 1 ? (
+            <div className="border-line mt-6 border-t pt-4">
+              <p className="text-ink-3 text-xs">{t.bullet.byClass}</p>
+              <StatRow className="mt-3">
+                {byClass.map((row) => (
+                  <Stat key={row.cls} size="sm" label={classes[row.cls].label} dot={CLASS_DOT[row.cls]} value={pct(row.apr, 2, true)} />
+                ))}
+              </StatRow>
+            </div>
+          ) : null}
         </Card>
 
         <Card

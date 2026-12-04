@@ -20,13 +20,13 @@ export type BarItem = {
 export type BarTone = 'accent' | 'peri' | 'amber' | 'sky' | 'rose' | 'silver' | 'steel'
 
 const TONES: Record<BarTone, { body: string; cap: string }> = {
-  accent: { body: 'bg-accent-400/30', cap: 'bg-accent-400' },
-  peri: { body: 'bg-peri-400/30', cap: 'bg-peri-400' },
-  amber: { body: 'bg-amber-400/30', cap: 'bg-amber-400' },
-  sky: { body: 'bg-sky-400/30', cap: 'bg-sky-400' },
-  rose: { body: 'bg-rose-400/30', cap: 'bg-rose-400' },
-  silver: { body: 'bg-grey-300/30', cap: 'bg-grey-300' },
-  steel: { body: 'bg-grey-500/40', cap: 'bg-grey-400' },
+  accent: { body: 'bg-linear-to-r from-accent-400/15 to-accent-400/55', cap: 'bg-accent-400' },
+  peri: { body: 'bg-linear-to-r from-peri-400/15 to-peri-400/55', cap: 'bg-peri-400' },
+  amber: { body: 'bg-linear-to-r from-amber-400/15 to-amber-400/55', cap: 'bg-amber-400' },
+  sky: { body: 'bg-linear-to-r from-sky-400/15 to-sky-400/55', cap: 'bg-sky-400' },
+  rose: { body: 'bg-linear-to-r from-rose-400/15 to-rose-400/55', cap: 'bg-rose-400' },
+  silver: { body: 'bg-linear-to-r from-grey-300/15 to-grey-300/55', cap: 'bg-grey-300' },
+  steel: { body: 'bg-linear-to-r from-grey-500/25 to-grey-500/60', cap: 'bg-grey-400' },
 }
 
 type BarListProps = {

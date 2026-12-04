@@ -114,7 +114,7 @@ export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?:
     const pick = (o: Overlap) => (metric === 'oi' ? { a: o.qfexOi, b: o.xyzOi } : { a: o.qfexVol24h, b: o.xyzVol24h })
     return [...overlap]
       .sort((x, y) => pick(y).a - pick(x).a)
-      .slice(0, 8)
+      .slice(0, 10)
       .map((o) => {
         const { a, b } = pick(o)
         return { key: o.symbol, label: o.symbol, a, b, aText: usd(a), bText: usd(b), ratio: b > 0 ? a / b : null }
@@ -149,7 +149,7 @@ export function OverlapCard({ overlap, i, className }: { overlap: Overlap[]; i?:
         />
       }
     >
-      <Draw key={metric}>
+      <Draw>
         <PairedBars rows={rows} ariaLabel={t.overlap.title} a={{ label: venues.qfex.label }} b={{ label: venues.xyz.label }} />
       </Draw>
       <p className="sr-only">{rows.map((r) => `${r.label}: ${t.overlap.ratio.replace('{x}', times(r.ratio, 2))}`).join('. ')}</p>

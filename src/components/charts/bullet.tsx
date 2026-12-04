@@ -41,7 +41,7 @@ export function Bullet({ value, target, median, range, ticks, min, max, ariaLabe
         ) : null}
         <span className="absolute top-1/2 h-3 -translate-y-1/2" style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }}>
           <span className="draw-w absolute inset-0 flex" style={{ '--n': 120, justifyContent: value < 0 ? 'flex-start' : 'flex-end' } as CSSProperties}>
-            <span className="bg-accent-400/35 absolute inset-0 rounded-xs" />
+            <span className={cn('from-accent-400/15 to-accent-400/55 absolute inset-0 rounded-xs', value < 0 ? 'bg-linear-to-l' : 'bg-linear-to-r')} />
             <span className="bg-accent-400 relative -my-1 w-0.5 rounded-full" />
           </span>
         </span>

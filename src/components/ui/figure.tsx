@@ -31,7 +31,8 @@ function chars(text: string, from: number, className?: string) {
 export function Figure({ value, size = 'lg', settle = false, i = 0, className }: FigureProps) {
   const parts: FigureParts = typeof value === 'string' ? { prefix: '', int: value, frac: '', unit: '' } : value
   const text = `${parts.prefix}${parts.int}${parts.frac}${parts.unit}`
-  const word = parts.unit.trim().length > 1
+  // A unit that is a word (bps, pts) stands apart; a letter or sign (M, %, M+) sits against the number.
+  const word = /[a-z]{2,}/i.test(parts.unit)
   const minor = word ? parts.frac : `${parts.frac}${parts.unit}`
   const lead = parts.prefix.replace('$', '')
   const dollar = parts.prefix.includes('$')

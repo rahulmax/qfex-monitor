@@ -154,8 +154,8 @@ export const method = {
       {
         key: 'cost',
         term: 'Cost to trade',
-        body: 'What a market buy would cost right now, in basis points of the order. The order walks the ask side of the book until it is filled. The cost is the average fill price against the mid price, plus the taker fee. Each book is read three times, a second apart, and the median is kept. A blank means the book was too thin to fill the order.',
-        formula: ['cost = (average fill price ÷ mid price − 1) × 10,000 + taker fee'],
+        body: 'What a market buy would cost right now, in basis points of the order. The order walks the ask side of the book until it is filled. The book cost is the average fill price against the mid price. The page shows it alone by default, because the fee a trader pays depends on their tier. A control adds the taker fee read for each market. Each book is read three times, a second apart, and the median is kept. A blank means the book was too thin to fill the order.',
+        formula: ['book cost = (average fill price ÷ mid price − 1) × 10,000', 'cost with fee = book cost + taker fee'],
       },
       {
         key: 'qfexFee',

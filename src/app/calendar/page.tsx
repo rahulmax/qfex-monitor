@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import { calendar as t } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { dateDay, int, timeUtc, usdParts } from '@/lib/format'
 import { CalendarList } from '@/components/pages/calendar-list'
 import { Card, Grid } from '@/components/ui/card'

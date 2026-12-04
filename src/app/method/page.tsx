@@ -2,7 +2,7 @@ import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
 import { method as t } from '@/content/method'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { PageHeader } from '@/components/ui/page-header'
 
 export const metadata: Metadata = { title: t.title, description: t.description }

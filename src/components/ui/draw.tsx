@@ -30,7 +30,8 @@ export function Draw({ children, className }: { children: ReactNode; className?:
 
   useEffect(() => {
     if (state !== 'run') return
-    const id = setTimeout(() => setState('done'), 1800)
+    // The longest draw: 60 bars at 9ms apart, each 520ms.
+    const id = setTimeout(() => setState('done'), 1200)
     return () => clearTimeout(id)
   }, [state])
 

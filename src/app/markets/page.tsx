@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { classes, markets as t } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { int, share, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { MarketsTable } from '@/components/pages/markets-table'

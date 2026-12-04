@@ -29,6 +29,8 @@ type TimeChartProps = {
   /** Follow the page's range selector. */
   ranged?: boolean
   height?: keyof typeof HEIGHTS
+  /** On wide screens, grow past `height` to fill the card, so the plot ends level with its neighbour. */
+  fill?: boolean
   ariaLabel: string
   /** Label for a total row in the tooltip of a stack. */
   totalLabel?: string
@@ -49,6 +51,7 @@ export function TimeChart({
   kind,
   ranged = true,
   height = 'md',
+  fill = false,
   ariaLabel,
   totalLabel,
   showXAxis = true,
@@ -124,13 +127,13 @@ export function TimeChart({
     intervalType: 'preserveStartEnd' as const,
     maxValue: kind === 'percent' || autoMin ? undefined : niceMax(max),
     customTooltip: Tip,
-    className: cn('w-full', HEIGHTS[height]),
+    className: cn('w-full', HEIGHTS[height], fill && 'xl:h-full xl:min-h-104'),
   }
 
   return (
-    <Draw className={className}>
+    <Draw className={cn(fill && 'xl:flex xl:flex-1 xl:flex-col', className)}>
       {unit ? <p className="num text-ink-3 mb-2 text-2xs">{unit}</p> : null}
-      <div role="img" aria-label={ariaLabel}>
+      <div role="img" aria-label={ariaLabel} className={cn(fill && 'xl:min-h-0 xl:flex-1')}>
         {kind === 'line' ? (
           <LineChart {...shared} autoMinValue={autoMin} connectNulls={false} />
         ) : kind === 'area' ? (

@@ -49,6 +49,18 @@ function deepEqual<T>(obj1: T, obj2: T): boolean {
   return true
 }
 
+// A capped bar's body fades from the cap down to the baseline, so the lit end
+// carries the value and a field of bars never reads as a flat dark block.
+const BODY_NEAR_CAP = 0.62
+const BODY_AT_BASE = 0.14
+// Direction the bar grows in, then the gradient vector from its cap to its base.
+const BODY_FADES = [
+  ['up', 0, 0, 0, 1],
+  ['down', 0, 1, 0, 0],
+  ['right', 1, 0, 0, 0],
+  ['left', 0, 0, 1, 0],
+] as const
+
 const renderShape = (
   props: any,
   activeBar: any | undefined,
@@ -56,6 +68,7 @@ const renderShape = (
   layout: string,
   capped: boolean,
   gap: number,
+  body: string,
 ) => {
   const { fillOpacity, name, payload, value, index } = props
   let { x, width, y, height } = props
@@ -79,12 +92,12 @@ const renderShape = (
     if (!height || !width) return <g />
     return layout === 'horizontal' ? (
       <g className="draw-y" style={delay} opacity={opacity}>
-        <rect x={x} y={y} width={width} height={height} fillOpacity={0.3} />
+        <rect x={x} y={y} width={width} height={height} fill={`url(#${body}-${value < 0 ? 'down' : 'up'})`} />
         <rect x={x} y={value < 0 ? y + height - cap : y} width={width} height={Math.min(cap, height)} />
       </g>
     ) : (
       <g className="draw-w" style={delay} opacity={opacity}>
-        <rect x={x} y={y} width={width} height={height} fillOpacity={0.3} />
+        <rect x={x} y={y} width={width} height={height} fill={`url(#${body}-${value < 0 ? 'left' : 'right'})`} />
         <rect x={value < 0 ? x : x + width - cap} y={y} width={Math.min(cap, width)} height={height} />
       </g>
     )
@@ -592,6 +605,7 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
   const yAxisDomain = getYAxisDomain(autoMinValue, minValue, maxValue)
   const hasOnValueChange = !!onValueChange
   const stacked = type === 'stacked' || type === 'percent'
+  const chartId = React.useId().replace(/:/g, '')
 
   const prevActiveRef = React.useRef<boolean | undefined>(undefined)
   const prevLabelRef = React.useRef<string | undefined>(undefined)
@@ -660,6 +674,26 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
           layout={layout}
           barCategoryGap={barCategoryGap}
         >
+          {capped ? (
+            <defs>
+              {categories.flatMap((category, k) =>
+                BODY_FADES.map(([dir, x1, y1, x2, y2]) => (
+                  <linearGradient
+                    key={`${category}-${dir}`}
+                    id={`${chartId}-${k}-${dir}`}
+                    x1={x1}
+                    y1={y1}
+                    x2={x2}
+                    y2={y2}
+                    className={getColorClassName(categoryColors.get(category) as AvailableChartColorsKeys, 'text')}
+                  >
+                    <stop offset="0%" stopColor="currentColor" stopOpacity={BODY_NEAR_CAP} />
+                    <stop offset="100%" stopColor="currentColor" stopOpacity={BODY_AT_BASE} />
+                  </linearGradient>
+                )),
+              )}
+            </defs>
+          ) : null}
           {showGridLines ? (
             <CartesianGrid
               className={cx('stroke-line stroke-1')}
@@ -826,7 +860,15 @@ const BarChart = React.forwardRef<HTMLDivElement, BarChartProps>((props, forward
               fill=""
               maxBarSize={maxBarSize}
               shape={(props: any) =>
-                renderShape(props, activeBar, activeLegend, layout, capped, segmentGap ?? (stacked ? 1.5 : 0))
+                renderShape(
+                  props,
+                  activeBar,
+                  activeLegend,
+                  layout,
+                  capped,
+                  segmentGap ?? (stacked ? 1.5 : 0),
+                  `${chartId}-${categories.indexOf(category)}`,
+                )
               }
               onClick={onBarClick}
             />

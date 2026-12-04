@@ -12,8 +12,8 @@ type HistogramProps = {
 }
 
 const TONE = {
-  accent: { body: 'bg-accent-400/30', cap: 'bg-accent-400' },
-  peri: { body: 'bg-peri-400/30', cap: 'bg-peri-400' },
+  accent: { body: 'bg-linear-to-t from-accent-400/15 to-accent-400/55', cap: 'bg-accent-400' },
+  peri: { body: 'bg-linear-to-t from-peri-400/15 to-peri-400/55', cap: 'bg-peri-400' },
 } as const
 
 /**

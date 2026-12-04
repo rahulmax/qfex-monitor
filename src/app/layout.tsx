@@ -3,7 +3,7 @@ import { Inter } from 'next/font/google'
 import type { ReactNode } from 'react'
 import { AppShell } from '@/components/ui/app-shell'
 import { site } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import './globals.css'
 
 /* Inter, variable, with the optical-size axis so large figures get the display cut. */
@@ -25,6 +25,9 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = { themeColor: '#121417', colorScheme: 'dark' }
+
+/** Every page is rebuilt from fresh data at most once an hour. */
+export const revalidate = 3600
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const snapshot = await getSnapshot()

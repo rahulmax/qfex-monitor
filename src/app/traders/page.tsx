@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { traders as t } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { dateShort, int, share, usd, usdParts } from '@/lib/format'
 import { Leaderboard, PnlByRank } from '@/components/pages/traders-panels'
 import { Card, Grid } from '@/components/ui/card'
@@ -33,6 +33,9 @@ export default async function TradersPage() {
   const profit = winners.reduce((a, r) => a + r.pnl, 0)
   const take = (from: number, to: number) => winners.slice(from, to).reduce((a, r) => a + r.pnl, 0)
   const top = winners[0]
+  const byPnl = ranked.map((r) => r.pnl).sort((a, b) => a - b)
+  const medianPnl = byPnl.length % 2 ? byPnl[(byPnl.length - 1) / 2] : (byPnl[byPnl.length / 2 - 1] + byPnl[byPnl.length / 2]) / 2
+  const last = ranked[ranked.length - 1]
   const meta = t.window.replace('{from}', dateShort(data.from)).replace('{to}', dateShort(data.to))
   const parts = [
     { key: 'top1', label: t.conc.top1, value: take(0, 1), dot: 'bg-accent-300' },
@@ -89,6 +92,13 @@ export default async function TradersPage() {
               </li>
             ))}
           </ul>
+          {/* The other end of the list, so the top account's share has something to be read against. */}
+          <div className="mt-auto pt-6">
+            <div className="border-line grid grid-cols-3 gap-4 border-t pt-4">
+              <Stat size="sm" label={t.conc.median} value={usd(medianPnl, true)} />
+              <Stat size="sm" label={t.conc.last.replace('{rank}', String(last.rank))} value={usd(last.pnl, true)} />
+            </div>
+          </div>
         </Card>
 
         <Leaderboard rows={ranked} i={7} className="overflow-hidden md:col-span-12" />

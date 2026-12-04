@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { classes, common, hours as t, sessions } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { dateShort, pctParts, share, times, usd } from '@/lib/format'
 import { CLASS_ORDER, SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import { heatmapExtremes } from '@/lib/hours'
@@ -106,11 +106,11 @@ export default async function HoursPage() {
 
         <Card title={t.byClass.title} lede={t.byClass.lede} i={4} className="md:col-span-12 xl:col-span-7">
           <Draw className="flex flex-1 items-center">
-            <ul className="flex w-full flex-wrap justify-around gap-x-2 gap-y-8">
+            <ul className="grid w-full grid-cols-3 gap-y-8 sm:flex sm:flex-wrap sm:justify-around sm:gap-x-2">
               {byClass.map((row) => (
-                <li key={row.class} className="flex w-28 flex-col items-center gap-3 text-center">
-                  <Gauge value={row.share} size="sm" color={CLASS_GAUGE[row.class]} label={`${classes[row.class].label}: ${share(row.share)}`}>
-                    <span className="num text-ink text-md font-semibold">{share(row.share, 0)}</span>
+                <li key={row.class} className="flex flex-col items-center gap-3 text-center sm:w-40 sm:gap-4">
+                  <Gauge value={row.share} size="md" color={CLASS_GAUGE[row.class]} className="max-sm:size-24" label={`${classes[row.class].label}: ${share(row.share)}`}>
+                    <span className="num text-ink text-md font-semibold sm:text-xl">{share(row.share, 0)}</span>
                   </Gauge>
                   <div className="flex flex-col items-center gap-0.5">
                     <ClassTag cls={row.class} className="text-ink-2 text-sm" />
@@ -146,6 +146,7 @@ export default async function HoursPage() {
             kind="stacked"
             ranged={false}
             height="xl"
+            fill
             totalLabel={common.total}
             ariaLabel={t.daily.title}
           />

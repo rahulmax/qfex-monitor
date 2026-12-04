@@ -14,9 +14,12 @@ type DotPlotProps = {
   className?: string
 }
 
+const DOT = 'ring-card absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2'
+
 /**
  * A dumbbell per row: two dots on one scale joined by a line, so the gap
  * between two venues reads as a length. The lower value is the brighter number.
+ * A value past `max` is pinned to the end of the scale and drawn hollow.
  */
 export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlotProps) {
   const pos = (v: number) => `${Math.min(100, Math.max(0, (v / (max || 1)) * 100))}%`
@@ -50,10 +53,10 @@ export function DotPlot({ rows, ariaLabel, a, b, ticks, max, className }: DotPlo
                     <span className="bg-grey-500 absolute top-1/2 h-0.5 -translate-y-1/2 rounded-full" style={{ left: pos(lo), width: `calc(${pos(hi)} - ${pos(lo)})` }} />
                   ) : null}
                   {row.b != null ? (
-                    <span className="bg-peri-400 ring-card absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2" style={{ left: pos(row.b) }} />
+                    <span className={cn(DOT, row.b > max ? 'border-peri-400 bg-card border-2' : 'bg-peri-400')} style={{ left: pos(row.b) }} />
                   ) : null}
                   {row.a != null ? (
-                    <span className="bg-accent-400 ring-card absolute top-1/2 size-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2" style={{ left: pos(row.a) }} />
+                    <span className={cn(DOT, row.a > max ? 'border-accent-400 bg-card border-2' : 'bg-accent-400')} style={{ left: pos(row.a) }} />
                   ) : null}
                 </div>
               </div>

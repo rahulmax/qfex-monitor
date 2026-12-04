@@ -1,8 +1,8 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { classes, common, overview as t } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
-import { change, dateLong, dateShort, int, pctParts, share, times, usd, usdParts, usdRangeParts } from '@/lib/format'
+import { getSnapshot } from '@/data'
+import { type FigureParts, change, dateLong, dateShort, int, pctParts, share, times, usd, usdParts } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import { ClassMix, ClassStackCard, OiCard, VolumeCard } from '@/components/pages/overview-panels'
@@ -18,6 +18,9 @@ import { Gauge } from '@/components/ui/gauge'
 import { Kpi } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
+
+/** A lower bound reads as "$1.24M+". */
+const atLeast = (parts: FigureParts): FigureParts => (parts.unit || parts.prefix ? { ...parts, unit: `${parts.unit}+` } : parts)
 
 export default async function OverviewPage() {
   const snapshot = await getSnapshot()
@@ -58,7 +61,7 @@ export default async function OverviewPage() {
           <Kpi i={2} label={t.kpi.oi.label} hint={t.kpi.oi.note} value={usdParts(o.oi)} delta={change(o.oi, o.oi7dAgo)} deltaLabel={common.vs.d7} />
           <Kpi i={3} label={t.kpi.vol30d.label} value={usdParts(o.vol30d)} delta={change(o.vol30d, o.vol30dPrev)} deltaLabel={common.vs.prev30} />
           <Kpi i={4} label={t.kpi.cumulative.label} value={usdParts(o.cumulativeVolume)} note={t.kpi.cumulative.note.replace('{date}', dateLong(o.launch))} />
-          <Kpi i={5} label={t.kpi.fees.label} value={usdRangeParts(o.fees30d)} note={t.kpi.fees.note} />
+          <Kpi i={5} label={t.kpi.fees.label} hint={t.kpi.fees.hint} value={atLeast(usdParts(o.fees30d?.low))} note={o.fees30d ? t.kpi.fees.note.replace('{high}', usd(o.fees30d.high)) : undefined} />
           <Kpi i={6} label={t.kpi.turnover.label} value={times(o.turnover30d)} note={t.kpi.turnover.note} />
           <Kpi i={7} label={t.kpi.markets.label} value={int(o.activeMarkets)} note={t.kpi.markets.note.replace('{n}', String(classCount))}>
             <Draw>

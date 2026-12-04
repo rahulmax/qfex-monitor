@@ -1,8 +1,9 @@
 import type { Metadata } from 'next'
 import { common, share as t, venues } from '@/content/copy'
-import { getSnapshot } from '@/lib/snapshot'
+import { getSnapshot } from '@/data'
 import { change, int, pctParts, share as fmtShare, usd, usdParts } from '@/lib/format'
 import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
+import { Spark } from '@/components/charts/spark'
 import { OverlapCard, SharePctCard, VenueHistoryCard } from '@/components/pages/share-panels'
 import { BarList, type BarTone } from '@/components/ui/bar-list'
 import { Card, Grid } from '@/components/ui/card'
@@ -39,6 +40,7 @@ export default async function SharePage() {
   const qfex = data.venues.find((v) => v.key === 'qfex')
   const qfexShare = qfex?.rwaOi != null && total > 0 ? qfex.rwaOi / total : null
   const rank = now.findIndex((v) => v.key === 'qfex') + 1
+  const leader = now[0]
   const keys = VENUE_ORDER.filter((k) => data.history.some((day) => day[k] != null))
 
   return (
@@ -61,15 +63,32 @@ export default async function SharePage() {
           </div>
         </Card>
         <div className="grid grid-cols-2 gap-4 md:col-span-12 md:grid-cols-3 xl:col-span-7 xl:gap-6">
-          <Kpi i={2} label={t.kpi.qfexOi.label} value={usdParts(qfex?.rwaOi)} delta={change(snapshot.overview.oi, snapshot.overview.oi30dAgo)} deltaLabel={common.vs.d30} />
-          <Kpi i={3} label={t.kpi.total.label} value={usdParts(total)} note={t.kpi.total.note.replace('{n}', String(now.length))} />
-          <Kpi i={4} label={t.kpi.rank.label} value={rank ? { prefix: '', int: int(rank), frac: '', unit: '' } : '–'} note={t.kpi.rank.of.replace('{n}', String(now.length))} className="col-span-2 md:col-span-1" />
+          <Kpi i={2} label={t.kpi.qfexOi.label} value={usdParts(qfex?.rwaOi)} delta={change(snapshot.overview.oi, snapshot.overview.oi30dAgo)} deltaLabel={common.vs.d30}>
+            <Spark values={snapshot.daily.slice(-30).map((day) => day.oi)} label={t.kpi.qfexOi.spark} className="h-auto w-full max-w-36" />
+          </Kpi>
+          <Kpi i={3} label={t.kpi.total.label} value={usdParts(total)} note={t.kpi.total.note.replace('{n}', String(now.length))}>
+            {leader ? (
+              <p className="text-ink-3 flex items-center gap-2 text-xs">
+                <span aria-hidden="true" className={`size-2 rounded-full ${VENUE_DOT[leader.key]}`} />
+                {t.kpi.total.leader.replace('{venue}', venues[leader.key].label).replace('{share}', fmtShare(total ? (leader.rwaOi ?? 0) / total : null))}
+              </p>
+            ) : null}
+          </Kpi>
+          <Kpi i={4} label={t.kpi.rank.label} value={rank ? { prefix: '', int: int(rank), frac: '', unit: '' } : '–'} note={t.kpi.rank.of.replace('{n}', String(now.length))} className="col-span-2 md:col-span-1">
+            {/* One pip per venue, largest first. The figure above already says the rank. */}
+            <div aria-hidden="true" className="flex gap-1">
+              {now.map((v) => (
+                <span key={v.key} className={`h-1.5 flex-1 rounded-full ${v.key === 'qfex' ? 'bg-accent-400' : 'bg-grey-700'}`} />
+              ))}
+            </div>
+          </Kpi>
         </div>
 
         <VenueHistoryCard history={data.history} keys={keys} i={5} className="md:col-span-12 xl:col-span-8" />
-        <Card title={t.now.title} lede={t.now.lede} footnote={t.now.footnote} i={6} className="md:col-span-12 xl:col-span-4">
+        <Card title={t.now.title} lede={t.now.lede} i={6} className="md:col-span-12 xl:col-span-4">
           <Draw>
             <BarList
+              className="gap-6"
               ariaLabel={t.now.title}
               items={now.map((v) => ({
                 key: v.key,

@@ -126,7 +126,11 @@ export const overview = {
     oi: { label: 'Open interest', note: 'One-sided: longs, which equal shorts.' },
     cumulative: { label: 'Volume since launch', note: 'Since {date}' },
     markets: { label: 'Active markets', note: 'Across {n} asset classes' },
-    fees: { label: 'Fees, 30 days', note: 'Estimated range. See Method.' },
+    fees: {
+      label: 'Fees, 30 days',
+      note: 'Low estimate. High: {high}.',
+      hint: 'QFEX does not publish fee income. The low figure assumes every trade paid the lowest fee tier. The high figure assumes the base tier. Method has the working.',
+    },
     turnover: { label: 'Turnover', note: 'Daily volume ÷ open interest, 30-day average' },
     spark: 'Daily volume, last 30 days',
   },
@@ -141,7 +145,7 @@ export const overview = {
     title: 'Open interest',
     lede: 'End of each UTC day, one-sided.',
     series: 'Open interest',
-    stat: { now: 'Now', change: 'Change in range', high: 'High in range' },
+    stat: { now: 'Latest', change: 'Change in range', high: 'High in range' },
   },
   classStack: {
     title: 'Volume by asset class',
@@ -209,8 +213,8 @@ export const share = {
   description: 'QFEX next to other venues that list perpetuals on stocks, indices, commodities and currencies.',
   kpi: {
     share: { label: 'QFEX share of tracked open interest', note: 'QFEX ÷ all venues listed here, non-crypto markets only.', bar: 'Open interest by venue' },
-    qfexOi: { label: 'QFEX open interest' },
-    total: { label: 'Tracked open interest', note: '{n} venues' },
+    qfexOi: { label: 'QFEX open interest', spark: 'QFEX open interest, last 30 days' },
+    total: { label: 'Tracked open interest', note: '{n} venues', leader: '{venue} holds {share}' },
     rank: { label: 'Rank by open interest', of: 'of {n} venues' },
     gauge: 'of tracked open interest',
   },
@@ -230,7 +234,6 @@ export const share = {
   now: {
     title: 'Non-crypto open interest now',
     lede: 'Includes venues that also list crypto, counting only their non-crypto markets.',
-    footnote: 'Where a venue also lists crypto, only its non-crypto open interest is counted.',
     mixed: 'Also lists crypto',
   },
   overlap: {
@@ -311,11 +314,26 @@ export const execution = {
     title: 'A point-in-time read',
     body: 'Order books were read {reads} times, ending {asOf}. Spreads and depth change by the minute and by session. Treat these as a sample, not an average.',
   },
+  basis: {
+    label: 'Cost basis',
+    book: 'Order book only',
+    fee: 'With taker fee',
+    bookNote: 'Slippage from the mid price for a single market buy. Fees are left out, because the fee depends on the trader’s tier.',
+    feeNote:
+      'Adds the taker fee read for each market: QFEX {qfex}, trade.xyz {xyz}. QFEX’s higher figures are its base tier. Lower tiers and the depositor rate cut them.',
+    range: '{low} to {high} bps',
+    single: '{value} bps',
+  },
   kpi: {
-    spread: { label: 'Median spread', note: 'Best bid to best ask, across tickers.' },
-    cost10k: { label: 'Median cost, $10k order', note: 'Slippage plus taker fee.' },
-    cost100k: { label: 'Median cost, $100k order', note: 'Slippage plus taker fee.' },
-    wins: { label: 'Cheaper on QFEX', note: 'Tickers where a $10k order costs less on QFEX.', of: 'of {n}' },
+    spread: { label: 'Median spread', note: 'Best bid to best ask, across tickers. The same on either basis.' },
+    cost10k: { label: 'Median cost, $10k order', book: 'Slippage from the mid price. No fee.', fee: 'Slippage from the mid price, plus the taker fee.' },
+    cost100k: { label: 'Median cost, $100k order', book: 'Slippage from the mid price. No fee.', fee: 'Slippage from the mid price, plus the taker fee.' },
+    wins: {
+      label: 'Cheaper on QFEX',
+      note: 'Tickers where the order costs less on QFEX, on the basis selected. A ticker counts only when both books could fill the order.',
+      of: 'of {n} at $10k',
+      large: '{wins} of {n} at $100k',
+    },
   },
   metric: {
     label: 'Measure',
@@ -326,11 +344,13 @@ export const execution = {
   venueNote: '{venue}: {value}',
   dots: {
     title: 'Cost by ticker',
-    lede: 'Lower is cheaper. Each row shows both venues on one scale.',
-    footnote: 'Cost is slippage from the mid price plus the taker fee, for a single market buy.',
-    cheaper: '{venue} cheaper by {bps}',
-    same: 'Same cost',
-    missing: 'No quote',
+    lede: 'In basis points. Lower is cheaper.',
+    off: 'A hollow dot is past the end of the scale. Its figure is on the right.',
+    footnote: {
+      spread: 'Spread is the gap between the best bid and the best ask.',
+      book: 'Cost is the average fill price against the mid price, for a single market buy. No fee.',
+      fee: 'Cost is slippage from the mid price plus the taker fee, for a single market buy.',
+    },
   },
   depth: {
     title: 'Depth near the mid price',
@@ -342,10 +362,17 @@ export const execution = {
       symbol: 'Ticker',
       venue: 'Venue',
       spread: 'Spread',
-      cost10k: 'Cost $10k',
-      cost100k: 'Cost $100k',
+      book10k: 'Book cost, $10k',
+      book100k: 'Book cost, $100k',
       fee: 'Taker fee',
+      total10k: 'With fee, $10k',
+      total100k: 'With fee, $100k',
       depth: 'Depth ±10 bps',
+    },
+    hints: {
+      book: 'Slippage from the mid price only.',
+      fee: 'The rate read for this market. QFEX: base tier, or the depositor rate where QFEX lists one.',
+      total: 'Book cost plus the taker fee.',
     },
   },
 }
@@ -372,6 +399,7 @@ export const funding = {
     range: 'Middle half of markets',
     aria: 'Average funding {avg}, T-bill {tbill}, median market {median}.',
     zero: '0%',
+    byClass: 'Average funding by asset class, weighted by open interest',
   },
   hist: {
     title: 'Distribution of funding rates',
@@ -418,6 +446,8 @@ export const traders = {
     next4: 'Ranks 2 to 5',
     next5: 'Ranks 6 to 10',
     rest: 'Everyone else',
+    median: 'Median account',
+    last: 'Rank {rank}',
     footnote: 'Profit only: accounts that lost money are left out of the total.',
   },
   table: {

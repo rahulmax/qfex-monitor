@@ -16,7 +16,7 @@ function Bar({ share, text, tone, k }: { share: number; text: string; tone: 'acc
     <div className="flex items-center gap-2">
       <div className="relative h-1.5 min-w-0.5" style={{ width: `calc(${share * 100}% - ${share * 4.5}rem)` }}>
         <div className="draw-w absolute inset-0 flex items-center justify-end" style={{ '--n': k * 40 } as CSSProperties}>
-          <span className={cn('absolute inset-0 rounded-xs', tone === 'accent' ? 'bg-accent-400/30' : 'bg-peri-400/30')} />
+          <span className={cn('absolute inset-0 rounded-xs', 'bg-linear-to-r', tone === 'accent' ? 'from-accent-400/15 to-accent-400/55' : 'from-peri-400/15 to-peri-400/55')} />
           <span className={cn('relative h-2.5 w-0.5 shrink-0 rounded-full', tone === 'accent' ? 'bg-accent-400' : 'bg-peri-400')} />
         </div>
       </div>
