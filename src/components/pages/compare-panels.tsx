@@ -8,6 +8,7 @@ import { DASH, bps, change, dateShort, int, pct, share as shareOf, times, usd } 
 import { VENUE_COLOR, VENUE_DOT } from '@/lib/series'
 import { TimeChart } from '@/components/charts/time-series'
 import { Card } from '@/components/ui/card'
+import { CategoryBar } from '@/components/ui/category-bar'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { Delta } from '@/components/ui/delta'
 import { Draw } from '@/components/ui/draw'
@@ -213,31 +214,57 @@ export function SharePctCard({
 }) {
   const { range } = useRange()
   const [measure, setMeasure] = useState<Measure>('oi')
-  const rows = useMemo(() => {
+  // Each day's parts, so the chart can show what the share is a share of.
+  const parts = useMemo(() => {
+    const out = new Map<string, { key: Key; value: number }[]>()
     if (measure === 'oi') {
-      return history.map((day) => {
-        const total = keys.reduce((a, k) => a + (day[k] ?? 0), 0)
-        return { d: day.d, share: total > 0 && day.qfex != null ? (day.qfex / total) * 100 : null }
-      })
+      for (const day of history) if (day.qfex != null) out.set(day.d, keys.map((k) => ({ key: k, value: day[k] ?? 0 })))
+      return out
     }
     // A single day swings with the weekday, so volume share is taken over the trailing 7 days.
-    return volume.map((day, k) => {
-      const week = volume.slice(Math.max(0, k - 6), k + 1)
-      const qfex = week.reduce((a, w) => a + w.qfex, 0)
-      const all = week.reduce((a, w) => a + w.qfex + w.xyz, 0)
-      return { d: day.d, share: k >= 6 && all > 0 ? (qfex / all) * 100 : null }
+    volume.forEach((day, k) => {
+      if (k < 6) return
+      const week = volume.slice(k - 6, k + 1)
+      out.set(day.d, [
+        { key: 'qfex', value: week.reduce((a, w) => a + w.qfex, 0) },
+        { key: 'xyz', value: week.reduce((a, w) => a + w.xyz, 0) },
+      ])
     })
+    return out
   }, [history, keys, volume, measure])
+  const rows = useMemo(
+    () =>
+      (measure === 'oi' ? history : volume).map(({ d }) => {
+        const p = parts.get(d)
+        const total = p?.reduce((a, x) => a + x.value, 0) ?? 0
+        const qfex = p?.find((x) => x.key === 'qfex')?.value
+        return { d, share: p && total > 0 && qfex != null ? (qfex / total) * 100 : null }
+      }),
+    [parts, history, volume, measure],
+  )
   const visible = sliceRange(rows, range).filter((r) => r.share != null) as { d: string; share: number }[]
   const last = visible.at(-1)
   const high = visible.length ? Math.max(...visible.map((r) => r.share)) : null
   const low = visible.length ? Math.min(...visible.map((r) => r.share)) : null
+  const shown = measure === 'oi' ? keys : (['qfex', 'xyz'] as Key[])
+  const lastParts = last ? (parts.get(last.d) ?? []) : []
+  const lastTotal = lastParts.reduce((a, x) => a + x.value, 0)
+  const shareText = (v: number, total: number, key: Key) => (total > 0 ? pct((v / total) * 100, key === 'qfex' ? 2 : 1) : DASH)
+  const tip = (d: string) => {
+    const p = parts.get(d)
+    if (!p) return null
+    const total = p.reduce((a, x) => a + x.value, 0)
+    return {
+      rows: p.map((x) => ({ key: x.key, label: venues[x.key].short, value: usd(x.value), dot: VENUE_DOT[x.key], aside: shareText(x.value, total, x.key) })),
+      total: { label: t.sharePct.total, value: usd(total) },
+    }
+  }
 
   return (
     <Card
       nested
       title={t.sharePct.title}
-      lede={t.sharePct.lede[measure]}
+      lede={t.sharePct.lede[measure].replace('{venues}', shown.map((k) => venues[k].short).join(' + '))}
       footnote={measure === 'oi' ? differs : undefined}
       i={i}
       className={className}
@@ -256,15 +283,36 @@ export function SharePctCard({
         ) : undefined
       }
       summary={
-        <StatRow>
-          <Stat
-            label={t.sharePct.stat.now}
-            value={pct(last?.share, 2)}
-            note={last ? dateShort(last.d) : undefined}
-          />
-          <Stat label={t.sharePct.stat.high} value={pct(high, 2)} />
-          <Stat label={t.sharePct.stat.low} value={pct(low, 2)} />
-        </StatRow>
+        <div className="flex flex-col gap-5">
+          <StatRow>
+            <Stat
+              label={t.sharePct.stat.now}
+              value={pct(last?.share, 2)}
+              note={last ? dateShort(last.d) : undefined}
+            />
+            <Stat label={t.sharePct.stat.high} value={pct(high, 2)} />
+            <Stat label={t.sharePct.stat.low} value={pct(low, 2)} />
+          </StatRow>
+          {last && lastTotal > 0 ? (
+            <div className="flex flex-col gap-3">
+              <Draw>
+                <CategoryBar
+                  size="md"
+                  ariaLabel={t.sharePct.split.replace('{date}', dateShort(last.d))}
+                  segments={lastParts.map((x) => ({ key: x.key, label: venues[x.key].short, value: x.value, dot: VENUE_DOT[x.key] }))}
+                />
+              </Draw>
+              <Legend
+                items={lastParts.map((x) => ({
+                  key: x.key,
+                  label: venues[x.key].short,
+                  dot: VENUE_DOT[x.key],
+                  value: `${usd(x.value)} · ${shareText(x.value, lastTotal, x.key)}`,
+                }))}
+              />
+            </div>
+          ) : null}
+        </div>
       }
     >
       <TimeChart
@@ -274,6 +322,7 @@ export function SharePctCard({
         kind="area"
         height="lg"
         ariaLabel={t.sharePct.title}
+        tip={tip}
       />
     </Card>
   )

@@ -9,7 +9,7 @@ import { Draw } from '@/components/ui/draw'
 import { Empty } from '@/components/ui/empty'
 import { sliceRange, useRange } from '@/components/ui/range'
 import { PlotGhost } from '@/components/ui/skeleton'
-import { ChartTip } from './chart-tip'
+import { ChartTip, type TipRow } from './chart-tip'
 import { AreaChart } from './tremor/AreaChart'
 import { BarChart, type TooltipProps } from './tremor/BarChart'
 import type { AvailableChartColorsKeys } from './tremor/chartColors'
@@ -40,6 +40,8 @@ type TimeChartProps = {
   overlay?: SeriesDef[]
   /** Start the y axis at the lowest value instead of zero. Lines only. */
   autoMin?: boolean
+  /** Tooltip rows for a day, in place of the plotted values. Lets a ratio show its parts. */
+  tip?: (d: string) => { rows: TipRow[]; total?: { label: string; value: string } } | null
   className?: string
 }
 
@@ -60,6 +62,7 @@ export function TimeChart({
   showXAxis = true,
   overlay,
   autoMin = false,
+  tip,
   className,
 }: TimeChartProps) {
   const { range } = useRange()
@@ -98,6 +101,8 @@ export function TimeChart({
 
   const Tip = ({ active, payload }: TooltipProps) => {
     if (!active || !payload?.length) return null
+    const custom = tip?.(String(payload[0].payload._d))
+    if (custom) return <ChartTip title={dateDay(String(payload[0].payload._d))} rows={custom.rows} total={custom.total} />
     const items = payload.filter((p) => typeof p.value === 'number')
     const sum = items.reduce((a, p) => a + p.value, 0)
     const shown = kind === 'stacked' || kind === 'percent' ? [...items].reverse() : items

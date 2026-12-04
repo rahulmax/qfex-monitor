@@ -267,7 +267,9 @@ export const share = {
   },
   sharePct: {
     title: 'QFEX share over time',
-    lede: { oi: 'QFEX open interest as a share of QFEX, trade.xyz, and Ostium.', vol: 'QFEX volume as a share of combined QFEX and trade.xyz volume over the trailing 7 days.' },
+    lede: { oi: 'Open interest: QFEX ÷ ({venues}).', vol: 'Volume, trailing 7 days: QFEX ÷ ({venues}).' },
+    total: 'Total',
+    split: 'Split on {date}',
     measure: { label: 'Measure', oi: 'Open interest', vol: 'Volume' },
     series: 'QFEX share',
     stat: { now: 'Latest', high: 'High in range', low: 'Low in range', avg: 'Average in range' },

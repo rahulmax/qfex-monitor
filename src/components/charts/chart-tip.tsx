@@ -23,7 +23,7 @@ export function ChartTip({ title, rows, total, note, className }: ChartTipProps)
             {row.dot ? <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', row.dot)} /> : null}
             <span className="text-ink-2">{row.label}</span>
             <span className="num text-ink ml-auto pl-4 font-semibold">{row.value}</span>
-            {row.aside ? <span className="num text-ink-3 w-10 text-right">{row.aside}</span> : null}
+            {row.aside ? <span className="num text-ink-3 min-w-10 text-right">{row.aside}</span> : null}
           </li>
         ))}
       </ul>
