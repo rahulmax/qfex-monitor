@@ -16,6 +16,11 @@ export function Draw({ children, className }: { children: ReactNode; className?:
   useEffect(() => {
     const el = ref.current
     if (!el) return
+    // The page took too long to start and is already showing its charts (see the root layout): leave them drawn.
+    if (!('js' in document.documentElement.dataset)) {
+      setState('done')
+      return
+    }
     const io = new IntersectionObserver(
       ([entry]) => {
         if (!entry.isIntersecting) return

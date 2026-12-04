@@ -17,7 +17,8 @@ type SegmentedProps<T extends string> = {
 
 /**
  * A segmented control in an inset well. The raised thumb slides to the choice
- * when it is clicked, and jumps without animation when it is changed by keyboard.
+ * when it is clicked, and jumps without animation when it is changed by keyboard
+ * or when the reader has asked for reduced motion.
  */
 export function Segmented<T extends string>({ label, options, value, onChange, size = 'md', className }: SegmentedProps<T>) {
   const byKeyboard = useRef(false)
@@ -46,11 +47,11 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
     >
       <span
         aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--n))]"
-        style={{
-          transform: `translateX(${index * 100}%)`,
-          transition: byKeyboard.current ? 'none' : 'transform 220ms var(--ease-out)',
-        }}
+        className={cn(
+          'pointer-events-none absolute inset-y-0.5 left-0.5 w-[calc((100%-4px)/var(--n))]',
+          !byKeyboard.current && 'transition-transform duration-[220ms] ease-out motion-reduce:transition-none',
+        )}
+        style={{ transform: `translateX(${index * 100}%)` }}
       >
         <span className="surface-thumb block size-full rounded-md" />
       </span>

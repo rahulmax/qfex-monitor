@@ -39,16 +39,22 @@ export const maxDuration = 120
 const SCROLL_TO_HASH =
   '(function(){var id=decodeURIComponent(location.hash.slice(1));if(!id)return;var n=0;(function f(){var e=document.getElementById(id);if(e&&e.getClientRects().length){if(scrollY<1)e.scrollIntoView();return}if(n++<600)requestAnimationFrame(f)})()})()'
 
+/**
+ * Charts hide their marks until they draw in, and that waits on the page's scripts. `data-js` says the
+ * wait is on. If the page has not started within a few seconds (a script that failed to load, a crash
+ * on start), the flag comes off and the charts show as they were sent. With scripts off it is never set.
+ */
+const START_WAIT_MS = 8000
+const WAIT_FOR_SCRIPTS = `(function(r){r.dataset.js='';setTimeout(function(){if(!('live' in r.dataset))delete r.dataset.js},${START_WAIT_MS})})(document.documentElement)`
+
 export default async function RootLayout({ children }: { children: ReactNode }) {
   const snapshot = await getSnapshot()
   return (
-    <html lang="en" className={inter.variable}>
+    // The scripts below set flags on the root element before React starts.
+    <html lang="en" className={inter.variable} suppressHydrationWarning>
       <body>
+        <script dangerouslySetInnerHTML={{ __html: WAIT_FOR_SCRIPTS }} />
         <script dangerouslySetInnerHTML={{ __html: SCROLL_TO_HASH }} />
-        {/* Charts wait for a script before drawing in. Without scripts, show them at once. */}
-        <noscript>
-          <style>{`[data-draw] * { opacity: 1 !important; clip-path: none !important; transform: none !important; }`}</style>
-        </noscript>
         <AppShell asOf={snapshot.asOf}>{children}</AppShell>
       </body>
     </html>

@@ -69,7 +69,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
         aria-hidden="true"
         className={cn(
           'surface-raised pointer-events-none absolute inset-x-0 top-0 h-9 rounded-lg',
-          slide && 'transition-transform duration-200 ease-out',
+          slide && 'transition-transform duration-200 ease-out motion-reduce:transition-none',
           y == null && 'hidden',
         )}
         style={y == null ? undefined : { transform: `translateY(${y}px)` }}

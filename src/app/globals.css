@@ -73,7 +73,6 @@
   --color-card: var(--color-grey-800);
   --color-raised: var(--color-grey-750);
   --color-control: var(--color-grey-700);
-  --color-pop: hsl(210 10% 17.5%);
   --color-line: hsl(210 9% 21%);
   --color-line-strong: hsl(210 8% 28%);
   /* Text. On a card: ink 13.7:1, ink-2 9.5:1, ink-3 6.7:1, ink-4 4.7:1. Anything that carries information is ink-3 or brighter. */
@@ -162,9 +161,7 @@
   /* ---- Motion ---- */
   --ease-*: initial;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
-  --ease-hover: ease;
 
   --animate-enter: enter 280ms var(--ease-out) both;
   --animate-fade: fade 240ms var(--ease-out) both;
@@ -176,8 +173,6 @@
 :root {
   --dur-press: 140ms;
   --dur-fast: 160ms;
-  --dur-base: 220ms;
-  --dur-slow: 280ms;
   --dur-draw: 900ms;
   --stagger: 45ms;
   color-scheme: dark;
@@ -414,7 +409,8 @@
       opacity: 1;
     }
   }
-  &:focus-visible::before {
+  /* Focus lands on the link inside the row. */
+  &:has(:focus-visible)::before {
     opacity: 1;
   }
 }
@@ -480,16 +476,16 @@
   }
 }
 
-/* Charts draw once, when they first scroll into view. */
-[data-draw='pending'] .draw-x,
-[data-draw='pending'] .draw-y,
-[data-draw='pending'] .draw-fade,
-[data-draw='pending'] .draw-ring {
+/*
+ * Charts draw once, when they first scroll into view. Until then their marks are hidden, but only while
+ * the page is waiting on its scripts: the root layout sets `data-js` as the page is parsed and takes it
+ * away if the scripts never arrive. With no scripts, or a page that failed to start, the marks show.
+ * `:where` keeps the weight of these rules as it was, so the rules for a page change still win.
+ */
+:where([data-js]) [data-draw='pending'] .draw-y,
+:where([data-js]) [data-draw='pending'] .draw-fade,
+:where([data-js]) [data-draw='pending'] .draw-ring {
   opacity: 0;
-}
-
-[data-draw='run'] .draw-x {
-  animation: draw-x var(--dur-draw) var(--ease-out) both;
 }
 
 [data-draw='run'] .draw-y {
@@ -640,6 +636,8 @@
 
 /* The mobile nav sheet: native dialog, CSS-only enter and exit. */
 dialog.sheet {
+  /* Scrolling the sheet to its end does not carry on into the page. */
+  overscroll-behavior: contain;
   transform: translateX(-100%);
   transition:
     transform 260ms var(--ease-drawer),
@@ -649,6 +647,11 @@ dialog.sheet {
 
 dialog.sheet[open] {
   transform: none;
+}
+
+/* The page behind an open sheet stays where it is. */
+html:has(dialog.sheet[open]) {
+  overflow: hidden;
 }
 
 @starting-style {
@@ -673,22 +676,6 @@ dialog.sheet[open]::backdrop {
   dialog.sheet[open]::backdrop {
     background: hsl(210 30% 3% / 0);
   }
-}
-
-/* Floating tooltip: scales from its anchor, quick out. */
-.tip {
-  opacity: 0;
-  transform: translateY(2px) scale(0.97);
-  transition:
-    opacity 100ms var(--ease-out),
-    transform 100ms var(--ease-out);
-  pointer-events: none;
-}
-
-.tip[data-open='true'] {
-  opacity: 1;
-  transform: none;
-  transition-duration: 140ms;
 }
 
 /* Recharts: the focus ring goes on the plot's frame, not on the svg inside it. Crisp hairlines. */
@@ -731,7 +718,7 @@ dialog.sheet[open]::backdrop {
   animation-delay: 0ms;
 }
 
-[data-nav] [data-draw] :is(.draw-x, .draw-y, .draw-w, .draw-fade, .draw-ring),
+[data-nav] [data-draw] :is(.draw-y, .draw-w, .draw-fade, .draw-ring),
 [data-nav] [data-draw] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
   opacity: 1;
   animation: none;
@@ -752,7 +739,6 @@ dialog.sheet[open]::backdrop {
     animation-delay: 0ms;
   }
 
-  [data-draw='run'] .draw-x,
   [data-draw='run'] .draw-y,
   [data-draw='run'] .draw-w,
   [data-draw='run'] .draw-ring,
@@ -765,8 +751,7 @@ dialog.sheet[open]::backdrop {
     transform: none;
   }
 
-  dialog.sheet,
-  .tip {
+  dialog.sheet {
     transform: none;
     transition-property: opacity, overlay, display;
   }
@@ -788,7 +773,7 @@ dialog.sheet[open]::backdrop {
 }
 
 /* Recharts series draw with the chart's wrapper. */
-[data-draw='pending'] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
+:where([data-js]) [data-draw='pending'] :is(.recharts-line, .recharts-area, .recharts-scatter, .recharts-pie) {
   opacity: 0;
 }
 

@@ -9,16 +9,18 @@ import { NavProgress } from './nav-progress'
 const ENTRANCE_MS = 1600
 
 /**
- * The entrance plays once, on the first page a visitor loads. Two flags on the
- * root element tell the stylesheet what has already happened:
- * `data-loaded` once that entrance is over, `data-nav` once they have moved to
- * another page. After that, pages fade in as one and charts arrive drawn.
+ * The entrance plays once, on the first page a visitor loads. Flags on the
+ * root element tell the stylesheet what has already happened: `data-live` once
+ * the page has started (see the root layout), `data-loaded` once that entrance
+ * is over, `data-nav` once they have moved to another page. After that, pages
+ * fade in as one and charts arrive drawn.
  */
 function useMotionFlags() {
   const pathname = usePathname()
   const first = useRef(pathname)
 
   useEffect(() => {
+    document.documentElement.dataset.live = ''
     const id = setTimeout(() => {
       document.documentElement.dataset.loaded = ''
     }, ENTRANCE_MS)

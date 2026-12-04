@@ -2,6 +2,7 @@
 
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
 import { Search, X } from 'lucide-react'
+import { useRef } from 'react'
 import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
 
@@ -87,15 +88,16 @@ type SearchInputProps = {
   className?: string
 }
 
+/** The clear button sits beside the label, not inside it, so it is not read as part of the input's name. */
 export function SearchInput({ label, placeholder, value, onChange, className }: SearchInputProps) {
+  const input = useRef<HTMLInputElement>(null)
   return (
-    <label
-      className={cn('surface-well relative flex h-9 items-center rounded-lg pointer-coarse:h-11', className)}
-    >
-      <span className="sr-only">{label}</span>
+    <div className={cn('surface-well relative flex h-9 items-center rounded-lg pointer-coarse:h-11', className)}>
       <Search aria-hidden="true" className="text-ink-3 pointer-events-none absolute left-3 size-4" />
       <input
+        ref={input}
         type="search"
+        aria-label={label}
         value={value}
         placeholder={placeholder}
         onChange={(e) => onChange(e.target.value)}
@@ -107,12 +109,16 @@ export function SearchInput({ label, placeholder, value, onChange, className }: 
         <button
           type="button"
           aria-label={common.search.clear}
-          onClick={() => onChange('')}
+          onClick={() => {
+            onChange('')
+            // The button is about to go: keep the reader in the field they were typing in.
+            input.current?.focus()
+          }}
           className="pressable hit text-ink-3 hover:text-ink !absolute right-1.5 flex size-6 items-center justify-center rounded-md transition-colors duration-150"
         >
           <X aria-hidden="true" className="size-3.5" />
         </button>
       ) : null}
-    </label>
+    </div>
   )
 }
