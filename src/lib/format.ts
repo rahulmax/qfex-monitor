@@ -60,19 +60,6 @@ export function usdFull(n: number | null | undefined, signed = false): string {
   return `${sign(n, signed)}$${Math.round(Math.abs(n)).toLocaleString('en-US')}`
 }
 
-/** Two significant figures, for estimates: 0.80, 2.1, 21, 210. */
-function sig2(v: number): string {
-  const abs = Math.abs(v)
-  return abs.toFixed(abs >= 9.95 ? 0 : abs >= 0.995 ? 1 : 2)
-}
-
-/** A low-high estimate at the scale of the high end: $0.80–2.1M. */
-export function usdRange(range: { low: number; high: number } | null | undefined): string {
-  if (!range) return DASH
-  const { div, unit } = scaleOf(Math.abs(range.high))
-  return `$${sig2(range.low / div)}${DASH}${sig2(range.high / div)}${unit}`
-}
-
 /** A round axis maximum that splits into four even steps: 378M gives 400M. */
 export function niceMax(max: number, steps = 4): number {
   if (!(max > 0)) return 1

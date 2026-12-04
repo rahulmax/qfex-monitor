@@ -116,11 +116,16 @@ export const overview = {
   description: 'Volume, open interest, asset mix, and off-hours activity on QFEX.',
   kpi: {
     vol30d: { label: 'Volume, 30 days', note: '{value} in the last 24 hours.' },
-    oi: { label: 'Open interest', hint: 'One-sided in US dollars. Longs equal shorts.' },
+    oi: {
+      label: 'Open interest',
+      hint: 'Live, one-sided, in US dollars. The change compares day-end closes from the daily series: {latest} on {day} against {before} 30 days earlier.',
+      close: 'Change in day-end close: {value} on {day}.',
+    },
     cumulative: { label: 'Volume since launch', note: 'Since {date}.' },
     fees: {
       label: 'Estimated fees, 30 days',
-      hint: 'A range, because QFEX does not report fee income. Low assumes every trade pays the lowest fee tier; high assumes the base tier. See Method for the formula.',
+      low: '{value}+',
+      hint: 'QFEX does not report fee income. This is the low estimate: every trade at the lowest fee tier. At the base tier it would be {high}. See Method for the formula.',
     },
   },
   offHours: {

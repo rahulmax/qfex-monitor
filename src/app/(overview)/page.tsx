@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { common, overview as t, sessions } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { dateLong, dateShort, int, pct, share, sharesOf, usd, usdRange } from '@/lib/format'
+import { dateLong, dateShort, int, pct, share, sharesOf, usd } from '@/lib/format'
 import { SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import {
   ClassMixCard,
@@ -53,13 +53,20 @@ export default async function OverviewPage() {
             deltaLabel={common.vs.prev30}
             note={t.kpi.vol30d.note.replace('{value}', usd(o.vol24h))}
           />
+          {/* The figure is live and the change is between two day-end closes, so the tile names the close it is measured from. */}
           <Kpi
             i={2}
             label={t.kpi.oi.label}
-            hint={t.kpi.oi.hint}
+            hint={t.kpi.oi.hint
+              .replace('{latest}', usd(o.oiSeriesLatest))
+              .replace('{day}', dateShort(o.oiSeriesLatestDay))
+              .replace('{before}', usd(o.oi30dAgo))}
             value={usd(o.oi)}
             delta={o.growth.oi.mom}
             deltaLabel={common.vs.d30}
+            note={t.kpi.oi.close
+              .replace('{value}', usd(o.oiSeriesLatest))
+              .replace('{day}', dateShort(o.oiSeriesLatestDay))}
           />
           <Kpi
             i={3}
@@ -70,9 +77,9 @@ export default async function OverviewPage() {
           <Kpi
             i={4}
             label={t.kpi.fees.label}
-            hint={t.kpi.fees.hint}
-            value={usdRange(o.fees30d)}
-            delta={o.growth.fees.mom}
+            hint={t.kpi.fees.hint.replace('{high}', usd(o.fees30d?.high))}
+            value={o.fees30d ? t.kpi.fees.low.replace('{value}', usd(o.fees30d.low)) : usd(null)}
+            delta={o.growth.feesLow.mom}
             deltaLabel={common.vs.prev30}
           />
         </div>
