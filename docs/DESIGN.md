@@ -30,7 +30,7 @@ Rules:
 
 - Colour follows the entity. Asset classes are always US stocks accent, world stocks periwinkle, commodities amber, indices sky, currencies rose, in that order (`src/lib/series.ts`). Venues: QFEX accent, trade.xyz periwinkle, the rest grey.
 - Text never wears a series colour. A dot beside the label carries identity. The one exception is signed profit and loss.
-- The class palette passes the dataviz validator for adjacent pairs (stacks, donut) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
+- The class palette passes the dataviz validator for adjacent pairs (stacks, split bars) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
 - No gradients on text, no purple.
 - Glow is rationed. A faint halo in the accent (`halo`, `halo-line`, `shadow-peak`) marks the one thing in a view that is "on": the current page's nav icon, a lone accent line or area, the busiest cell of the heatmap. Six pixels of blur at under half strength; never on text, never on a second series, never in another hue.
 - The accent may tint a surface in two places only: a wash on the page background (4% at the top, gone by mid-screen) and behind the lead figure of a page (`surface-hero`, 8% in the corner). Both are radial and fade to nothing; neither has an edge.
@@ -66,7 +66,7 @@ Rules for numbers:
 - Radius: 2 (bars), 6, 8, 12 (controls), 16, 22 (cards).
 - Light comes from above. `e0` is a well (inset). `e1` card, `e2` raised control, `e3` popover, `e4` sheet: each is a 1px top highlight plus a soft shadow that deepens with height. Utilities: `surface-well`, `surface-card`, `surface-raised`, `surface-pop`.
 
-- The lead tile of a page is `surface-hero`: the card, plus the accent wash and an accent tint in its top highlight and its shadow. One per page (Overview: 24-hour volume; Market share: the share figure).
+- The lead tile of a page is `surface-hero`: the card, plus the accent wash and an accent tint in its top highlight and its shadow. One per page (Overview: 30-day volume; Around the clock: off-hours share; Compare: the share figure; Leaderboard: combined profit). Markets and Method have none.
 - One elevation step under the pointer. KPI tiles and the lead tile carry `lift`: a layer with the next shadow up and a 2% lighter face fades in over 120ms. Nothing moves, because a tile that rose would read as a button. Rows in a bar list carry `row-lift`: a raised fill fades in behind the row, the same idea as the table row hover. Both are opacity only, so they can be interrupted, and both sit under `(hover: hover) and (pointer: fine)`.
 - The selected segment of a segmented control is `surface-thumb`: raised, with a brighter top edge (17% against 9%) so it reads as the one lit key in the well.
 - No single-sided borders as decoration: no accent bar on one edge of a card, row or tab, no rule along one side for emphasis. Emphasis is a fill, a shadow or a halo, which go all the way round. Hairlines between table rows and list entries are structure, not decoration, and stay.
@@ -76,11 +76,11 @@ Rules for numbers:
 ## Charts
 
 - Tremor Raw on recharts 2, in `src/components/charts/tremor`, restyled to the tokens. `TimeChart` and `CategoryBars` wrap them.
-- Bars are capped: a 2px full-colour cap on a tinted body, at most 24px wide. Vertical bars (time charts, sparkline bars, the histogram) fade from about 70% under the cap to about 28% at the baseline, which keeps a field of thin bars from reading as a flat block while the foot of each bar stays visible. Horizontal bars (bar lists, paired bars, the bullet) have an even 45% body with no fade: a short bar has to show where it starts.
+- Bars are capped: a 2px full-colour cap on a tinted body, at most 24px wide. Vertical bars (time charts, sparkline bars, the histogram) fade from about 70% under the cap to about 28% at the baseline, which keeps a field of thin bars from reading as a flat block while the foot of each bar stays visible. Horizontal bars (bar lists, paired bars) have an even 45% body with no fade: a short bar has to show where it starts.
 - Paired bars: each bar carries its venue name at its start and its value at its end, so a row reads without a legend, and the card has none. A hairline (`line`) separates the rows. Lines are 2px. Stacked segments keep a 1.5px gap.
 - One y-axis per chart. Dollar axes show bare numbers under a "Unit: $M" label. Axis maxima are rounded so gridlines land on round numbers.
 - Two or more series get a legend. Every chart has a text name (`role="img"`), and a hover tooltip.
-- Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, bullet, histogram, gauge, sparkline.
+- Custom marks in plain HTML and SVG: heatmap, dumbbell plot, paired bars, number line, histogram, gauge, sparkline.
 
 ### When the data is lopsided
 
@@ -91,11 +91,39 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 - One outlier must not flatten the rest. The weekend scatter frames about 97% of the moves and pins the few beyond it to the edge, with a count under the plot. The profit chart leaves off a top account that earned more than three times the next one and says so above the plot. Tooltips and tables always keep the true value.
 - On the cost plot, a reading more than 2.5 times the next one is pinned to the end of the scale and drawn hollow. Its figure stays in the value column and the footnote says what a hollow dot means.
 - When one venue dwarfs the others, a control sets it aside. The scale never goes logarithmic and never gets a second axis.
-- A total is only printed where its parts add up to it. The class donut shows the leading class's share in the centre, not a dollar total.
+- A total is only printed where its parts add up to it. Shares of a whole are rounded by largest remainder (`sharesOf` in `src/lib/format.ts`), so the printed figures sum to exactly 100.
 - A comparison uses the basis that is the same for both sides. Execution compares order-book cost by default, because the taker fee depends on a trader's tier. A control adds the fee read for each market and names the tiers. Every figure on the page follows the control, and the table shows both bases side by side.
 - An estimate with a wide range shows its low end as the figure, marked `+`, with the high end beside it and the basis in a hint.
 - Cards in a row share a height. A card that would be hollow gets content that earns the space (a trend, the other end of a list, a breakdown) or its neighbour's chart grows to match (`TimeChart fill`). A footnote that repeats the lede is removed.
 - On a phone, axis labels thin to every other one, counted from zero so zero stays. A column that is derived from its neighbour (funding per day) is dropped before the table scrolls.
+
+## Pages
+
+Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.
+
+- A page opens with what a reader came for, then how it changed, then the detail. Fixed-window figures come first; charts that follow a control come after it.
+- A control sits with what it drives. The range selector is in a section heading (`SectionHead`, "Over time") above the charts that follow it, never in the page header: the tiles above it are fixed windows and say so in their labels. Cards under a section heading are `nested`, so their titles drop to `h3`.
+- A figure is shown once. A chart that repeats a neighbour is removed (the hero's 30-day bars, the class donut) and its one useful number moves into the neighbour.
+- Two measures of one thing share a card behind a segmented control (open interest or volume; indexed or dollars; shared tickers or all measured). Lines of very different size start indexed to 100, so the small venue is not a flat line under the large one.
+- Views of one list share a page. Markets holds the table, funding and earnings as three views behind one control. All three are rendered; the address (`?view=funding`) picks one before first paint through a small inline script and a `data-view` attribute, so a deep link never flashes the wrong view.
+- A sample says how big it is. Execution names when the books were read and how many tickers were closed; the weekend chart gives the number of weekends, the leave-one-out range, and each weekend on its own.
+- A lower bound is marked `≥`, never left blank. A value that is not comparable (paused funding, no reference market) says so in words in the cell.
+
+## Tables
+
+- A table runs at page height. There is no inner scroll box. Its header is a separate strip that sticks to the top of the viewport (below the top bar on phones) and follows the rows sideways. The real column headers sit in the table for screen readers, with `aria-sort`.
+- Columns have fixed widths (`w`) that fit their widest value and their header. On the Markets table they add up to the card at 1440px, so nothing scrolls sideways on a desktop.
+- When the table is wider than its card, the first column stays put, with a fill of its own only then (`data-wide`, `.t-pin`), and a fade on the right edge says there is more (`data-more`, `.t-fade`).
+- The sorted column has a tinted body and an accent arrow in its header. Unsorted sortable headers show their arrow on hover and on focus.
+- Short tables inside cards (`sticky={false}`, `dense`) keep their header in place.
+- Dollar figures are US dollars everywhere. A market quoted in another currency carries its currency code next to the symbol and its local price in the cell's title.
+- Rows that are over (a past event) drop to `ink-3`. The next one carries an accent chip.
+
+## Touch and keyboard
+
+- Every target is at least 44px tall under a coarse pointer, without changing how it looks: `hit` adds an invisible 44px box, and inline links in a row grow to `h-11`.
+- One focus ring: 2px accent, 2px offset, on everything. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
+- Funding signs: longs pay is accent, shorts pay is coral. Periwinkle stays for venues.
 
 ## Motion
 
@@ -129,8 +157,8 @@ Pages are prerendered, so most visits never see a placeholder. The ones that do 
 - A placeholder is at least one screen tall (`SkeletonPage`), so the footer never appears above the fold and then jumps. With a short placeholder that jump was a layout shift of 0.09 to 0.11 on any page whose shell painted before its content.
 - Held back 240ms (`held`). A page that arrives quickly never flashes one.
 - Bars (`Bone`) are darker than the card they sit on (`grey-900`), lighter than the page (`grey-800`), and sized to the line of text they replace. They pulse in opacity only. Dense grids (heatmap cells, tracks) hold still. Under reduced motion nothing pulses.
-- Shapes, not words: a KPI is a label bar, a figure bar at the figure's height and 60% width, and a context bar. A chart is its gridlines and axis ticks, with no series (`PlotGhost`). A table is a header row and rows of cell bars, with a narrow pill for a sparkline column. A donut or gauge is a thin ring at 12%. The heatmap is 7 by 24 wells. The calendar is three dates with two to four rows each.
-- Inside a loaded page, a mark that waits for its script keeps its frame. Time and bar charts show `PlotGhost` under the plot until recharts has measured itself (`.plot:has(.recharts-wrapper)` hides it). The donut shows a ring, a split bar its track, heatmap cells their wells (`ghost-mark`, hidden once the chart draws).
+- Shapes, not words: a KPI is a label bar, a figure bar at the figure's height and 60% width, and a context bar. A chart is its gridlines and axis ticks, with no series (`PlotGhost`). A table is a header row and rows of cell bars, with a narrow pill for a sparkline column. A gauge is a thin ring at 12%. The heatmap is 7 by 24 wells. A section heading is a title bar with its control (`SectionBones`).
+- Inside a loaded page, a mark that waits for its script keeps its frame. Time and bar charts show `PlotGhost` under the plot until recharts has measured itself (`.plot:has(.recharts-wrapper)` hides it). A split bar shows its track, heatmap cells their wells (`ghost-mark`, hidden once the chart draws).
 - Placeholders carry no text. The page announces "Loading" once, through `role="status"`.
 
 ## Copy

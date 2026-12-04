@@ -190,3 +190,26 @@ Surface
 - Segmented thumb has a brighter top edge. The current nav icon has a faint halo. The busiest heatmap cell has a hairline and a soft halo.
 - Donut segments already had 2px gaps; unchanged.
 - `docs/DESIGN.md`: Loading section, elevation and hover rules, the rationed-glow rule (replaces "no glow"), the no-single-sided-borders rule. Shots refreshed for all nine pages at 1440 and 390. typecheck, lint and build pass. Not deployed.
+
+## 2026-12-04 · ui, six pages and the review fixes
+
+Structure
+- Nine pages down to six: Overview, Around the clock, Compare (Market share + Execution), Markets (with Funding and Earnings views), Leaderboard (was Traders), Method. `/share`, `/execution`, `/funding`, `/traders`, `/calendar` redirect permanently (`next.config.ts`). OG image and not-found unchanged and working.
+- Overview: 30-day volume (lead, with the last 24 hours as a note), open interest, volume since launch, estimated fees, each with month-on-month growth. Off-hours callout linking to Around the clock. Range control in an "Over time" heading above the charts it drives. Daily volume with a 7-day average line, open interest, class stack, class mix as a bar list (the donut is gone; active markets and the under-$1M count are its footnote), top markets as one table by volume or open interest, then This week (earnings plus the main economic releases, replacing the Calendar page).
+- Around the clock: off-hours share with the trade.xyz benchmark on shared tickers, the share over time (trailing 7 days, QFEX and trade.xyz), sessions with the class split folded in, the hour grid, weekend vs Monday with leave-one-out ranges, slope and sample size, and hit rate by weekend.
+- Compare: share and growth tiles; QFEX share over time on its own scale (open interest or volume); venue lines and QFEX vs trade.xyz volume, indexed by default; a venue table; shared tickers sorted by QFEX share; execution tiles with when the books were read and how many tickers were closed; depth capped at six rows with lower bounds marked; cost by ticker with the outlier pinned; detail table collapsed.
+- Markets: summary strip (count, volume, open interest, top-10 share, markets under $1M, class split), then one control for All markets, Funding, Earnings. The table has OI share and 7-day volume change, prices always in US dollars, "Paused" funding, "No reference market" for pre-IPO names. Funding leads with the median, colours below-zero bands coral, and ranks only markets over $500K with funding running.
+- Leaderboard: combined profit with concentration first, profit by rank, then the table. Says once that the list is profitable accounts only. Return is described as QFEX's own figure.
+- Method: page names updated; new entries for growth and averages and for volume next to trade.xyz; each venue's open-interest basis; the April to July candle correction; how order books are sampled; Lighter API in sources.
+
+UX fixes
+- Tables at page height with viewport-sticky headers, pinned first column and right-edge fade when wider than the card, clearer sort state. Fixed a phone-width page overflow caused by screen-reader text escaping the table scroller.
+- 44px targets under a coarse pointer for the brand link, header hints, search fields, Method contents and source links, on top of the earlier set. One accent focus ring; charts take focus on their plot.
+- Hollow cards closed: charts fill their row, leaderboard concentration is a bar list, the funding block has by-class averages.
+- Shares that sum to 100 everywhere (`sharesOf`); a real share under 0.1% reads `<0.1%`.
+- The funding histogram says how many markets sit at exactly 0%, since they fall in the first band above zero.
+- Layout shift 0.000 on all six pages at 1440 and 390 (font delayed 300ms). The one shift found (0.009 on Around the clock, a header line that wrapped when the font arrived) was removed by moving the excluded-markets note to the sessions card.
+
+Loaders: new skeletons for Overview, Around the clock, Compare, Markets and Leaderboard; `SectionBones` added, `CalendarBones` removed.
+
+Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed for all six pages at 1440 and 390; shots of removed pages deleted. typecheck, lint and build pass. Not deployed.
