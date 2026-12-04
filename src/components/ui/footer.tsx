@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { site } from '@/content/copy'
+import { design, site } from '@/content/copy'
 
 export function Footer() {
   return (
@@ -12,6 +12,12 @@ export function Footer() {
           className="hit text-ink-2 hover:text-ink decoration-accent-400 w-fit underline decoration-2 underline-offset-4 transition-colors duration-150"
         >
           {site.methodLink}
+        </Link>
+        <Link
+          href="/design"
+          className="hit text-ink-3 hover:text-ink w-fit transition-colors duration-150"
+        >
+          {design.link}
         </Link>
       </div>
       <div className="flex flex-col gap-2">
