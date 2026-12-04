@@ -19,6 +19,10 @@ const COUNTRIES: [prefix: string, code: string][] = [
   ['United Kingdom ', 'UK'],
   ['Brazil ', 'BR'],
   ['Denmark ', 'DK'],
+  ['Switzerland ', 'CH'],
+  ['Sweden ', 'SE'],
+  ['Australia ', 'AU'],
+  ['New Zealand ', 'NZ'],
 ]
 
 function place(title: string) {
@@ -64,7 +68,7 @@ export function ThisWeek({
 }) {
   const today = now.slice(0, 10)
   const week = events
-    .filter((e) => e.date >= today && daysBetween(today, e.date) < DAYS && (e.kind === 'earnings' || major(e)))
+    .filter((e) => e.date >= today && daysBetween(today, e.date) <= DAYS && (e.kind === 'earnings' || major(e)))
     .sort((a, b) => stamp(a).localeCompare(stamp(b)))
   const next = week.find((e) => stamp(e) > now)
   const groups = [
