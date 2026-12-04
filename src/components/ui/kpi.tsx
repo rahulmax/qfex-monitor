@@ -14,7 +14,7 @@ type KpiProps = {
   note?: ReactNode
   hint?: string
   /**
-   * A quiet mark in the top right corner: `<Pictogram icon={cardPictograms.fees} />`. Decoration only.
+   * A quiet mark in the top right corner of the content: `<CardMark name="fees" />`. Decoration only.
    * It shows when the tile is at least 260px wide (212px inside its padding), where the label can spare the room.
    * Give every tile in a row one, or none.
    */
@@ -36,7 +36,7 @@ export function Kpi({ label, value, delta, deltaLabel, note, hint, pictogram, ch
       className={cn(hero ? 'surface-hero' : 'surface-card', 'lift enter flex min-w-0 flex-col p-4 sm:p-6', pictogram && '@container', className)}
     >
       {/* Sized by the tile, not the screen: four tiles on a laptop are narrower than two on a tablet. */}
-      {pictogram ? <span className="absolute top-4 right-4 hidden @[13.25rem]:block [&>svg]:size-8">{pictogram}</span> : null}
+      {pictogram ? <span className="absolute top-4 right-4 hidden sm:top-6 sm:right-6 @[13.25rem]:block">{pictogram}</span> : null}
       <p className={cn('text-ink-2 text-sm font-medium text-balance', pictogram && '@[13.25rem]:pr-7')}>
         {label}
         {hint ? <Hint text={hint} className="ml-2 align-[-3px]" /> : null}

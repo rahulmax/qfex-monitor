@@ -192,9 +192,9 @@ export const design = {
     note: 'What a section shows while it loads, when it has nothing, and when it fails. Pictograms are from the Carbon set, in grey-500.',
     pictograms: {
       title: 'Pictograms',
-      lede: 'One mark per card or tile subject, one per chart form, and one per empty state kind. Import from src/components/ui/pictogram.tsx and card-pictograms.ts.',
-      path: "import { Pictogram, statePictograms } from '@/components/ui/pictogram'\nimport { cardPictograms } from '@/components/ui/card-pictograms'",
-      sizes: 'Sizes: sm 32 (cards and KPI tiles), md 40, lg 48 and xl 64 px (empty states)',
+      lede: 'One mark per card or tile subject, one per chart form, and one per empty state kind. On a card or tile the mark is engraved in the top right corner, as on the Card and Kpi samples above. A state mark is a plain line.',
+      path: "import { Pictogram, statePictograms } from '@/components/ui/pictogram'\nimport { CardMark } from '@/components/ui/card-pictograms'",
+      sizes: 'State marks: lg 48 and xl 64 px. CardMark draws a card or tile mark at 28 px, cropped to its ink.',
     },
     empty: {
       title: 'Empty and error',

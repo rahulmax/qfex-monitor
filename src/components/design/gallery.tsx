@@ -4,6 +4,7 @@ import { Spark } from '@/components/charts/spark'
 import { SessionBadge, ClassTag } from '@/components/ui/badge'
 import { BarList } from '@/components/ui/bar-list'
 import { Card } from '@/components/ui/card'
+import { CardMark } from '@/components/ui/card-pictograms'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Delta } from '@/components/ui/delta'
@@ -24,14 +25,14 @@ export function Gallery() {
   return (
     <>
       <Specimen id="card" stage className="md:col-span-6">
-        <Card title={s.cardTitle} lede={s.cardLede} unit={s.cardUnit} footnote={s.cardFoot} nested>
+        <Card title={s.cardTitle} lede={s.cardLede} unit={s.cardUnit} footnote={s.cardFoot} pictogram={<CardMark name="bars" />} nested>
           <Spark values={[4, 6, 5, 8, 7, 11, 9, 13]} kind="bars" label={s.sparkLabel} />
         </Card>
       </Specimen>
 
       <Specimen id="kpi" stage className="md:col-span-6">
         <div className="flex flex-col gap-4">
-          <Kpi label={s.kpiLabel} value="$184M" delta={8.1} deltaLabel={s.kpiNote} hint={s.kpiHint} />
+          <Kpi label={s.kpiLabel} value="$184M" delta={8.1} deltaLabel={s.kpiNote} hint={s.kpiHint} pictogram={<CardMark name="volume" />} />
           <Card nested>
             <StatRow>
               <Stat label={s.statLabel} value="$31.2M" note={s.statNote} dot={CLASS_DOT.us} />

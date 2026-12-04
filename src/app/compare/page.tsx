@@ -24,8 +24,7 @@ import { Legend } from '@/components/ui/legend'
 import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
-import { cardPictograms } from '@/components/ui/card-pictograms'
-import { Pictogram } from '@/components/ui/pictogram'
+import { CardMark } from '@/components/ui/card-pictograms'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -78,7 +77,7 @@ export default async function ComparePage() {
           xyz={sides.xyz}
           execution={execution?.rows ?? []}
           sharedTickers={shared?.tickers.length ?? null}
-          pictogram={<Pictogram icon={cardPictograms.scales} />}
+          pictogram={<CardMark name="scales" />}
           i={0}
           className="md:col-span-12"
         />
@@ -93,11 +92,11 @@ export default async function ComparePage() {
           <ExecutionSection
             data={execution}
             marks={{
-              spread: <Pictogram icon={cardPictograms.median} />,
-              cost10k: <Pictogram icon={cardPictograms.price} />,
-              cost100k: <Pictogram icon={cardPictograms.prices} />,
-              wins: <Pictogram icon={cardPictograms.medal} />,
-              depth: <Pictogram icon={cardPictograms.bars} />,
+              spread: <CardMark name="median" />,
+              cost10k: <CardMark name="price" />,
+              cost100k: <CardMark name="prices" />,
+              wins: <CardMark name="medal" />,
+              depth: <CardMark name="bars" />,
             }}
             i={12}
           />
@@ -144,8 +143,8 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
 
   return (
     <>
-        <Card i={1} hero pictogram={<Pictogram icon={cardPictograms.share} />} className="md:col-span-12 xl:col-span-5">
-          <p className="text-ink-2 pr-12 text-sm font-medium">{s.kpi.share.label}</p>
+        <Card i={1} hero pictogram={<CardMark name="share" />} className="md:col-span-12 xl:col-span-5">
+          <p className="text-ink-2 pr-10 text-sm font-medium">{s.kpi.share.label}</p>
           <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
           <p className="text-ink-3 mt-2 max-w-sm text-xs">
             {s.kpi.share.note.replace('{n}', String(now.length))}
@@ -256,7 +255,7 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
           nested
           title={s.venues.title}
           lede={s.venues.lede}
-          pictogram={<Pictogram icon={cardPictograms.globe} />}
+          pictogram={<CardMark name="globe" />}
           footnote={s.venues.footnote}
           i={10}
           flush

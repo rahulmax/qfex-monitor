@@ -9,8 +9,7 @@ import { Draw } from '@/components/ui/draw'
 import { Empty } from '@/components/ui/empty'
 import { Kpi, Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
-import { cardPictograms } from '@/components/ui/card-pictograms'
-import { Pictogram } from '@/components/ui/pictogram'
+import { CardMark } from '@/components/ui/card-pictograms'
 
 /** A market this small can post any rate; the ranked lists leave it out. */
 const MIN_OI = 500_000
@@ -68,28 +67,28 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
       <div className="grid grid-cols-2 gap-4 md:col-span-12 xl:grid-cols-4 xl:gap-6">
         <Kpi
           i={3}
-          pictogram={<Pictogram icon={cardPictograms.median} />}
+          pictogram={<CardMark name="median" />}
           label={t.kpi.median.label}
           value={pct(med, 2, true)}
           note={t.kpi.median.note}
         />
         <Kpi
           i={4}
-          pictogram={<Pictogram icon={cardPictograms.weighted} />}
+          pictogram={<CardMark name="weighted" />}
           label={t.kpi.avg.label}
           value={pct(avg, 2, true)}
           note={t.kpi.avg.note}
         />
         <Kpi
           i={5}
-          pictogram={<Pictogram icon={cardPictograms.treasury} />}
+          pictogram={<CardMark name="treasury" />}
           label={t.kpi.tbill.label}
           value={pct(data.tbill, 2)}
           note={t.kpi.tbill.note}
         />
         <Kpi
           i={6}
-          pictogram={<Pictogram icon={cardPictograms.pays} />}
+          pictogram={<CardMark name="pays" />}
           label={t.kpi.positive.label}
           value={int(positive)}
           note={t.kpi.positive.of.replace('{n}', String(rates.length))}
@@ -100,7 +99,7 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
         title={t.hist.title}
         lede={t.hist.lede}
         footnote={paused > 0 ? t.hist.paused.replace('{n}', String(paused)) : undefined}
-        pictogram={<Pictogram icon={cardPictograms.histogram} />}
+        pictogram={<CardMark name="histogram" />}
         i={7}
         className="md:col-span-12 xl:col-span-7"
         summary={
@@ -116,7 +115,7 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
         <FundingHistogram buckets={data.buckets} />
       </Card>
 
-      <Card title={t.bullet.title} lede={t.bullet.lede} pictogram={<Pictogram icon={cardPictograms.bank} />} i={8} className="md:col-span-12 xl:col-span-5">
+      <Card title={t.bullet.title} lede={t.bullet.lede} pictogram={<CardMark name="bank" />} i={8} className="md:col-span-12 xl:col-span-5">
         <div className="grid grid-cols-2 gap-x-8 gap-y-4">
           <Stat label={t.bullet.median} dot="bg-accent-400" value={pct(med, 2, true)} />
           <Stat label={t.bullet.funding} dot="bg-grey-50" value={pct(avg, 2, true)} />

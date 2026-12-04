@@ -6,8 +6,7 @@ import { clock, dateDay, dateLong, daysBetween, usd } from '@/lib/format'
 import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/empty'
-import { cardPictograms } from '@/components/ui/card-pictograms'
-import { Pictogram } from '@/components/ui/pictogram'
+import { CardMark } from '@/components/ui/card-pictograms'
 
 /** Today and the six days after it: seven calendar days, as the card says. */
 const DAYS = 7
@@ -71,7 +70,7 @@ export function ThisWeek({
   i?: number
   className?: string
 }) {
-  const mark = <Pictogram icon={cardPictograms.calendar} />
+  const mark = <CardMark name="calendar" />
   if (!events) {
     return (
       <Card id="this-week" title={t.title} lede={t.lede} pictogram={mark} i={i} className={cn('scroll-mt-20', className)}>

@@ -173,15 +173,38 @@ IBM pictograms (Carbon, `@carbon/pictograms-react`, Apache-2.0): thin line drawi
 
 **Placement**
 
-- One size on cards and tiles: 32px, one pixel per unit of the drawing's grid. The mark is positioned, so it adds no height.
-- On a card (`Card pictogram={…}`): top right, 16px from the top edge and in line with the content's right edge (10px and 16px below `sm`). That centres it on the title line and ends it where the lede begins. Only the title keeps 48px clear; the lede keeps its full width, so adding a mark never rewraps a lede or shifts a card out of line with its neighbour. A header that also holds something on its right keeps the 48px clear as a whole.
-- On a KPI tile (`Kpi pictogram={…}`): top right, 16px from both edges. The label gives up 28px while the mark shows, and the info icon stays beside the label.
+- One rule for every card and tile: the drawn ink of the mark sits in the top right corner of the content. Its distance to the card's top edge equals its distance to the right edge, and both equal the card's padding: 24px, and 16px below `sm`. So the ink's right edge is in line with the chart, the legend and everything else in the card, and its top is in line with the title's line.
+- The gap is measured to the ink, not to the drawing's 32-unit square. The drawings keep different margins inside that square (a receipt is 20 units wide, a clock 31), so a mark placed by its square is never the same distance from two edges. `CardMark` crops each drawing to its ink (`INK` in `card-pictograms.ts`, the path's `getBBox()`), and the element's box is then the ink's box.
+- One size: the 32-unit drawing at 28px, so no ink is over 27.2px either way. From the content's top that ends 6px above the capitals of the lede on a card of any width. At 32px it would end under 3px above them, and the lede would have to make room.
+- The mark is positioned, so it adds no height. Only the title keeps 40px clear (27px of ink and a 13px gap); the lede keeps its full width, so adding a mark never rewraps a lede or shifts a card out of line with its neighbour. A header that also holds something on its right keeps the 40px clear as a whole.
+- On a KPI tile the label gives up 28px while the mark shows, and the info icon stays beside the label.
 - A tile shows its mark only when it is at least 260px wide (212px inside its padding), measured on the tile with a container query. Below that the label needs the whole line. So the marks show on two-up rows from 640px and on four-up rows from 1416px; a four-up row between 1280 and 1415px and a two-up row on a phone have none. Every tile in a row is the same width, so a row never shows some and hides others.
 - A KPI label that should keep one line beside a mark stays under 184px, about 26 characters. "Median cost, $100k order" with its info icon is 182px.
-- One colour, `grey-500`, no fill, no accent. It is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything. Never on a figure, never in a table row, never animated.
-- `Pictogram` (`src/components/ui/pictogram.tsx`) sets size, colour and `aria-hidden`. Sizes: `sm` 32 (cards and tiles; the slot sets it), `md` 40, `lg` 48 and `xl` 64 (states).
+- Checked by measuring: for each mark, the path's box on screen against the card's box. Top and right gaps match to 0.01px on every marked card at 1440, 1024 and 390.
+
+**Engraving**
+
+A card or tile mark looks cut into the surface, not drawn on it. One utility, `engraved` (`globals.css`), and `CardMark` applies it.
+
+| Part | Token | Value |
+| --- | --- | --- |
+| The groove: the line itself, darker than the card | `--engrave-groove` | `hsl(210 30% 2% / 0.8)` |
+| The lit wall: a copy of the line 1px lower | `--engrave-light` | `hsl(210 30% 96% / 0.14)` |
+| The shaded wall: a copy half a pixel higher | `--engrave-shade` | `hsl(210 30% 2% / 0.5)` |
+
+- The light comes from above, as it does on the card's own top edge, so the lower wall of a groove is the one that catches it. The two walls are `drop-shadow` filters with no blur, in that order.
+- The groove is a dark with alpha, so it takes the tint of what is under it: the same recipe holds on a card, a KPI tile, the off-hours band and a lead tile with the accent wash.
+- It is for a card surface only. On the page background a groove has nothing to be darker than.
+- No accent, no glow, no blur. Never on a figure, never in a table row, never animated. The mark is fainter than `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
+- With `forced-colors: active` or `prefers-contrast: more` the filters are off and the mark is a plain line (`CanvasText`, `grey-400`).
+- State marks are not engraved. They stand where the content would be and are the first thing read in an empty card, some sit on the page background, and their fine detail (the dotted search mark) breaks up as a groove. They stay a plain `grey-500` line through `Pictogram`.
+
+**In code**
+
+- `CardMark` (`card-pictograms.ts`): `<Card pictogram={<CardMark name="clock" />}>`. It crops, sizes, engraves and hides the mark from readers; `Card` and `Kpi` place it.
+- `Pictogram` (`src/components/ui/pictogram.tsx`) draws a plain mark for the states: `lg` 48px in a card, `xl` 64px on a page.
 - Two short lists, and nothing else from the library. `statePictograms` (five marks for the states below) may be imported anywhere. `cardPictograms` (`card-pictograms.ts`, 25 marks, each named for what it pictures) is server-only: a mark is drawn on the server and costs the browser no script. A client component that renders a marked card or tile takes the node as a prop from its page. Do not build a name-to-glyph map in a file a client component imports; the bundler then keeps every glyph in it.
-- Adding one: import it by name in one of the two lists, check the page does not already use it, and add it to the table above. The package's install script is IBM telemetry and stays off (`allowBuilds: false` in `pnpm-workspace.yaml`).
+- Adding one: import it by name in one of the two lists. For a card mark, add its ink box to `INK` (render it once and read `getBBox()` of its path), check the page does not already use it, and add it to the table above. The package's install script is IBM telemetry and stays off (`allowBuilds: false` in `pnpm-workspace.yaml`).
 
 ## Missing data and floors
 

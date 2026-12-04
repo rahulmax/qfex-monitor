@@ -10,8 +10,7 @@ import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
-import { cardPictograms } from '@/components/ui/card-pictograms'
-import { Pictogram } from '@/components/ui/pictogram'
+import { CardMark } from '@/components/ui/card-pictograms'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -71,7 +70,7 @@ export default async function MarketsPage() {
           earnings={earnings}
           now={snapshot.asOf}
           funding={<FundingView data={snapshot.funding} markets={markets} />}
-          earningsMark={<Pictogram icon={cardPictograms.calendarEvent} />}
+          earningsMark={<CardMark name="calendarEvent" />}
         />
       </Grid>
     </>

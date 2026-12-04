@@ -59,19 +59,20 @@ export function Card({
       style={{ '--i': i } as CSSProperties}
       className={cn(hero ? 'surface-hero lift' : 'surface-card', 'enter flex min-w-0 flex-col', pictogram && 'relative', !flush && 'p-4 sm:p-6', className)}
     >
-      {pictogram ? <span className="absolute top-2.5 right-4 sm:top-4 sm:right-6 [&>svg]:size-8">{pictogram}</span> : null}
+      {/* The mark's ink sits in the corner of the content: as far from the top edge as from the right, by the card's own padding. */}
+      {pictogram ? <span className="absolute top-4 right-4 sm:top-6 sm:right-6">{pictogram}</span> : null}
       {title || actions ? (
         <header
           className={cn(
             'flex flex-wrap items-start justify-between gap-x-6 gap-y-3',
             flush && 'p-4 pb-0 sm:p-6 sm:pb-0',
             // A header with something on its right keeps all of it clear of the mark.
-            pictogram && actions && (flush ? 'pr-16 sm:pr-18' : 'pr-12'),
+            pictogram && actions && (flush ? 'pr-14 sm:pr-16' : 'pr-10'),
           )}
         >
           <div className="flex min-w-0 flex-1 basis-48 flex-col gap-1">
             {title ? (
-              <Title id={headingId} className={cn('text-md text-ink font-semibold', pictogram && !actions && 'pr-12')}>
+              <Title id={headingId} className={cn('text-md text-ink font-semibold', pictogram && !actions && 'pr-10')}>
                 {title}
               </Title>
             ) : null}
