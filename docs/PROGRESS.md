@@ -294,3 +294,14 @@ Per-item detail is in docs/reviews/2026-12-04/08-ui-fixes.md.
 - Added after the round: the 30-day open interest growth on Compare (scorecard and venue table) picks its base point by date, with `changeOver` in `src/lib/format.ts`. The first version of this (337d3dc) called a client-module function from the server page and stopped the build on `/compare`; the helper now lives in `src/lib`. Figures unchanged today. `staleSections` is not shown.
 
 - 2026-12-04 (data): /design reference page (colour, chart colour, type, space, motion, 15 component specimens, states and pictograms), values read from globals.css at build time. See docs/reviews/2026-12-04/09-design-page.md.
+## 2026-12-04 · ui, pictograms, sort icon, states
+
+Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
+
+- Sort icon: the idle icon is `ArrowUpDown`, tuned to the active arrow (9 by 8px of ink at a 1.38px line, against 8.2 by 8.2 at 1.46). Both sit in one 14px slot, so a header no longer grows 2px when its sort toggles.
+- Pictograms: `@carbon/pictograms-react` 11.114.0 (Apache-2.0), pinned, install script off. Eight cards with a literal subject carry one, top right, 40px (32px on a phone), `grey-500`, hidden from readers: This week, Upcoming earnings, off-hours share, Volume by hour of the week, the scorecard, Tracked venues, the leaderboard's lead tile, Funding rate vs risk-free rate. Card marks are drawn on the server.
+- States: `Empty` is one family with a `kind` (`unavailable`, `none`, `search`, `error`, `notFound`) and a `size` (`card`, `page`). Each kind brings its pictogram and default words. The error page, the global error page, the 404, empty charts, both table searches and every null section use it. The leaderboard's no-match state has its own words.
+- Loading: the skeleton pulse travels down the page, 90ms per block of the grid. Still under reduced motion.
+- First Load JS, same machine, before and after: Overview 291 to 296 kB, Compare 288 to 293, Trading hours 283 to 288, Leaderboard 279 to 283, Markets 160 to 165, Method 123 to 122. The 5 kB is the five state marks and Carbon's icon wrapper, which client components need.
+- DESIGN.md: new Pictograms and Empty and error states sections; Tables, Motion and Loading updated.
+- Shots refreshed for all six pages at 1440 and 390, plus `sort-icon-before/after.png` and `card-pictogram-before/after.png`. typecheck, lint and build pass. Not deployed.

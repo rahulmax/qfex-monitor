@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { empty, traders as t } from '@/content/copy'
+import { common, traders as t } from '@/content/copy'
 import type { Trader } from '@/data/types'
 import { DASH, int, pct, usd } from '@/lib/format'
 import { cn } from '@/lib/cn'
@@ -92,7 +92,14 @@ export function Leaderboard({ rows, returnHint, i, className }: { rows: Trader[]
         rows={visible}
         rowKey={(r) => String(r.rank)}
         initialSort={{ key: 'rank', dir: 'asc' }}
-        empty={<Empty kind="search" action={<Button onClick={() => setQuery('')}>{empty.table.action}</Button>} />}
+        empty={
+          <Empty
+            kind="search"
+            title={t.table.empty.title}
+            body={t.table.empty.body}
+            action={<Button onClick={() => setQuery('')}>{common.search.clear}</Button>}
+          />
+        }
       />
     </Card>
   )

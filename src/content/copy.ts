@@ -524,6 +524,7 @@ export const traders = {
     title: 'All accounts',
     search: 'Search traders',
     searchPlaceholder: 'Username',
+    empty: { title: 'No matching accounts', body: 'No username on the leaderboard contains this text.' },
     count: '{n} of {total} accounts',
     anonymous: 'Anonymous',
     cols: { rank: 'Rank', name: 'Trader', pnl: 'Profit and loss', ret: 'Return', equity: 'Equity', start: 'Start equity' },
