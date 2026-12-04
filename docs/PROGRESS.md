@@ -291,3 +291,4 @@ Per-item detail is in docs/reviews/2026-12-04/08-ui-fixes.md.
 - Shared-ticker labels say which set they count (29 on Hours, top 15 on Compare, 10 read in Execution).
 - Removed unreferenced code: SparkChart, `.tip` and `.draw-x` rules, five tokens.
 - Shots refreshed for all six pages at 1440 and 390. typecheck, lint and build pass. Not deployed.
+- Added after the round: the 30-day open interest growth on Compare (scorecard and venue table) picks its base point by date, with `changeOver` in `src/lib/format.ts`. The first version of this (337d3dc) called a client-module function from the server page and stopped the build on `/compare`; the helper now lives in `src/lib`. Figures unchanged today. `staleSections` is not shown.

@@ -40,6 +40,12 @@ Commits: d88a1b8, 3f9b39c, cbc90ef, b65f7c7, 0ee0fd1, 3744e1a, plus the docs com
 19. **Nav sheet** (3744e1a, `globals.css`). `html:has(dialog.sheet[open]) { overflow: hidden }` and `overscroll-behavior: contain` on the sheet.
 20. **Nits** (3744e1a, 3f9b39c, d88a1b8). Removed, after checking each was unreferenced: `tremor/SparkChart.tsx`, the `.tip` rules, the `.draw-x` selectors (the `draw-x` keyframes stay, the recharts rules use them), and the tokens `--ease-in-out`, `--ease-hover`, `--dur-base`, `--dur-slow`, `--color-pop`. `columns` in the Markets table is memoized. The row highlight uses `:has(:focus-visible)`.
 
+### Added after the round
+
+21. **30-day growth picked by date** (review-pages R9; 337d3dc, then 42230cd). `changeOver(rows, key, days)` in `src/lib/format.ts` compares the latest row that has a value with the last row with a value on or before the date `days` earlier. The Compare scorecard and the venue table both use it. A missing day no longer stretches the window; a series shorter than the window gives no figure. Today's figures are unchanged (QFEX +25.1%, trade.xyz +2.3%, Ostium -21.2%; base day 3 November for all three), because the history has no gaps.
+    337d3dc put the helper in `compare-panels.tsx`, which is a client module, and called it from the server page. The build stopped on `/compare` with "Attempted to call growthOver() from the server but growthOver is on the client". The follow-up moves the helper to `src/lib/format.ts`, which both sides can import.
+22. **$10k floor.** Already in d88a1b8 (item 1): `bounded()` reads `cost10kLowerBound` for the $10k size, so the KPI medians, the tally, the dot plot and the table cells show `≥` and leave floors out of "cheaper on QFEX" the same way as at $100k. No row is a $10k floor in today's snapshot.
+
 ## Checks run
 
 - Every page and the three Markets views at 1440 and 390: no console errors or warnings, no horizontal overflow, one `h1` each.
@@ -58,8 +64,8 @@ Commits: d88a1b8, 3f9b39c, cbc90ef, b65f7c7, 0ee0fd1, 3744e1a, plus the docs com
 - **Unused Tremor legend, slider and `onValueChange` code**: left in. It is reachable through props inside the vendored chart files, so it is not unreferenced in the sense of item 20, and cutting it would move four vendored files away from upstream.
 - **Market names in Method** ("OPENAI and ANTHROPIC") are still written out. The brief asked for numbers; the names are in `hours.excludedMarkets` and `weekend.excluded` if this should follow.
 - **"Top 40"** is `hours.markets + hours.excludedMarkets.length`. If an hourly candle fetch fails for a market (the build allows up to 10%), the sentence will say 39. The snapshot does not carry the design size itself.
-- **`staleSections`** (new in the data round) is not shown anywhere yet. It was not in this brief.
-- **Review items not in the brief** (R9 date-based windows in `oiGrowth` and `VenueTable.growth`, N3 to N8, chart keyboard access, negative values in `TimeChart`): not touched.
+- **`staleSections`** is not shown. The instruction was to add no text unless a section is visibly stale, and it is empty in the committed snapshot. If a live build fills a section from the committed file, the "As of" line still shows the live build time for that section.
+- **Review items not in the brief** (N3 to N8, chart keyboard access, negative values in `TimeChart`): not touched.
 
 ## Seen, not changed
 
