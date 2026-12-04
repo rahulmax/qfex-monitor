@@ -276,3 +276,18 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - The deployment logs from the last 2 hours have no errors or warnings: no "[snapshot] live build failed" and no cache-size errors.
 
 - 2026-12-04 (data): code-review fix round. Holiday window, honest headline share, per-section deadlines, `staleSections`, shared trade.xyz fetch, HL slot cap, date-based windows, `cost10kLowerBound`. See docs/reviews/2026-12-04/08-data-fixes.md.
+
+## 2026-12-04 · ui, code-review fix round
+
+Per-item detail is in docs/reviews/2026-12-04/08-ui-fixes.md.
+
+- Execution: "cheaper on QFEX" leaves out any ticker where either cost is a floor (9 of 10 at $100k today); medians and KPIs show `≥` when the median itself is a floor; the new `cost10kLowerBound` is honoured.
+- Method: the weekend study is described as it is built (the 25 largest among US-dollar stocks and ETFs and the two US indices). Study sizes, windows, the candle period and the residual correlations are filled from the snapshot.
+- Missing data: Compare renders without `share`, Hours without `hours`, and a calendar that could not be read says so. "This week" is today plus six days again.
+- Heatmap tooltip stays inside the grid at both edges and follows a finger. Hints open on tap. The Markets view follows the address on every navigation.
+- Charts show with scripts off, and after 8 s if the page never starts. Reduced motion covers the segmented thumb and the nav marker. The nav sheet locks the page behind it. Clearing the search keeps focus.
+- `global-error.tsx` added; the 404 and error pages have an `h1`, the 404 has its own title, and each page has its own preview title and description (with the preview image).
+- Axis ticks without trailing zeros, the year on axes past 365 days, single-point series draw, category bar shares add up to 100.
+- Shared-ticker labels say which set they count (29 on Hours, top 15 on Compare, 10 read in Execution).
+- Removed unreferenced code: SparkChart, `.tip` and `.draw-x` rules, five tokens.
+- Shots refreshed for all six pages at 1440 and 390. typecheck, lint and build pass. Not deployed.

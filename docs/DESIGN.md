@@ -132,14 +132,25 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 - One focus ring: 2px accent, 2px offset, on everything. The outline colour is set on every element in the base layer, because `transition-colors` also transitions `outline-color` and a ring would otherwise start at the text colour (grey on sort headers, ink on controls) for 150ms.
 - Chips that wrap sit 12px apart under a coarse pointer, so one row's 44px target does not eat the next.
 - A tap pad must not be covered by what follows it. The hint button sits one layer up (`z-[1]`), because the figure under a label was taking the bottom 5px of its pad. Table header cells are 44px tall under a coarse pointer, since the header strip clips the pad of a sort button.
+- Hints open on hover, on focus and on a tap (`Hint`). A second tap, a tap elsewhere or a scroll closes one. A sort header with a hint sorts and shows its hint on the same tap.
+- The heatmap tooltip is centred on its cell and then held inside the grid, so it never leaves the screen at hour 23 or covers the day labels at hour 0. A finger reads along a row by dragging; an up or down drag still scrolls the page. The value stays for 2.5 s after the finger lifts, and goes on a tap elsewhere.
+- Clearing the search keeps focus in the field. The clear button sits beside the input, not inside its label.
+- The page behind the open nav sheet does not scroll.
 - No rule above a link or a button that closes a card ("All markets", "Show all 237"). The last table row has no divider either; space does it.
 - A link to an anchor lands on it on load. The page content is streamed into place a moment after the document loads, so the browser's own jump finds nothing; a small inline script in the root layout waits for the target and scrolls to it (about 200ms).
 - The footer has no rule above it. Space (64px) separates it from the page. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
 - Funding signs: longs pay is accent, shorts pay is coral, exactly zero is grey. Periwinkle stays for venues. In the histogram zero is a bar of its own with its label centred under it, so the bars above zero add up to the "longs pay" tile.
 
+## Missing data and floors
+
+- A section the snapshot does not carry shows the "No data for this section" state in its own card; the rest of the page still renders. Compare keeps the scorecard and Execution without share data, Hours keeps the weekend study without the hours data, and a calendar that could not be read says so rather than "none scheduled".
+- A cost or a depth that is a floor is marked `≥`. A median is marked when a floor sits at or below its middle reading. A count of "cheaper on QFEX" leaves out any ticker where either side is a floor.
+- A count of tickers says which set it counts: the measured markets both venues list (Hours), the top 15 shared tickers by QFEX volume (Compare), the tickers read (Execution).
+- Method quotes study sizes, windows and dates from the snapshot (`{tokens}` in `method.ts`, filled on the page), so the text cannot drift from the data.
+
 ## Motion
 
-CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out` (0.77, 0, 0.175, 1) for things that move on screen, `--ease-drawer` for the sheet.
+CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances and for things that move on screen, `--ease-drawer` for the sheet.
 
 | What | How |
 | --- | --- |
@@ -151,13 +162,15 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances, `--ease-in-out`
 | Loading skeleton | Held back 240ms, then a 240ms fade. Bars pulse in opacity, 1.6s there and back. See Loading. |
 | Page progress bar | 2px accent bar at the top. Appears 150ms after a click on an internal link if the page has not arrived, creeps to 82% (`scaleX`), finishes in 180ms and fades. |
 | Hover lift | 120ms `--ease-out`, opacity only |
-| Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard and on first paint |
+| Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard, on first paint and under reduced motion |
 | Pressables | `scale(0.97)` on `:active`, 140ms |
 | Hover | Only under `(hover: hover) and (pointer: fine)` |
 | Tooltips | 160ms from their origin; instant once one is open |
 | Mobile sheet | 280ms slide, native `<dialog>` |
 
-`Providers` sets two flags on the root element: `data-loaded` once the first entrance is over, `data-nav` once the visitor has moved to another page. The stylesheet shortens the entrance under the first and turns chart draw-in off under the second. Only timing and distance change, never the animation name, so nothing already on screen replays when a flag lands.
+Chart marks are hidden before their draw-in only while the page waits on its scripts. An inline script in the root layout sets `data-js` on the root element as the page is parsed; `Providers` sets `data-live` once the page has started. If `data-live` is not there after 8 s (a script that failed to load, a crash on start), `data-js` comes off and the charts show as sent, with no draw-in. With scripts off the flag is never set, so the charts are simply there.
+
+`Providers` sets two more flags on the root element: `data-loaded` once the first entrance is over, `data-nav` once the visitor has moved to another page. The stylesheet shortens the entrance under the first and turns chart draw-in off under the second. Only timing and distance change, never the animation name, so nothing already on screen replays when a flag lands.
 
 Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-motion` everything becomes a short fade.
 
