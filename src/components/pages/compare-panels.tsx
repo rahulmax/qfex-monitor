@@ -54,12 +54,15 @@ export function Scorecard({
   qfex,
   xyz,
   execution,
+  sharedTickers,
   i,
   className,
 }: {
   qfex: ScoreSide
   xyz: ScoreSide
   execution: ExecutionRow[]
+  /** How many tickers the off-hours line was measured on. */
+  sharedTickers: number | null
   i?: number
   className?: string
 }) {
@@ -103,7 +106,7 @@ export function Scorecard({
     },
     {
       key: 'offHours',
-      label: c.rows.offHours,
+      label: c.rows.offHours.replace('{n} ', sharedTickers == null ? '' : `${sharedTickers} `),
       qfex: qfex.offHours,
       xyz: xyz.offHours,
       text: (v) => shareOf(v),
@@ -550,6 +553,7 @@ export function OverlapCard({
   className?: string
 }) {
   const [metric, setMetric] = useState<Metric>('oi')
+  const title = t.overlap.title.replace('{n}', String(overlap.length))
   const rows = useMemo(
     () =>
       overlap
@@ -565,8 +569,8 @@ export function OverlapCard({
   return (
     <Card
       nested
-      title={t.overlap.title}
-      lede={t.overlap.lede}
+      title={title}
+      lede={t.overlap.lede.replace('{n}', String(overlap.length))}
       footnote={t.overlap.footnote}
       i={i}
       className={className}
@@ -592,7 +596,7 @@ export function OverlapCard({
       }
     >
       <Draw>
-        <ul aria-label={t.overlap.title} className="gap-x-12 xl:columns-2">
+        <ul aria-label={title} className="gap-x-12 xl:columns-2">
           {rows.map((row, k) => (
             <li
               key={row.key}

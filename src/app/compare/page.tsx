@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
-import { common, compare as t, overview as home, share as s, venues } from '@/content/copy'
+import { common, compare as t, overview as home, pageMeta, share as s, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
-import { change, dateShort, int, pct, usd } from '@/lib/format'
+import type { Share, Snapshot } from '@/data/types'
+import { DASH, change, dateShort, int, pct, usd } from '@/lib/format'
 import { VENUE_DOT, VENUE_ORDER } from '@/lib/series'
 import { Spark } from '@/components/charts/spark'
 import {
@@ -24,30 +25,92 @@ import { PageHeader } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 
-export const metadata: Metadata = { title: t.title, description: t.description }
+export const metadata: Metadata = pageMeta(t.title, t.description)
 
+const share = (v: number | null | undefined, digits = 1) => pct(v == null ? null : v * 100, digits)
+
+/**
+ * The page stands on three sections that fail apart: share (venues and volume),
+ * hours (the off-hours line of the scorecard) and execution. A missing one
+ * leaves an empty state in its place and the rest still shows.
+ */
 export default async function ComparePage() {
   const snapshot = await getSnapshot()
   const data = snapshot.share
   const execution = snapshot.execution
+  const shared = snapshot.hours?.vsXyz
 
-  if (!data) {
-    return (
-      <>
-        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
-        <Card i={1}>
-          <Empty />
-        </Card>
-      </>
-    )
+  // The scorecard: the same measure, the same window, for both venues.
+  const o = snapshot.overview
+  const venue = (key: 'qfex' | 'xyz') => data?.venues.find((v) => v.key === key)
+  const oiGrowth = (key: 'qfex' | 'xyz') => {
+    const series = data?.history.filter((day) => day[key] != null) ?? []
+    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
+  }
+  const days = data?.xyzVolume?.days ?? []
+  const xyzVol = (from: number, to?: number) =>
+    days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null
+  const sides: Record<'qfex' | 'xyz', ScoreSide> = {
+    qfex: {
+      oiGrowth: data ? oiGrowth('qfex') : o.growth.oi.mom,
+      volGrowth: o.growth.volume.mom,
+      vol30: o.vol30d,
+      oi: venue('qfex')?.rwaOi ?? o.oi,
+      offHours: shared?.qfexClosedShare ?? null,
+      listed: snapshot.markets.length,
+    },
+    xyz: {
+      oiGrowth: oiGrowth('xyz'),
+      volGrowth: change(xyzVol(-30), xyzVol(-60, -30)),
+      vol30: xyzVol(-30),
+      oi: venue('xyz')?.rwaOi ?? null,
+      offHours: shared?.xyzClosedShare ?? null,
+      listed: data?.xyzMarkets ?? null,
+    },
   }
 
+  return (
+    <RangeProvider>
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <Grid>
+        <Scorecard
+          qfex={sides.qfex}
+          xyz={sides.xyz}
+          execution={execution?.rows ?? []}
+          sharedTickers={shared?.tickers.length ?? null}
+          i={0}
+          className="md:col-span-12"
+        />
+        {data ? (
+          <ShareSections data={data} snapshot={snapshot} />
+        ) : (
+          <Card i={1} className="md:col-span-12">
+            <Empty />
+          </Card>
+        )}
+        {execution?.rows.length ? (
+          <ExecutionSection data={execution} i={12} />
+        ) : (
+          <>
+            <SectionHead i={12} id="execution" title={t.section.execution} />
+            <Card nested i={13} className="md:col-span-12">
+              <Empty />
+            </Card>
+          </>
+        )}
+      </Grid>
+    </RangeProvider>
+  )
+}
+
+/** Everything that reads `snapshot.share`: the share tiles, the history charts, the venue table and the shared tickers. */
+function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) {
+  const o = snapshot.overview
   const now = data.venues.filter((v) => v.rwaOi != null).sort((a, b) => (b.rwaOi ?? 0) - (a.rwaOi ?? 0))
   const qfex = data.venues.find((v) => v.key === 'qfex')
   const rank = now.findIndex((v) => v.key === 'qfex') + 1
   const keys = VENUE_ORDER.filter((k) => data.history.some((day) => day[k] != null))
   const volume = data.xyzVolume
-  const share = (v: number | null | undefined, digits = 1) => pct(v == null ? null : v * 100, digits)
   // The live headline counts every venue; the history only the ones with a daily series. Say so when the two disagree.
   const differs =
     data.historyLatestQfexShare != null &&
@@ -62,34 +125,6 @@ export default async function ComparePage() {
           .replace('{date}', dateShort(data.historyLatestDay))
       : undefined
 
-  // The scorecard: the same measure, the same window, for both venues.
-  const o = snapshot.overview
-  const xyz = data.venues.find((v) => v.key === 'xyz')
-  const oiGrowth = (key: 'qfex' | 'xyz') => {
-    const series = data.history.filter((day) => day[key] != null)
-    return series.length > 30 ? change(series.at(-1)?.[key], series.at(-31)?.[key]) : null
-  }
-  const days = volume?.days ?? []
-  const xyzVol = (from: number, to?: number) =>
-    days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null
-  const sides: Record<'qfex' | 'xyz', ScoreSide> = {
-    qfex: {
-      oiGrowth: oiGrowth('qfex'),
-      volGrowth: o.growth.volume.mom,
-      vol30: o.vol30d,
-      oi: qfex?.rwaOi ?? null,
-      offHours: snapshot.hours?.vsXyz?.qfexClosedShare ?? null,
-      listed: snapshot.markets.length,
-    },
-    xyz: {
-      oiGrowth: oiGrowth('xyz'),
-      volGrowth: change(xyzVol(-30), xyzVol(-60, -30)),
-      vol30: xyzVol(-30),
-      oi: xyz?.rwaOi ?? null,
-      offHours: snapshot.hours?.vsXyz?.xyzClosedShare ?? null,
-      listed: data.xyzMarkets,
-    },
-  }
   const close = {
     latest: usd(o.oiSeriesLatest),
     day: dateShort(o.oiSeriesLatestDay),
@@ -97,16 +132,7 @@ export default async function ComparePage() {
   }
 
   return (
-    <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
-      <Grid>
-        <Scorecard
-          qfex={sides.qfex}
-          xyz={sides.xyz}
-          execution={execution?.rows ?? []}
-          i={0}
-          className="md:col-span-12"
-        />
+    <>
         <Card i={1} hero className="md:col-span-12 xl:col-span-5">
           <p className="text-ink-2 text-sm font-medium">{s.kpi.share.label}</p>
           <Figure value={share(data.headlineQfexShare, 2)} size="xl" count i={1} className="mt-2" />
@@ -135,7 +161,7 @@ export default async function ComparePage() {
           <Kpi
             i={2}
             label={s.kpi.volShare.label}
-            hint={s.kpi.volShare.hint.replace('{n}', String(volume?.markets ?? data.xyzMarkets ?? 0))}
+            hint={s.kpi.volShare.hint.replace('{n}', String(volume?.markets ?? data.xyzMarkets ?? DASH))}
             value={share(volume?.qfexShare30d)}
             note={
               <>
@@ -228,9 +254,6 @@ export default async function ComparePage() {
           <VenueTable rows={now} history={data.history} />
         </Card>
         <OverlapCard overlap={data.overlap} i={11} className="md:col-span-12" />
-
-        {execution?.rows.length ? <ExecutionSection data={execution} i={12} /> : null}
-      </Grid>
-    </RangeProvider>
+    </>
   )
 }

@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import type { CSSProperties } from 'react'
-import { classes, hours as t, sessions, venues } from '@/content/copy'
+import { classes, hours as t, pageMeta, sessions, venues } from '@/content/copy'
 import { getSnapshot } from '@/data'
 import { cn } from '@/lib/cn'
 import { dateShort, pct, share, sharesOf, times, usd } from '@/lib/format'
@@ -17,19 +17,35 @@ import { Gauge } from '@/components/ui/gauge'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { PageHeader } from '@/components/ui/page-header'
 
-export const metadata: Metadata = { title: t.title, description: t.description }
+export const metadata: Metadata = pageMeta(t.title, t.description)
 
 export default async function HoursPage() {
   const snapshot = await getSnapshot()
   const { hours, weekend } = snapshot
 
+  // The weekend study is built on its own, so it shows with or without the hours section.
+  const study =
+    weekend && weekend.points.length ? (
+      <>
+        <WeekendCard weekend={weekend} i={5} className="md:col-span-12 xl:col-span-7" />
+        <ByWeekendCard weekend={weekend} i={6} className="md:col-span-12 xl:col-span-5" />
+      </>
+    ) : (
+      <Card title={t.weekend.title} lede={t.weekend.lede} i={5} className="md:col-span-12">
+        <Empty />
+      </Card>
+    )
+
   if (!hours) {
     return (
       <>
         <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
-        <Card i={1}>
-          <Empty />
-        </Card>
+        <Grid>
+          <Card i={1} className="md:col-span-12">
+            <Empty />
+          </Card>
+          {study}
+        </Grid>
       </>
     )
   }
@@ -226,16 +242,7 @@ export default async function HoursPage() {
           <Heatmap cells={hours.heatmap} />
         </Card>
 
-        {weekend && weekend.points.length ? (
-          <>
-            <WeekendCard weekend={weekend} i={5} className="md:col-span-12 xl:col-span-7" />
-            <ByWeekendCard weekend={weekend} i={6} className="md:col-span-12 xl:col-span-5" />
-          </>
-        ) : (
-          <Card title={t.weekend.title} lede={t.weekend.lede} i={5} className="md:col-span-12">
-            <Empty />
-          </Card>
-        )}
+        {study}
       </Grid>
     </>
   )

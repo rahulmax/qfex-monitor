@@ -44,8 +44,29 @@ export function cost(row: ExecutionRow | null, size: Size, basis: Basis): number
   return row.takerFeeBps == null ? null : Math.max(0, withFee - row.takerFeeBps)
 }
 
-/** A $100k order that ran past the visible book: its cost is a floor. */
-const bounded = (row: ExecutionRow | null, size: Size) => size === 'cost100kBps' && !!row?.cost100kLowerBound
+/** An order that ran past the visible book: its cost is a floor. */
+const bounded = (row: ExecutionRow | null, size: Size) =>
+  !!(size === 'cost100kBps' ? row?.cost100kLowerBound : row?.cost10kLowerBound)
+
+/**
+ * A median of costs where some are floors. The median is itself a floor when a
+ * floor reading sits at or below the middle: its real cost can only be higher,
+ * and that can only pull the middle up. A floor above the middle changes nothing.
+ */
+export function medianCost(readings: { value: number | null; floor: boolean }[]): {
+  value: number | null
+  floor: boolean
+} {
+  const xs = readings
+    .filter((r): r is { value: number; floor: boolean } => r.value != null)
+    .sort((a, b) => a.value - b.value)
+  if (!xs.length) return { value: null, floor: false }
+  const mid = Math.floor(xs.length / 2)
+  return {
+    value: xs.length % 2 ? xs[mid].value : (xs[mid - 1].value + xs[mid].value) / 2,
+    floor: xs.some((x, k) => x.floor && k <= mid),
+  }
+}
 
 export function median(values: (number | null)[]): number | null {
   const xs = values.filter((v): v is number => v != null).sort((a, b) => a - b)
@@ -79,10 +100,17 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
     [rows],
   )
 
-  const med = (venue: 'qfex' | 'xyz', size: Size) => median(pairs.map((p) => cost(p[venue], size, basis)))
-  const spread = (venue: 'qfex' | 'xyz') => median(pairs.map((p) => p[venue]?.spreadBps ?? null))
+  const med = (venue: 'qfex' | 'xyz', size: Size) => {
+    const m = medianCost(
+      pairs.map((p) => ({ value: cost(p[venue], size, basis), floor: bounded(p[venue], size) })),
+    )
+    return atLeast(bps(m.value), m.floor)
+  }
+  const spread = (venue: 'qfex' | 'xyz') => bps(median(pairs.map((p) => p[venue]?.spreadBps ?? null)))
+  // A floor can't be compared: the real cost may sit on either side of the other venue's.
   const tally = (size: Size) => {
     const both = pairs
+      .filter((p) => !bounded(p.qfex, size) && !bounded(p.xyz, size))
       .map((p) => [cost(p.qfex, size, basis), cost(p.xyz, size, basis)])
       .filter((c): c is [number, number] => c[0] != null && c[1] != null)
     return { wins: both.filter(([q, x]) => q < x).length, n: both.length }
@@ -90,10 +118,10 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
   const small = tally('cost10kBps')
   const large = tally('cost100kBps')
 
-  const versus = (v: number | null) => (
+  const versus = (value: string) => (
     <span className="flex items-center gap-2">
       <span aria-hidden="true" className={`size-2 rounded-full ${VENUE_DOT.xyz}`} />
-      {t.venueNote.replace('{venue}', venues.xyz.label).replace('{value}', bps(v))}
+      {t.venueNote.replace('{venue}', venues.xyz.label).replace('{value}', value)}
     </span>
   )
 
@@ -112,6 +140,7 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
 
   const seconds = data.readGapMs / 1000
   const sample = t.sample
+    .replace('{n}', String(pairs.length))
     .replace('{reads}', int(data.reads))
     .replace(
       '{gap}',
@@ -144,22 +173,22 @@ export function ExecutionSection({ data, i = 0 }: { data: Execution; i?: number 
         <Kpi
           i={i + 1}
           label={t.kpi.spread.label}
-          hint={t.kpi.spread.note}
-          value={bps(spread('qfex'))}
+          hint={t.kpi.spread.note.replace('{n}', String(pairs.length))}
+          value={spread('qfex')}
           note={versus(spread('xyz'))}
         />
         <Kpi
           i={i + 2}
           label={t.kpi.cost10k.label}
           hint={t.kpi.cost10k[basis]}
-          value={bps(med('qfex', 'cost10kBps'))}
+          value={med('qfex', 'cost10kBps')}
           note={versus(med('xyz', 'cost10kBps'))}
         />
         <Kpi
           i={i + 3}
           label={t.kpi.cost100k.label}
           hint={t.kpi.cost100k[basis]}
-          value={bps(med('qfex', 'cost100kBps'))}
+          value={med('qfex', 'cost100kBps')}
           note={versus(med('xyz', 'cost100kBps'))}
         />
         <Kpi
@@ -365,7 +394,7 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
       w: 136,
       firstDir: 'asc',
       sort: (r) => cost(r, 'cost10kBps', 'book'),
-      cell: (r) => bps(cost(r, 'cost10kBps', 'book')),
+      cell: (r) => atLeast(bps(cost(r, 'cost10kBps', 'book')), bounded(r, 'cost10kBps')),
     },
     {
       key: 'book100k',
@@ -375,7 +404,7 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
       w: 144,
       firstDir: 'asc',
       sort: (r) => cost(r, 'cost100kBps', 'book'),
-      cell: (r) => atLeast(bps(cost(r, 'cost100kBps', 'book')), r.cost100kLowerBound),
+      cell: (r) => atLeast(bps(cost(r, 'cost100kBps', 'book')), bounded(r, 'cost100kBps')),
     },
     {
       key: 'fee',
@@ -395,7 +424,7 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
       w: 128,
       firstDir: 'asc',
       sort: (r) => r.cost10kBps,
-      cell: (r) => muted(bps(r.cost10kBps)),
+      cell: (r) => muted(atLeast(bps(r.cost10kBps), bounded(r, 'cost10kBps'))),
     },
     {
       key: 'total100k',
@@ -405,7 +434,7 @@ function ExecutionTable({ rows }: { rows: ExecutionRow[] }) {
       w: 136,
       firstDir: 'asc',
       sort: (r) => r.cost100kBps,
-      cell: (r) => muted(atLeast(bps(r.cost100kBps), r.cost100kLowerBound)),
+      cell: (r) => muted(atLeast(bps(r.cost100kBps), bounded(r, 'cost100kBps'))),
     },
     {
       key: 'depth',

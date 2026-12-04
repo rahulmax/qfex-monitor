@@ -96,6 +96,22 @@ export const venues: Record<Venue['key'], { label: string; short: string }> = {
   variational: { label: 'Variational', short: 'Variational' },
 }
 
+/**
+ * A page's title and description, repeated for link previews. Next takes the preview tags from the
+ * root layout unless a page sets its own, so without this a link to any page previews as the home page.
+ * A page that sets its own also drops the layout's preview image, so the image is named again here.
+ */
+export const pageMeta = (title: string, description: string) => {
+  const full = site.titleTemplate.replace('%s', title)
+  const images = [{ url: '/opengraph-image.png', width: 1200, height: 630, alt: site.title }]
+  return {
+    title,
+    description,
+    openGraph: { title: full, description, siteName: site.name, type: 'website' as const, images },
+    twitter: { card: 'summary_large_image' as const, title: full, description, images },
+  }
+}
+
 export const empty = {
   section: {
     title: 'No data for this section',
@@ -245,7 +261,7 @@ export const share = {
       oi: 'Open interest',
       spread: 'Median spread',
       cost: 'Median cost, $10k order',
-      offHours: 'Off-hours share, shared tickers',
+      offHours: 'Off-hours share, {n} shared tickers',
       listed: 'Listed markets',
     },
     hints: { cost: 'Order-book slippage only, excluding fees.' },
@@ -298,8 +314,8 @@ export const share = {
     footnote: 'Classified by the underlying asset: tokenized gold and crypto-linked stocks count as non-crypto.',
   },
   overlap: {
-    title: 'Shared tickers',
-    lede: 'Markets listed on both QFEX and trade.xyz, sorted by QFEX share.',
+    title: 'Top {n} shared tickers',
+    lede: 'Listed on both QFEX and trade.xyz; the {n} with the most QFEX 24-hour volume, sorted by QFEX share.',
     metric: { label: 'Measure', oi: 'Open interest', vol: '24h volume' },
     cols: { share: 'QFEX share' },
     footnote: 'QFEX share is QFEX ÷ (QFEX + trade.xyz). trade.xyz figures come from the Hyperliquid API.',
@@ -322,11 +338,11 @@ export const hours = {
   },
   vs: {
     title: 'Off-hours share, shared tickers',
-    lede: 'Share of volume outside regular hours across the {n} tickers listed on both venues, using the same window and session rules.',
+    lede: 'Share of volume outside regular hours across the {n} measured markets listed on both venues, using the same window and session rules.',
   },
   trend: {
     title: 'Off-hours share over time',
-    lede: { shared: 'Trailing 7 days, on the {n} tickers both venues list.', all: 'Trailing 7 days, across the {n} measured markets.' },
+    lede: { shared: 'Trailing 7 days, on the {n} measured markets both venues list.', all: 'Trailing 7 days, across the {n} measured markets.' },
     scope: { label: 'Markets', shared: 'Shared tickers', all: 'All measured' },
     stat: { latest: 'Latest', high: 'High', low: 'Low' },
   },
@@ -383,7 +399,7 @@ export const hours = {
 }
 
 export const execution = {
-  sample: 'Order books sampled {reads} times, {gap} apart, ending {asOf}. {closed} of tickers were read while their reference market was closed. A single point in time, not an average.',
+  sample: 'Order books of the top {n} shared tickers by QFEX 24-hour volume, sampled {reads} times, {gap} apart, ending {asOf}. {closed} of tickers were read while their reference market was closed. A single point in time, not an average.',
   gap: { one: '1 second', many: '{n} seconds' },
   basis: {
     label: 'Cost basis',
@@ -393,12 +409,12 @@ export const execution = {
     feeNote: 'Order-book slippage plus each venue’s base-tier taker fee without discounts; see Method for rates.',
   },
   kpi: {
-    spread: { label: 'Median spread', note: 'Best bid to best ask across shared tickers. Unchanged by basis.' },
+    spread: { label: 'Median spread', note: 'Best bid to best ask across the {n} tickers read. Unchanged by basis.' },
     cost10k: { label: 'Median cost, $10k order', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
     cost100k: { label: 'Median cost, $100k order', book: 'Slippage from the mid price, excluding fees.', fee: 'Slippage from the mid price plus the taker fee.' },
     wins: {
       label: 'Cheaper on QFEX',
-      note: 'Shared tickers cheaper on QFEX under the selected basis. Counts only tickers where both order books can fill the order.',
+      note: 'Tickers read that are cheaper on QFEX under the selected basis. Counts only tickers where both order books can fill the order.',
       of: 'of {n} at $10k',
       large: '{wins} of {n} at $100k',
     },
@@ -425,7 +441,7 @@ export const execution = {
   },
   table: {
     title: 'All readings',
-    lede: '{n} tickers on both venues.',
+    lede: '{n} tickers read on both venues.',
     cols: {
       symbol: 'Ticker',
       venue: 'Venue',
