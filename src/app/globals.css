@@ -216,7 +216,7 @@
 
   /*
    * A faint 32px grid behind the content, on the spacing scale (8 × 4px). It is brightest at the top,
-   * under the accent wash, and fades out down the page so it never sits behind dense tables.
+   * under the accent wash, and fades out down the screen so it never sits behind dense tables.
    * Fixed, so it reads as a surface the cards rest on rather than something that scrolls with them.
    */
   body::after {
