@@ -93,8 +93,11 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 - When one venue dwarfs the others, a control sets it aside. The scale never goes logarithmic and never gets a second axis.
 - A total is only printed where its parts add up to it. Shares of a whole are rounded by largest remainder (`sharesOf` in `src/lib/format.ts`), so the printed figures sum to exactly 100.
 - A comparison uses the basis that is the same for both sides. Execution compares order-book cost by default, because the taker fee depends on a trader's tier. A control adds the fee read for each market and names the tiers. Every figure on the page follows the control, and the table shows both bases side by side.
-- An estimate with a wide range shows its low end as the figure, marked `+`, with the high end beside it and the basis in a hint.
-- Cards in a row share a height. A card that would be hollow gets content that earns the space (a trend, the other end of a list, a breakdown) or its neighbour's chart grows to match (`TimeChart fill`). A footnote that repeats the lede is removed.
+- An estimate with a wide range shows its low end as the figure, marked `+` ("$1.24M+"). The high end and the basis are in the hint, and the change beside it is of the low end. A range as the figure ("$1.2–13M") reads as noise.
+- A change sits next to the number it was worked out from. When a live figure carries a change between day-end closes, the tile shows the latest close and its day under the change, and the hint gives both closes.
+- Cards in a row share a height. A card that would be hollow gets content that earns the space (a trend, the other end of a list, a breakdown) or its neighbour's chart grows to match: `TimeChart fill`, `CategoryBars fill`, `Histogram fill` (bars keep their share of a taller row), and the hour grid, whose seven rows share the card's height from `xl` up (capped at 320px). A footnote that repeats the lede is removed.
+- A footnote is one line and says one thing the chart cannot: a caveat or how to read a mark. Definitions, fee rates, session rules and classification rules live on Method.
+- A row of stats inside a card sizes by the card, not the screen (`@container`): a card is narrower at 1440 beside a neighbour than at 900 on its own.
 - On a phone, axis labels thin to every other one, counted from zero so zero stays. A column that is derived from its neighbour (funding per day) is dropped before the table scrolls.
 
 ## Pages
@@ -106,6 +109,8 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 - A figure is shown once. A chart that repeats a neighbour is removed (the hero's 30-day bars, the class donut) and its one useful number moves into the neighbour.
 - Two measures of one thing share a card behind a segmented control (open interest or volume; indexed or dollars; shared tickers or all measured). Lines of very different size start indexed to 100, so the small venue is not a flat line under the large one.
 - Views of one list share a page. Markets holds the table, funding and earnings as three views behind one control. All three are rendered; the address (`?view=funding`) picks one before first paint through a small inline script and a `data-view` attribute, so a deep link never flashes the wrong view.
+- Two venues on the same measures go in a scorecard: one row per measure, one column per venue, the venue ahead in a raised cell (`grey-700`, semibold, with "Ahead" for screen readers and a key in the card header). No sentences and no green or red: the cell does the work. "Ahead" is lower for costs, higher for the rest; equal or missing values mark nobody. Compare opens with it (`Scorecard`).
+- A like-for-like figure outranks a wider one. Around the clock leads with the off-hours share on the tickers both venues list, as two figures on one 0 to 100% scale; the all-markets figure has no rival to stand against, so it sits under it with a small gauge.
 - A sample says how big it is. Execution names when the books were read and how many tickers were closed; the weekend chart gives the number of weekends, the leave-one-out range, and each weekend on its own.
 - A lower bound is marked `≥`, never left blank. A value that is not comparable (paused funding, no reference market) says so in words in the cell.
 
@@ -118,11 +123,16 @@ Six pages, in nav order: Overview, Around the clock, Compare, Markets, Leaderboa
 - Short tables inside cards (`sticky={false}`, `dense`) keep their header in place.
 - Dollar figures are US dollars everywhere. A market quoted in another currency carries its currency code next to the symbol and its local price in the cell's title.
 - Rows that are over (a past event) drop to `ink-3`. The next one carries an accent chip.
+- A long table shows the first 50 rows of the current sort (`limit`), with "Show all 237" under it and "Show top 50" to fold it back. The cut comes after the sort, so sorting by funding shows the 50 highest of all markets, not a re-order of the 50 busiest. A search is never cut short.
+- Single-choice filters are chips (`Chips`); an on-off filter is one chip of the same shape with `aria-pressed` (`Chip`), set a little apart from the group.
 
 ## Touch and keyboard
 
 - Every target is at least 44px tall under a coarse pointer, without changing how it looks: `hit` adds an invisible 44px box, and inline links in a row grow to `h-11`.
-- One focus ring: 2px accent, 2px offset, on everything. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
+- One focus ring: 2px accent, 2px offset, on everything. The outline colour is set on every element in the base layer, because `transition-colors` also transitions `outline-color` and a ring would otherwise start at the text colour (grey on sort headers, ink on controls) for 150ms.
+- Chips that wrap sit 12px apart under a coarse pointer, so one row's 44px target does not eat the next.
+- A link to an anchor lands on it on load. The page content is streamed into place a moment after the document loads, so the browser's own jump finds nothing; a small inline script in the root layout waits for the target and scrolls to it (about 200ms).
+- The footer has no rule above it. Space (64px) separates it from the page. A chart takes focus on its plot, shows the ring on its frame, and moves its tooltip with the arrow keys.
 - Funding signs: longs pay is accent, shorts pay is coral, exactly zero is grey. Periwinkle stays for venues. In the histogram zero is a bar of its own with its label centred under it, so the bars above zero add up to the "longs pay" tile.
 
 ## Motion
@@ -151,7 +161,7 @@ Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-moti
 
 ## Loading
 
-Pages are prerendered, so most visits never see a placeholder. The ones that do are a cold regeneration, a slow connection, and a slow device between first paint and the scripts arriving.
+Pages are prerendered and links prefetch, so most visits never see a loader. A skeleton shows on a full page load when the document arrives slowly (a slow connection with the styles already cached, or a cold regeneration). Moving between pages never shows a skeleton: the old page stays, and the progress bar shows if the next one takes more than 150ms. At rest the bar is `visibility: hidden`: no paint, nothing for a pointer or a reader to find.
 
 - Every route has its own `loading.tsx`, built from the shapes in `src/components/ui/skeleton.tsx`, in the same grid as the page. There is no shared root placeholder: the Overview sits in the `(overview)` route group so that its placeholder is not the outer one for every other page.
 - A placeholder is at least one screen tall (`SkeletonPage`), so the footer never appears above the fold and then jumps. With a short placeholder that jump was a layout shift of 0.09 to 0.11 on any page whose shell painted before its content.

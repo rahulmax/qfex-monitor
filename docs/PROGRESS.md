@@ -232,3 +232,21 @@ Docs: `docs/DESIGN.md` gains Pages, Tables, Touch and keyboard. Shots refreshed 
 - `src/data/cache.ts`: `cachedSection` wraps history-only fetches in `unstable_cache` (6 h, keyed by UTC day so each new day refreshes): QFEX daily candles per ticker, QFEX hourly candles for hours and weekend per ticker, trade.xyz daily volume totals, trade.xyz hourly candles per ticker. A throw is never cached; the section then falls back to null as before. Outside Next (the snapshot script) it is an in-process map; `SNAPSHOT_RUNS=2 pnpm snapshot` times a cold then a warm build.
 - Measured: cold 49.7 s, warm 25.7 s (script, in-memory cache). Not yet verified inside the Next runtime (nested `unstable_cache` inside the hourly snapshot cache); check the first live refresh on a deploy.
 - `getSnapshot` keeps the committed share, `hours.vsXyz` and `execution` if a live build lacks trade.xyz data; `pnpm snapshot` refuses to write an incomplete file; `headlineQfexShare` is null without trade.xyz.
+
+## 2026-12-04 · ui, fix round 2 (verification)
+
+- Compare opens with a scorecard, "QFEX next to trade.xyz": 30-day open interest growth, 30-day volume growth, 30-day volume, open interest, median spread, median $10k cost, off-hours share on shared tickers, listed markets. The venue ahead on each line sits in a raised cell. QFEX leads on open interest growth and listed markets; trade.xyz on the other six. Hidden when trade.xyz has no data.
+- Around the clock: the hero is the same-ticker comparison (QFEX 17.6%, trade.xyz 36.3%) as two figures on one scale; the all-markets 24.0% and off-hours volume sit under it with a small gauge. The trend fills its card, so the hero's gap is gone.
+- Open interest tiles (Overview, Compare): the change is labelled as a change in day-end close and shows the latest close and its day; the hint gives both closes.
+- Fees tile: "$1.24M+" (low estimate), high estimate and basis in the hint, change of the low estimate (`growth.feesLow`).
+- Weekend: slope with its leave-one-out range (1.65, 0.59 to 1.89). One-line footnotes on the weekend card and the heatmap; the sample-size caveat stays. Compare footnotes cut to one line; fee rates, classification and the spread definition are on Method (spread and its formula added to the Execution cost entry).
+- Markets: top 50 of the current sort by default with "Show all 237" / "Show top 50"; an "OI over $1M" chip (35 markets). A search is never cut short.
+- Hollow cards: the off-hours hero, the funding Distribution (`Histogram fill`), "Volume: QFEX and trade.xyz" (`TimeChart fill`), and the hour grid, which now shares its card's height on wide screens.
+- One accent focus ring from the first frame on nav, controls and sort headers (outline colour set on every element). Wrapped chips keep 44px targets (12px row gap under a finger); measured 44px effective on all six Markets chips at 390.
+- Footer: top rule removed.
+- `/calendar` and `/execution` land on their anchor about 200ms after load (was 2.5 s or never): an inline script scrolls once the streamed content is in place.
+- Loaders, proved on a production build: with every route request held 2.5 s, the progress bar is on screen from 150ms after a click until the page arrives; on a full load at 150 kbit/s with styles cached, the skeleton is on screen before the content on Markets, Around the clock and Compare. The idle bar is `visibility: hidden`. A skeleton does not show on client navigation, by design: the old page stays and the bar covers the wait.
+- Skeletons for the scorecard and the new hero.
+- Leaderboard header: the window and the profitable-only note are two lines of their own. Run together they wrapped at a point that moved when Inter arrived (layout shift 0.0097 at 1440). Now 0 at 390, 1024, 1280, 1440 and 1728; the placeholder header has two lines to match. Layout shift is 0.0001 or less on all six pages at 1440 and 390.
+- The files this round touched were first formatted with the repo's prettier config in a commit of their own, so the feature commits read cleanly.
+- Shots refreshed for all six pages at 1440 and 390. No horizontal overflow at 390, 768, 1024, 1280, 1440 or 1728. typecheck, lint and build pass. Not deployed.
