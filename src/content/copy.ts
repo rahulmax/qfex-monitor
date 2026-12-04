@@ -221,7 +221,7 @@ export const share = {
   history: {
     title: 'Open interest by venue',
     lede: 'Daily, one-sided. Venues that list only non-crypto markets.',
-    footnote: 'Source: DefiLlama. A venue appears from its first day of data. Days it did not report are left blank.',
+    footnote: 'QFEX from its own API, the others from DefiLlama. A venue appears from its first day of data. Days it did not report are left blank.',
     scope: { label: 'Venues shown', all: 'All venues', rest: 'Without {venue}' },
   },
   sharePct: {
@@ -229,7 +229,6 @@ export const share = {
     lede: 'QFEX open interest as a share of the venues charted.',
     series: 'QFEX share',
     stat: { now: 'Latest', high: 'High in range', low: 'Low in range' },
-    footnote: 'Every venue here is read from DefiLlama, so the level can differ from the figure at the top of the page, which uses the QFEX API.',
   },
   now: {
     title: 'Non-crypto open interest now',

@@ -30,7 +30,7 @@ export const method = {
         name: 'DefiLlama',
         url: 'https://defillama.com',
         provides: 'Daily open interest by venue.',
-        used: 'Market share: history, and current figures for Ostium and Lighter.',
+        used: 'Market share: history for the other venues, and current figures for Ostium and Lighter.',
       },
       {
         key: 'hyperliquid',

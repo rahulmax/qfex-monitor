@@ -89,7 +89,6 @@ export function SharePctCard({ history, keys, i, className }: { history: ShareDa
     <Card
       title={t.sharePct.title}
       lede={t.sharePct.lede}
-      footnote={t.sharePct.footnote}
       i={i}
       className={className}
       summary={
