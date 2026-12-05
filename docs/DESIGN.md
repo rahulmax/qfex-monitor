@@ -194,6 +194,7 @@ A card or tile mark looks cut into the surface, and is easy to see. The line is 
 | The floor of the cut: the line itself | the whole line | `--engrave-groove` | `grey-400`, `hsl(210 9% 58%)` |
 | The shadow of the cut's upper edge | outside the line, 1px over it, no blur | `--engrave-shade` | `hsl(210 30% 2%)`, solid |
 | The lip of the card's surface, lit | outside the line, 1px under it, no blur | `--engrave-light` | `hsl(210 30% 96% / 0.1)` |
+| The whole mark, line and both edges | the element | `--engrave-opacity` | `0.55` |
 
 - One SVG filter, `#engrave`, defined once in the root layout (`src/app/layout.tsx`). Each part is a copy of the line's own shape moved one pixel up or down (`feOffset`), kept only where the line does not cover it (`feComposite`), and coloured from a token (`feFlood`). Lengths are screen pixels whatever the size of the drawing.
 - `CardMark` names the filter in a `filter` attribute, not in the stylesheet: a `url(#engrave)` in an external stylesheet is not read as this document's in every browser. The `engraved` utility sets the colour and turns the filter off where a plain line is wanted.
@@ -202,8 +203,9 @@ A card or tile mark looks cut into the surface, and is easy to see. The line is 
 - Why not a dark groove: tried first, with a lit edge under it. Dark on a dark card was not seen at 28px, and at 36px with a doubled line it still did not read well. A cut is seen by the shadow at its edge, not by being darker.
 - It is for a card surface only: a card, a KPI tile, the off-hours band, a lead tile with the accent wash.
 - No accent, no glow. Never on a figure, never in a table row, never animated. The mark sits under `ink-3` on purpose: the rule that information is `ink-3` or brighter does not apply, because a pictogram is never the only carrier of anything.
-- With `forced-colors: active` or `prefers-contrast: more` the filter is off and the mark is a plain line (`CanvasText`, `grey-300`).
+- With `forced-colors: active` or `prefers-contrast: more` the filter is off and the mark is a plain line (`CanvasText`, `grey-300`) at full opacity.
 - The line was `grey-500` at first and read too dark: a 1.6px line shows darker than its colour. `grey-400` is one step under `ink-3` in the ramp and, drawn this thin, sits behind a lede.
+- At full opacity the marks read too bright next to the figures. The whole mark is drawn at 0.55, so the line and its shadow fade together and the cut keeps its shape. A darker line instead would lose the shadow's contrast first. Opacity is 1 where the filter is off.
 - State marks are not engraved. They stand where the content would be and are the first thing read in an empty card, and some sit on the page background. They stay a plain `grey-500` line through `Pictogram`.
 
 **In code**

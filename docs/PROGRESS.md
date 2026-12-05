@@ -370,3 +370,8 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - Chart markers keyed by position, so two unlabelled markers on one day no longer share a key.
 - Market map: a tap shows a tile's tooltip, and a screen-reader list gives every tile's figure and share.
 - Not changed: the 10% cut in the index gap. A real 10% move moves QFEX's index with the price in the same hour, so a gap that size between them is a bad print, not a move.
+
+## 2026-12-05 · quieter pictograms
+
+- Card and tile pictograms read too bright. The `engraved` utility now draws the whole mark at `--engrave-opacity` (0.55), so the line and its shadow fade together. Opacity is 1 under `prefers-contrast: more` and forced colours, where the filter is off. DESIGN.md's engraving table updated.
+- Checked on Overview in Chromium. lint and typecheck pass.
