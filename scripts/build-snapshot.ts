@@ -18,6 +18,23 @@ const usd = (n: number | null | undefined) => (n === null || n === undefined ? '
  */
 const DEPLOY = process.argv.includes('--deploy')
 const DEPLOY_BUDGET_MS = 180_000
+/**
+ * Vercel's build machines share addresses, so Hyperliquid often answers 429. Failed fetches are not
+ * cached and finished ones are, so a retry asks again only for what failed.
+ */
+const DEPLOY_RETRY_WAITS_MS = [30_000, 60_000]
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
+
+// The committed file is the fallback for every failed live build, so it must be complete.
+const missingFrom = (s: Snapshot) =>
+  [
+    s.share?.xyzMarkets == null && 'share.xyzMarkets',
+    !s.share?.xyzVolume && 'share.xyzVolume',
+    !s.hours?.vsXyz && 'hours.vsXyz',
+    !s.execution && 'execution',
+    !s.flows && 'flows',
+    !s.premium && 'premium',
+  ].filter(Boolean)
 
 /** FRED refuses Vercel's hosts. Keep the T-bill yield from the committed file rather than write null. */
 const keepTbill = (snap: Snapshot): Snapshot => {
@@ -38,16 +55,15 @@ const main = async () => {
     console.log(`run ${i} buildSeconds ${lastDiagnostics.buildSeconds}`)
     snap = await buildSnapshot()
   }
+  for (const ms of DEPLOY ? DEPLOY_RETRY_WAITS_MS : []) {
+    const gaps = missingFrom(snap)
+    if (!gaps.length) break
+    console.log(`[snapshot] missing ${gaps.join(', ')}; retrying in ${ms / 1000} s`)
+    await wait(ms)
+    snap = keepTbill(await buildSnapshot({ budgetMs: DEPLOY_BUDGET_MS }))
+  }
   const checked = asSnapshot(snap)
-  // The committed file is the fallback for every failed live build, so it must be complete.
-  const missing = [
-    checked.share?.xyzMarkets == null && 'share.xyzMarkets',
-    !checked.share?.xyzVolume && 'share.xyzVolume',
-    !checked.hours?.vsXyz && 'hours.vsXyz',
-    !checked.execution && 'execution',
-    !checked.flows && 'flows',
-    !checked.premium && 'premium',
-  ].filter(Boolean)
+  const missing = missingFrom(checked)
   if (missing.length) {
     console.error(`Refusing to write data/snapshot.json, missing: ${missing.join(', ')} (Hyperliquid rate limit? wait a few minutes and retry)`)
     process.exit(DEPLOY ? 0 : 1)
