@@ -70,6 +70,15 @@ export function niceMax(max: number, steps = 4): number {
   return step * mag * steps
 }
 
+/** A round step that cuts a span into about `count` intervals, never more than `count` + 1: 22 gives 5. */
+export function niceStep(span: number, count = 5): number {
+  if (!(span > 0)) return 1
+  const raw = span / count
+  const mag = 10 ** Math.floor(Math.log10(raw))
+  const n = raw / mag
+  return ([1, 2, 2.5, 5, 10].find((s) => s >= n - 1e-9) ?? 10) * mag
+}
+
 /** A market price. Decimals follow the size of the number. */
 export function price(n: number | null | undefined, quote = 'USD'): string {
   if (n == null || !Number.isFinite(n)) return DASH

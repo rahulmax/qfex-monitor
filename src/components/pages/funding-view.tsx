@@ -1,6 +1,6 @@
 import { classes, funding as t } from '@/content/copy'
 import type { Funding, Market } from '@/data/types'
-import { int, niceMax, pct, usd } from '@/lib/format'
+import { int, niceStep, pct, usd } from '@/lib/format'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { NumberLine } from '@/components/charts/number-line'
 import { FundingHistogram, FundingTable } from '@/components/pages/funding-panels'
@@ -53,12 +53,15 @@ export function FundingView({ data, markets }: { data: Funding | null; markets: 
   const ranked = withFunding.filter((m) => m.oi >= MIN_OI && !m.fundingPaused).sort((a, b) => (b.fundingApr ?? 0) - (a.fundingApr ?? 0))
   const minOi = usd(MIN_OI)
 
-  const top = niceMax(Math.max(avg ?? 0, data.tbill ?? 0, q3 ?? 0, med ?? 0, 1))
-  const floor = Math.min(0, q1 ?? 0, avg ?? 0, med ?? 0)
-  const step = top / 4
-  const min = floor < 0 ? -Math.ceil(-floor / step) * step : 0
+  // One step for the whole line, from its full width: a large negative average must not multiply the ticks.
+  const high = Math.max(avg ?? 0, data.tbill ?? 0, q3 ?? 0, med ?? 0, 1)
+  const low = Math.min(0, q1 ?? 0, avg ?? 0, med ?? 0)
+  const step = niceStep(high - low)
+  const top = Math.ceil(high / step) * step
+  const min = Math.floor(low / step) * step
   const ticks = Array.from({ length: Math.round((top - min) / step) + 1 }, (_, k) => {
-    const at = min + k * step
+    // Rounded, so 0.1 + 0.2 does not print as 0.30000000000000004.
+    const at = Number((min + k * step).toFixed(6))
     return { at, label: pct(at, Number.isInteger(at) ? 0 : 1) }
   })
 

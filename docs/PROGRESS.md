@@ -408,3 +408,7 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - Method: a source row for the feed, definitions for the live gap and trade side and size, and a limitation on live figures. DESIGN.md: Pages, Motion.
 - Checked in Chromium at 1440 and 390 on a Saturday: 122 markets had an outside index, 115 were on QFEX's own book. The weekend books on some ETFs (TLT, XLF) show spreads over 2,000 bps; they are real and left as they are. lint and typecheck pass.
 
+
+## 2026-12-05 · funding scale ticks
+
+- The number line on Funding rate vs risk-free rate took its step from the positive side only (top ÷ 4). With the average at −15.6% (commodities near −104%) that gave 16 labels at 1.5% apart, printed over each other. The step now comes from the full width of the line (`niceStep` in `format.ts`: 1, 2, 2.5 or 5 × 10ⁿ, about five intervals), so today's scale is −20% to 5% in 5% steps. Checked at 1440 and 390. lint and typecheck pass.
