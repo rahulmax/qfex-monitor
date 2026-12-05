@@ -380,3 +380,8 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 
 - qfex.dev (registered at Vercel) is on the project; www.qfex.dev redirects to it with a 308. qfex-monitor.vercel.app still serves.
 - Code is on GitHub at rahulmax/qfex-monitor (private). The Vercel project is connected to it, so a push to `main` deploys to production. Before this, deploys were CLI uploads from the working folder.
+
+## 2026-12-05 · no referral link
+
+- Removed the Join QFEX referral button and its disclosure from the sidebar and phone menu, so the site reads as independent analytics and not a funnel. The foot now has a plain "Exchange: qfex.com" link above the credit, styled like it. DESIGN.md updated.
+- lint and typecheck pass; foot checked in Chromium at 1440.

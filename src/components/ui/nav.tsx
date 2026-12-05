@@ -1,6 +1,6 @@
 'use client'
 
-import { ArrowUpRight, BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
+import { BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -8,7 +8,6 @@ import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
 import { AsOf } from './as-of'
 import { Brand } from './brand'
-import { buttonClass } from './button-class'
 
 const ICONS: Record<NavKey, LucideIcon> = {
   overview: LayoutGrid,
@@ -20,39 +19,33 @@ const ICONS: Record<NavKey, LucideIcon> = {
 }
 
 /**
- * The foot of the sidebar and the phone sheet: the referral button, then the data time,
- * the disclaimer with the referral note, and the credit, all at 10px so they stay out of the way.
+ * The foot of the sidebar and the phone sheet: the data time, the disclaimer, a plain link to the
+ * exchange and the credit, all at 10px so they stay out of the way. No referral link.
  */
 export function SideFoot({ asOf }: { asOf?: string }) {
   return (
-    <div className="flex flex-col gap-4">
-      <a
-        href={site.join.href}
-        target="_blank"
-        rel="sponsored noopener"
-        className={cn(buttonClass, 'w-full justify-center gap-1.5')}
-      >
-        {site.join.label}
-        <ArrowUpRight aria-hidden="true" className="text-accent-400 size-3.5" />
-      </a>
-      <div className="text-ink-3 text-2xs flex flex-col gap-2 px-3">
-        {asOf ? <AsOf at={asOf} stacked small /> : null}
-        <p>
-          {site.disclaimer} {site.join.note}
-        </p>
-        <p>
-          {site.builtBy.label}{' '}
-          <a
-            href={site.builtBy.href}
-            target="_blank"
-            rel="noopener"
-            className="hit text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
-          >
-            {site.builtBy.name}
-          </a>
-        </p>
-      </div>
+    <div className="text-ink-3 text-2xs flex flex-col gap-2 px-3">
+      {asOf ? <AsOf at={asOf} stacked small /> : null}
+      <p>{site.disclaimer}</p>
+      <FootLink {...site.exchange} />
+      <FootLink {...site.builtBy} />
     </div>
+  )
+}
+
+function FootLink({ label, name, href }: { label: string; name: string; href: string }) {
+  return (
+    <p>
+      {label}{' '}
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener"
+        className="hit text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
+      >
+        {name}
+      </a>
+    </p>
   )
 }
 
