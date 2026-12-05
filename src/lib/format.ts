@@ -199,6 +199,11 @@ export function clock(d: string | Date): string {
   return p.valid ? `${p.hh}:${p.mm}` : DASH
 }
 
+/** 13:30:05, for a list of live events that already says the times are UTC. */
+export function clockSeconds(t: number): string {
+  return Number.isFinite(t) ? new Date(t).toISOString().slice(11, 19) : DASH
+}
+
 /** 3 Dec 2026, 13:30 UTC */
 export function asOf(d: string | Date): string {
   const p = parts(d)

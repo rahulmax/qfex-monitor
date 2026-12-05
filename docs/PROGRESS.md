@@ -396,3 +396,15 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 ## 2026-12-05 · new preview image
 
 - `src/app/opengraph-image.jpg` replaces the PNG. Generated with OpenAI's image model through the Codex CLI, from a brief with the site's colours, logo and two dashboard screenshots as reference: the headline and wordmark on the left, the hour-of-week heatmap, open interest, funding and daily volume cards on the right. No figures in the cards. Resized from 1734 × 907 to 1200 × 630, JPEG quality 88, 174 KB. Checked at 500px wide (Discord's size): headline, wordmark and URL read.
+
+## 2026-12-05 · live market feed
+
+Asked for by the QFEX Discord admin ("integrate market feed").
+
+- `src/lib/live/feed.ts`: one websocket to `wss://mds.qfex.com/` (public, no key) shared by every live component. Hooks subscribe to `market_stats`, `underlier` and `trade` while mounted. Closes while the tab is hidden; reconnects with backoff (1 to 30 s) and when nothing arrives for 20 s. The index stream (about 200 messages a second) and trades are batched, so the page redraws at most once a second and four times a second.
+- Markets: price (mark), 24h volume and open interest come live from `market_stats`, about every 5 s; a new Spread column comes from the best bid and offer. OI share is worked out again from the live totals. Feed OI is two-sided contracts, so it is halved and priced at the mark; non-USD markets convert at the snapshot's rate. 24h change, funding, positioning and session stay hourly, and the footnote says so. The short list on Overview stays hourly.
+- New page, Live (`/live`, Activity icon): activity since the page opened (trades, volume, share bought at market, largest trade); a trade tape (latest 25, minimum size filter, pause with a count of what came since); mark price vs index for markets whose index currently comes from the reference market, matched to the nearest index reading within 5 s, largest gap first.
+- Checked `side` against the order book before labelling it: over 45 s, all 18 trades had buys at the ask and sells at the bid, so it is the side that took liquidity. Method says so.
+- Method: a source row for the feed, definitions for the live gap and trade side and size, and a limitation on live figures. DESIGN.md: Pages, Motion.
+- Checked in Chromium at 1440 and 390 on a Saturday: 122 markets had an outside index, 115 were on QFEX's own book. The weekend books on some ETFs (TLT, XLF) show spreads over 2,000 bps; they are real and left as they are. lint and typecheck pass.
+

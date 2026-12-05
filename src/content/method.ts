@@ -36,7 +36,7 @@ export const method = {
   sources: {
     id: 'sources',
     title: 'Sources',
-    lede: 'Data is fetched from public endpoints that require no API key; the snapshot updates hourly.',
+    lede: 'Data is fetched from public endpoints that require no API key; the snapshot updates hourly. Live and the live columns on Markets read QFEX’s market feed directly in your browser.',
     cols: { source: 'Source', provides: 'Provides', used: 'Used for' },
     rows: [
       {
@@ -87,6 +87,13 @@ export const method = {
         url: 'https://open.er-api.com',
         provides: 'Daily exchange rates against the US dollar.',
         used: 'Converting non-USD markets to US dollars.',
+      },
+      {
+        key: 'qfexFeed',
+        name: 'QFEX market feed',
+        url: 'https://docs.qfex.com/websocket/channels/mds/market_stats',
+        provides: 'Best bid and offer, mark prices, rolling 24-hour volume, open interest, index prices, and public trades, streamed over a websocket.',
+        used: 'Live, and the price, spread, 24h volume, and open interest columns on Markets. Read in your browser; nothing is stored.',
       },
     ],
   },
@@ -204,6 +211,18 @@ export const method = {
         formula: ['gap = (last trade ÷ index − 1) × 10,000'],
       },
       {
+        key: 'markGap',
+        term: 'Mark price vs index, live',
+        body: 'On Live, each market’s current mark price against QFEX’s index price, in basis points. Each mark price (about every 5 seconds) is set against the index reading nearest to it in time; pairs more than 5 seconds apart are skipped. Only markets whose index currently comes from the reference market are shown. When the reference market is closed QFEX sets the index from its own order book, so those markets are left out and counted.',
+        formula: ['gap = (mark price ÷ index − 1) × 10,000'],
+      },
+      {
+        key: 'tape',
+        term: 'Trade side and size, live',
+        body: 'Side is the side that took liquidity: a buy lifted an offer, a sell hit a bid. QFEX’s feed does not document the field; it was checked against the order book, where buys printed at the ask and sells at the bid. Size is contracts × price, converted to US dollars. “Bought at market” is the share of that dollar volume on the buy side.',
+        formula: ['size = contracts × price × exchange rate', 'bought at market = buy volume ÷ all volume × 100'],
+      },
+      {
         key: 'milestones',
         term: 'Chart markers',
         body: 'Dashed lines on the time charts mark dates taken from the data: the first trade in a new asset class, and the day the number of markets that had traded reached 50, 100, 150, 200, 250 or 300. The first week after launch has none.',
@@ -284,6 +303,7 @@ export const method = {
       { key: 'leaderboard', body: 'The public leaderboard lists only the top 100 profitable accounts by 30-day profit and loss; losing accounts are excluded. The return column uses the value reported by QFEX’s API rather than profit divided by starting equity.' },
       { key: 'venues', body: 'Market share covers only the tracked venues. Venues that do not publish open interest, or do not separate non-crypto markets, are excluded.' },
       { key: 'candles', body: 'From {from} to {to} ({days} days), per-market candles report about 10 times the volume of the exchange’s own daily series. The daily series is treated as authoritative and used for all totals. Asset-class volume in that period scales the candle breakdown down to the daily series total, so the class mix depends on that correction.' },
+      { key: 'live', body: 'Live figures go from QFEX’s feed to your browser without checks against the hourly snapshot. The feed sends no history, so Live counts only trades since the page opened. Non-USD markets convert at the snapshot’s exchange rate, which updates hourly. The connection closes while the tab is hidden and reopens when it is shown.' },
       { key: 'today', body: 'Daily charts exclude the current partial UTC day and end at the last complete UTC day.' },
       { key: 'calendar', body: 'Earnings and economic release dates come from QFEX’s public API and may change. The economic list is filtered by name to US jobs (NFP), US CPI and PCE, FOMC, and central-bank rate decisions (ECB, BoE, BoJ, SNB, Riksbank, BoC, RBA, RBNZ, Copom, and others); other countries’ CPI, GDP, and sales releases are excluded. Confirm dates with official announcements.' },
     ],

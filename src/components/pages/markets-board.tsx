@@ -4,7 +4,9 @@ import { useSearchParams } from 'next/navigation'
 import { Suspense, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { classes, empty, markets as t } from '@/content/copy'
 import type { AssetClass, CalendarEvent, Market } from '@/data/types'
-import { DASH, clock, dateDay, int, pct, price, share, usd } from '@/lib/format'
+import { DASH, bps, clock, dateDay, int, pct, price, share, usd } from '@/lib/format'
+import { useLiveStats } from '@/lib/live/feed'
+import { withLive, type LiveMarket } from '@/lib/live/markets'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { cn } from '@/lib/cn'
 import { Spark } from '@/components/charts/spark'
@@ -14,6 +16,7 @@ import { Chip, Chips, SearchInput } from '@/components/ui/controls'
 import { DataTable, type Column } from '@/components/ui/data-table'
 import { Delta } from '@/components/ui/delta'
 import { Button, Empty } from '@/components/ui/empty'
+import { LiveStatus, Tick } from '@/components/ui/live'
 import { Segmented } from '@/components/ui/segmented'
 
 type View = 'table' | 'funding' | 'earnings'
@@ -303,8 +306,48 @@ export function marketColumns(maxVol: number): Column<Market>[] {
   ]
 }
 
-/** Every market, sortable by any column, filtered by class and by symbol. */
-function MarketsTable({ markets }: { markets: Market[] }) {
+/**
+ * Live figures flash when they move: price on any move, volume and OI only when the figure shown
+ * (three significant digits) changes, since the rolling 24h volume shifts on every update.
+ */
+const TICKING: Record<string, (n: number) => number> = {
+  price: (n) => n,
+  volume: (n) => Number(n.toPrecision(3)),
+  oi: (n) => Number(n.toPrecision(3)),
+}
+
+/** The live table's extra column: the spread, from the feed's best bid and offer. */
+const spreadColumn: Column<LiveMarket> = {
+  key: 'spread',
+  header: t.table.cols.spread,
+  hint: t.table.hints.spread,
+  align: 'right',
+  firstDir: 'asc',
+  w: 80,
+  sort: (m) => m.spreadBps,
+  cell: (m) => (m.spreadBps == null ? <span className="text-ink-4">{DASH}</span> : bps(m.spreadBps)),
+}
+
+/** The shared columns with the spread after price, and the live ones wrapped to flash on a move. */
+function liveColumns(maxVol: number): Column<LiveMarket>[] {
+  const base: Column<LiveMarket>[] = marketColumns(maxVol)
+  const at = base.findIndex((c) => c.key === 'price') + 1
+  return [...base.slice(0, at), spreadColumn, ...base.slice(at)].map((c) => {
+    const shown = TICKING[c.key]
+    if (!shown || !c.sort) return c
+    // Null until the feed has the market, so the switch from the hourly figure to the live one does not flash.
+    const value = (m: LiveMarket) => {
+      const v = c.sort!(m)
+      return m.live && typeof v === 'number' ? shown(v) : null
+    }
+    return { ...c, cell: (m, i) => <Tick value={value(m)}>{c.cell(m, i)}</Tick> }
+  })
+}
+
+/** Every market, sortable by any column, filtered by class and by symbol. Price, spread, volume and OI are live. */
+function MarketsTable({ markets: hourly }: { markets: Market[] }) {
+  const stats = useLiveStats()
+  const markets = useMemo(() => withLive(hourly, stats.byTicker), [hourly, stats])
   const [filter, setFilter] = useState<Filter>('all')
   const [query, setQuery] = useState('')
   const [big, setBig] = useState(false)
@@ -328,7 +371,7 @@ function MarketsTable({ markets }: { markets: Market[] }) {
   const shown = capped ? TOP : rows.length
 
   // Stable, so the table's sort is not redone on every keystroke in the search.
-  const columns = useMemo(() => marketColumns(maxVol), [maxVol])
+  const columns = useMemo(() => liveColumns(maxVol), [maxVol])
 
   const reset = () => {
     setFilter('all')
@@ -356,6 +399,7 @@ function MarketsTable({ markets }: { markets: Market[] }) {
           />
           <Chip label={t.table.big} count={bigCount} pressed={big} onChange={setBig} />
         </div>
+        <LiveStatus />
         <p className="num text-ink-3 hidden text-xs whitespace-nowrap 2xl:block" aria-live="polite">
           {t.table.count.replace('{n}', String(shown)).replace('{total}', String(markets.length))}
         </p>

@@ -110,7 +110,7 @@ Real data has empty groups and outliers. The rules, so every chart handles them 
 
 ## Pages
 
-Six pages, in nav order: Overview, Trading hours, Compare, Markets, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.
+Seven pages, in nav order: Overview, Trading hours, Compare, Markets, Live, Leaderboard, Method. Old addresses (`/share`, `/execution`, `/funding`, `/traders`, `/calendar`) redirect permanently in `next.config.ts`.
 
 - A page opens with what a reader came for, then how it changed, then the detail. Fixed-window figures come first; charts that follow a control come after it.
 - A control sits with what it drives. The range selector is in a section heading (`SectionHead`, "Over time") above the charts that follow it, never in the page header: the tiles above it are fixed windows and say so in their labels. Cards under a section heading are `nested`, so their titles drop to `h3`.
@@ -120,6 +120,7 @@ Six pages, in nav order: Overview, Trading hours, Compare, Markets, Leaderboard,
 - Two venues on the same measures go in a scorecard: one row per measure, one column per venue, the venue ahead in a raised cell (`grey-700`, semibold, with "Ahead" for screen readers; the key in the card header is one such cell holding the word "Ahead"). No sentences and no green or red: the cell does the work. "Ahead" is lower for costs, higher for the rest; equal or missing values mark nobody. Compare opens with it (`Scorecard`).
 - A like-for-like figure outranks a wider one. Around the clock leads with the off-hours share on the tickers both venues list, as two figures on one 0 to 100% scale; the all-markets figure has no rival to stand against, so it sits under it with a small gauge.
 - A sample says how big it is. Execution names when the books were read and how many tickers were closed; the weekend chart gives the number of weekends, the leave-one-out range, and each weekend on its own.
+- Live data says it is live. Live (`/live`) and the Markets table read QFEX's websocket in the browser (`src/lib/live/feed.ts`: one shared connection, a channel per hook, closed while the tab is hidden, reconnect with backoff). Where the feed drives a figure, `LiveStatus` (a dot and a word: Connecting, Live, Reconnecting, Paused) sits next to it; Live's header shows it in place of the as-of time. Footnotes say which columns are live and which are hourly. Until the first message arrives, a live table shows the hourly figures (Markets) or a waiting state (Live), never zeros.
 - A lower bound is marked `≥`, never left blank. A value that is not comparable (paused funding, no reference market) says so in words in the cell.
 
 ## Tables
@@ -241,12 +242,15 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances and for things t
 | Hover | Only under `(hover: hover) and (pointer: fine)` |
 | Tooltips | 160ms from their origin; instant once one is open |
 | Mobile sheet | 280ms slide, native `<dialog>` |
+| Live figure that moved | Text takes `accent-300` (up) or `coral-300` (down) and settles back in 1.2s (`Tick`, `.tick-up`/`.tick-down`). Only on a change the reader can see: price on any move, volume and open interest when the three-digit figure changes. Not on the switch from the hourly figure to the first live one, and not on spread, where wider is worse. Colour only, so it is the same under reduced motion. |
+| New trade in the tape | 400ms fade (`.tape-in`) |
+| Live status dot | Breathes in opacity, 1.6s, while data arrives; still under reduced motion |
 
 Chart marks are hidden before their draw-in only while the page waits on its scripts. An inline script in the root layout sets `data-js` on the root element as the page is parsed; `Providers` sets `data-live` once the page has started. If `data-live` is not there after 8 s (a script that failed to load, a crash on start), `data-js` comes off and the charts show as sent, with no draw-in. With scripts off the flag is never set, so the charts are simply there.
 
 `Providers` sets two more flags on the root element: `data-loaded` once the first entrance is over, `data-nav` once the visitor has moved to another page. The stylesheet shortens the entrance under the first and turns chart draw-in off under the second. Only timing and distance change, never the animation name, so nothing already on screen replays when a flag lands.
 
-Only `transform`, `opacity` and `clip-path` animate. Under `prefers-reduced-motion` everything becomes a short fade.
+Only `transform`, `opacity` and `clip-path` animate, apart from the live flash, which is colour on text. Under `prefers-reduced-motion` everything becomes a short fade.
 
 ## Loading
 

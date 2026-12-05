@@ -1,6 +1,6 @@
 'use client'
 
-import { BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
+import { Activity, BookOpen, ChartCandlestick, Clock3, LayoutGrid, Menu, Scale, Trophy, X, type LucideIcon } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
@@ -14,6 +14,7 @@ const ICONS: Record<NavKey, LucideIcon> = {
   hours: Clock3,
   compare: Scale,
   markets: ChartCandlestick,
+  live: Activity,
   leaderboard: Trophy,
   method: BookOpen,
 }

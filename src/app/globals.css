@@ -961,3 +961,46 @@ dialog.sheet[open]::backdrop {
     opacity: 1;
   }
 }
+
+/* ---- Live ---- */
+
+/*
+ * A live value that changed: its text takes the delta colour for a moment and settles back.
+ * Colour only, no movement, so it is the same with reduced motion. Up and down keep the delta
+ * colours; a value that only refreshed does not flash.
+ */
+.tick-up {
+  animation: tick-up 1.2s var(--ease-out);
+}
+
+.tick-down {
+  animation: tick-down 1.2s var(--ease-out);
+}
+
+@keyframes tick-up {
+  from {
+    color: var(--color-accent-300);
+  }
+}
+
+@keyframes tick-down {
+  from {
+    color: var(--color-coral-300);
+  }
+}
+
+/* The connection dot breathes while data is arriving. */
+.live-dot {
+  animation: pulse-soft 1.6s ease-in-out infinite alternate;
+}
+
+/* A new row in the trade tape fades in. */
+.tape-in {
+  animation: fade 400ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .live-dot {
+    animation: none;
+  }
+}

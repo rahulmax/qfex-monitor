@@ -43,6 +43,7 @@ export const nav = {
         { key: 'hours', href: '/hours', label: 'Trading hours' },
         { key: 'compare', href: '/compare', label: 'Compare' },
         { key: 'markets', href: '/markets', label: 'Markets' },
+        { key: 'live', href: '/live', label: 'Live' },
         { key: 'leaderboard', href: '/leaderboard', label: 'Leaderboard' },
       ],
     },
@@ -206,6 +207,60 @@ export const overview = {
   },
 }
 
+export const live = {
+  title: 'Live',
+  description: 'Trades, mark price against the index, and activity across QFEX markets, as they happen.',
+  status: {
+    connecting: 'Connecting',
+    live: 'Live',
+    reconnecting: 'Reconnecting',
+    paused: 'Paused while this tab is hidden',
+  },
+  source: 'From QFEX’s public market feed. Nothing is stored.',
+  activity: {
+    title: 'Since you opened this page',
+    trades: 'Trades',
+    volume: 'Volume',
+    buyShare: 'Bought at market',
+    largest: 'Largest trade',
+    largestNote: '{market}, {side}',
+  },
+  gap: {
+    title: 'Mark price vs index',
+    lede: 'QFEX’s mark price against the index from the reference market, now. Positive means QFEX is above the index.',
+    cols: { market: 'Market', mark: 'Mark', index: 'Index', gap: 'Gap', session: 'Session', volume: '24h volume' },
+    hints: {
+      gap: '(Mark − index) ÷ index, in basis points. The two readings are matched in time to within a second.',
+      volume: 'Live rolling 24-hour volume.',
+    },
+    filterLabel: 'Markets',
+    more: 'Show all {n}',
+    less: 'Show top {n}',
+    liquid: '24h volume over $100K',
+    all: 'All',
+    count: '{n} markets have an index from their reference market now.',
+    internal: '{n} more are left out: their reference market is closed, so the index comes from QFEX’s own order book.',
+    waiting: { title: 'Waiting for prices', body: 'The first readings arrive within a few seconds.' },
+    none: { title: 'No market has an outside index now', body: 'Every reference market is closed. QFEX sets each index from its own order book until they reopen.' },
+    footnote: 'Mark prices update about every 5 seconds; each is set against the index reading nearest to it in time. Prices in each market’s own currency.',
+  },
+  tape: {
+    title: 'Trades',
+    lede: 'Public trades across all QFEX markets, newest first.',
+    cols: { time: 'Time (UTC)', market: 'Market', side: 'Side', size: 'Size', price: 'Price' },
+    side: { buy: 'Buy', sell: 'Sell' },
+    underDollar: '<$1',
+    minLabel: 'Minimum size',
+    min: { all: 'All', k1: '$1K+', k10: '$10K+', k100: '$100K+' },
+    pause: 'Pause',
+    resume: 'Resume',
+    paused: 'Paused. {n} new trades since.',
+    waiting: { title: 'Waiting for trades', body: 'Trades appear here as they happen. Weekends and nights can be quiet.' },
+    none: { title: 'No trades this size yet', body: 'Choose a smaller minimum, or wait.' },
+    footnote: 'Side is the side that took liquidity: a buy lifted an offer, a sell hit a bid. Size in US dollars. Shows the latest {n}.',
+  },
+}
+
 export const markets = {
   title: 'Markets',
   description: 'Active QFEX markets: volume, open interest, price, funding rate, and upcoming earnings.',
@@ -233,6 +288,7 @@ export const markets = {
       spark: 'Volume, 30 days',
       longShare: 'Long',
       net7d: 'Net buying, 7d',
+      spread: 'Spread',
     },
     hints: {
       funding: 'Current annualized funding rate. Positive values mean longs pay shorts.',
@@ -243,11 +299,13 @@ export const markets = {
       price: 'In US dollars. Non-USD markets are converted at the current exchange rate.',
       longShare: 'Share of accounts holding a position in this market that are long. Counts accounts, not dollars.',
       net7d: 'Taker buys minus taker sells over the last 7 complete UTC days, in US dollars.',
+      spread: 'Best ask minus best bid, as a share of the midpoint, in basis points. Live.',
     },
     longOf: '{long} long, {short} short',
     fundingPaused: 'Paused',
     local: '{value} {quote}',
-    footnote: 'Prices, volume, and open interest are in US dollars; sparklines show the last 30 complete UTC days.',
+    footnote:
+      'Price (QFEX mark price), spread, 24h volume, and open interest update live from QFEX’s market feed. 24h change, funding, positioning, and session update hourly. All in US dollars; sparklines show the last 30 complete UTC days.',
   },
   summary: {
     title: 'Active markets',
