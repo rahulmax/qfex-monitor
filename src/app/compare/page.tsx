@@ -73,7 +73,7 @@ export default async function ComparePage() {
 
   return (
     <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['share', 'execution', 'hours'])} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['share', 'xyzVolume', 'execution', 'hours'])} />
       <Grid>
         <Scorecard
           qfex={sides.qfex}

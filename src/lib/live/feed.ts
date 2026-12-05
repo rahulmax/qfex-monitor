@@ -160,6 +160,10 @@ class Feed {
     this.setStatus(this.attempt === 0 ? 'connecting' : 'reconnecting')
     const ws = new WebSocket(URL)
     this.ws = ws
+    // The clocks start now, so a slow handshake gets the same STALE_MS as a quiet connection, and the
+    // previous connection's last message does not count against this one.
+    this.lastMessage = Date.now()
+    this.lastStats = this.lastMessage
     ws.onopen = () => {
       this.lastMessage = Date.now()
       this.lastStats = this.lastMessage

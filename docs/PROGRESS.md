@@ -440,3 +440,12 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - All tooltips are near-black at 95% with a backdrop blur and a hairline edge (`surface-pop`, new `--color-pop`). Hints have a notch (`Tooltip.Arrow`, `fill-pop`). Chart tooltips take the same surface without a notch, since they follow the pointer.
 - This week: the countdown points at the row's date (`CountdownRow` and `CountdownAnchor` in `components/ui/countdown.tsx`) instead of the middle of the row. Hover anywhere on the row still opens it after the usual 250 ms, moving to the next row switches at once, and a tap opens and closes it on a phone.
 - Checked at 1440 (hover, next row, leave) and 390 with touch (tap, second tap). lint and typecheck pass.
+
+## 2026-12-05 · second code review fixes
+
+- Four findings in `docs/reviews/2026-12-05/03-code-review.md`, all valid, all fixed; details in `04-fixes.md`.
+- Daily open interest: non-USD markets are converted day by day from their own history, not with one factor from today's mix (up to 6.4% off before). Factor kept as a fallback, named in diagnostics.
+- Compare scorecard: the $10k cost shows "≥" when it is a floor, and no venue is marked ahead on a floor.
+- A failed trade.xyz volume history is filled on its own and dated (`xyzVolume`).
+- Live feed: a slow handshake gets the full 20 s.
+- `data/snapshot.json` regenerated with the new OI series.

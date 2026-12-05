@@ -30,7 +30,7 @@ const DEPTH_ROWS = 6
 const SESSION_RANK = { open: 0, extended: 1, overnight: 2, weekend: 3, holiday: 4 } as const
 
 const num = (v: number | null | undefined) => (v == null ? DASH : v.toFixed(v >= 100 ? 0 : 1))
-const atLeast = (text: string, bound: boolean) =>
+export const atLeast = (text: string, bound: boolean) =>
   bound && text !== DASH ? common.atLeast.replace('{value}', text) : text
 
 /**

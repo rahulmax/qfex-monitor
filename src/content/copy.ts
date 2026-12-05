@@ -62,6 +62,7 @@ export const common = {
     earlier: 'an earlier read',
     sections: {
       share: 'Market share',
+      xyzVolume: 'trade.xyz volume history',
       hours: 'Trading-hours figures',
       weekend: 'Weekend gap figures',
       execution: 'Execution',

@@ -21,6 +21,7 @@ import {
   fetchFundingSchedules,
   fetchHolidays,
   fetchLeaderboard,
+  fetchOiHistory,
   fetchRefdata,
   type Candle,
   type RefMarket,
@@ -293,21 +294,71 @@ const buildNow = async (): Promise<Snapshot> => {
     }
   })
   diagnostics.classDailyScaledDays = scaledDays
-  // Same issue for open interest: the series carries non-USD markets in local units. Scale it from
-  // the first day such a market traded by (converted OI now) / (unconverted OI now).
+  // Same issue for open interest: the series adds non-USD markets in their own currency. Each such
+  // market's own history (contracts, priced at that day's close, as the positioning section does) says
+  // how much it added on each day, so that part alone is swapped for US dollars. The rest of the series
+  // is left as the exchange reports it. Flows reads the same histories and gets them from the cache.
   const active = contracts.filter((c) => refs.get(c.ticker)?.status === 'ACTIVE')
   const oiRawNow = sum(active.map((c) => c.oi))
   const oiNow = sum(active.map((c) => c.oi * fxOf(c.ticker)))
   const oiFactor = oiRawNow > 0 && oiNow > 0 ? oiNow / oiRawNow : 1
   const firstLocalDay = [...localExcess.keys()].sort()[0] ?? '9999-12-31'
-  diagnostics.oiSeries = { oiFactor: round(oiFactor, 4), firstLocalDay }
+  const localTickers = [...dayCandles]
+    .filter(([t, rows]) => fxOf(t) > 0 && fxOf(t) !== 1 && rows.some((c) => c.v > 0))
+    .map(([t]) => t)
+  const oiToMs = Date.parse(`${addDays(today, 1)}T00:00:00Z`)
+  const localOi = await poolSettled(localTickers, CANDLE_CONCURRENCY, (t) =>
+    cachedSection(['qfex-oi-1d', t, launch, today], SIX_HOURS, () => fetchOiHistory(t, fromMs, oiToMs)),
+  )
+  const oiFixMissing = localTickers.filter((_, i) => localOi[i] === null)
+  const oiFix = new Map<string, number>()
+  localTickers.forEach((t, i) => {
+    const rows = localOi[i]
+    if (!rows) return
+    const rate = fxOf(t)
+    const closeOn = new Map(
+      (dayCandles.get(t) ?? []).map((c) => [new Date(c.t).toISOString().slice(0, 10), c.c]),
+    )
+    const oiOn = new Map(rows.map((x) => [new Date(x.t).toISOString().slice(0, 10), x.oi]))
+    let close: number | null = null
+    for (const d of days) {
+      close = closeOn.get(d) ?? close
+      const n = oiOn.get(d)
+      if (n === undefined || close === null || n <= 0) continue
+      oiFix.set(d, (oiFix.get(d) ?? 0) + (n / 2) * close * (rate - 1))
+    }
+  })
+  // Without every non-USD market's history, fall back to one factor from today's mix: right for
+  // recent days, rougher further back as the mix changes. Diagnostics say which was used.
+  const perMarket = oiFixMissing.length === 0
+  const oiOf = (r: { d: string; oi: number }) => {
+    if (!perMarket) return r.d >= firstLocalDay ? r.oi * oiFactor : r.oi
+    const fixed = r.oi + (oiFix.get(r.d) ?? 0)
+    return fixed > 0 ? fixed : r.oi * oiFactor
+  }
+  const factorGap = dailyAdj
+    .filter((r) => r.d >= firstLocalDay && r.oi > 0)
+    .map((r) => ({ d: r.d, pct: ((r.oi * oiFactor) / oiOf(r) - 1) * 100 }))
+  const worst = factorGap.reduce<{ d: string; pct: number } | null>(
+    (a, x) => (!a || Math.abs(x.pct) > Math.abs(a.pct) ? x : a),
+    null,
+  )
+  diagnostics.oiSeries = {
+    method: perMarket ? 'per-market' : 'factor',
+    oiFactor: round(oiFactor, 4),
+    firstLocalDay,
+    localMarkets: localTickers.length,
+    ...(oiFixMissing.length ? { missing: oiFixMissing } : {}),
+    factorVsPerMarketLastDayPct: factorGap.length ? round(factorGap[factorGap.length - 1].pct, 2) : null,
+    factorVsPerMarketWorst: worst ? { d: worst.d, pct: round(worst.pct, 1) } : null,
+  }
   const volOn = new Map(dailyAdj.map((r) => [r.d, r.vol]))
   const daily: DayPoint[] = dailyAdj.map((r) => {
     const week = dayRange(addDays(r.d, -6), r.d).map((d) => volOn.get(d))
     return {
       d: r.d,
       vol: round(r.vol),
-      oi: round(r.d >= firstLocalDay ? r.oi * oiFactor : r.oi),
+      oi: round(oiOf(r)),
       vol7dAvg: week.every((v) => v !== undefined) ? round(sum(week as number[]) / 7) : null,
     }
   })
@@ -733,20 +784,29 @@ export const fillFrom = (snap: Snapshot, base: Snapshot): Snapshot => {
   const next: Snapshot = { ...snap }
   const stale: string[] = [...snap.staleSections]
   const dates: Record<string, string> = { ...snap.staleAsOf }
-  // A section the base had itself filled keeps its own, older date.
-  const mark = (name: string) => {
+  // A section the base had itself filled keeps its own, older date; a part of one, its parent's.
+  const mark = (name: string, parent?: string) => {
     if (!stale.includes(name)) stale.push(name)
-    dates[name] = base.staleAsOf?.[name] ?? base.asOf
+    dates[name] = base.staleAsOf?.[name] ?? (parent ? base.staleAsOf?.[parent] : undefined) ?? base.asOf
   }
-  const fill = (name: string, needed: boolean, apply: () => void) => {
+  const fill = (name: string, needed: boolean, apply: () => void, parent?: string) => {
     if (needed) {
       apply()
-      mark(name)
+      mark(name, parent)
     }
   }
   fill('share', (!snap.share || snap.share.xyzMarkets == null || snap.share.headlineQfexShare == null) && !!committed.share, () => {
     next.share = committed.share
   })
+  // Current share can be fine while trade.xyz's candle history failed: fill just the history.
+  fill(
+    'xyzVolume',
+    !!next.share && !next.share.xyzVolume && !!committed.share?.xyzVolume,
+    () => {
+      next.share = { ...next.share!, xyzVolume: committed.share!.xyzVolume }
+    },
+    'share',
+  )
   fill('hours', !snap.hours && !!committed.hours, () => {
     next.hours = committed.hours
   })

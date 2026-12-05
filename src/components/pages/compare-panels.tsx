@@ -17,7 +17,7 @@ import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
 import { sliceRange, useRange } from '@/components/ui/range'
 import { Segmented } from '@/components/ui/segmented'
-import { cost, median } from './execution-panels'
+import { atLeast, cost, median, medianCost } from './execution-panels'
 
 type Key = Venue['key']
 type Row = { d: string } & Partial<Record<Key, number | null>>
@@ -42,7 +42,12 @@ type ScoreLine = {
   xyz: number | null
   text: (v: number | null) => string
   lowerWins?: boolean
+  /** A side whose figure is only a floor: the real value can be higher. */
+  floor?: { qfex: boolean; xyz: boolean }
 }
+
+/** A line's figure for one venue, with "≥" when it is a floor. */
+const shown = (line: ScoreLine, venue: 'qfex' | 'xyz') => atLeast(line.text(line[venue]), !!line.floor?.[venue])
 
 const SCORE_VENUES = ['qfex', 'xyz'] as const
 
@@ -72,7 +77,10 @@ export function Scorecard({
   const c = t.score
   const of = (venue: 'qfex' | 'xyz') => execution.filter((r) => r.venue === venue)
   const spread = (venue: 'qfex' | 'xyz') => median(of(venue).map((r) => r.spreadBps))
-  const book = (venue: 'qfex' | 'xyz') => median(of(venue).map((r) => cost(r, 'cost10kBps', 'book')))
+  // An order that ran past the visible book has a floor for a cost, so the median can be a floor too.
+  const book = (venue: 'qfex' | 'xyz') =>
+    medianCost(of(venue).map((r) => ({ value: cost(r, 'cost10kBps', 'book'), floor: !!r.cost10kLowerBound })))
+  const cost10k = { qfex: book('qfex'), xyz: book('xyz') }
   const lines: ScoreLine[] = [
     {
       key: 'oiGrowth',
@@ -102,10 +110,11 @@ export function Scorecard({
       key: 'cost',
       label: c.rows.cost,
       hint: c.hints.cost,
-      qfex: book('qfex'),
-      xyz: book('xyz'),
+      qfex: cost10k.qfex.value,
+      xyz: cost10k.xyz.value,
       text: (v) => bps(v),
       lowerWins: true,
+      floor: { qfex: cost10k.qfex.floor, xyz: cost10k.xyz.floor },
     },
     {
       key: 'offHours',
@@ -118,7 +127,12 @@ export function Scorecard({
   ]
   const ahead = (line: ScoreLine) => {
     if (line.qfex == null || line.xyz == null || line.text(line.qfex) === line.text(line.xyz)) return null
-    return line.qfex > line.xyz !== !!line.lowerWins ? 'qfex' : 'xyz'
+    const winner = line.qfex > line.xyz !== !!line.lowerWins ? 'qfex' : 'xyz'
+    // A floor can only go up. Where lower wins, a winner on a floor is not proven, and where higher
+    // wins, neither is a loser on one. Either way no chip.
+    const loser = winner === 'qfex' ? 'xyz' : 'qfex'
+    if (line.floor?.[line.lowerWins ? winner : loser]) return null
+    return winner
   }
   const half = Math.ceil(lines.length / 2)
   // With nothing from trade.xyz there is no comparison to show.
@@ -184,7 +198,7 @@ export function Scorecard({
                             lead === venue ? 'bg-grey-700 text-ink font-semibold' : 'text-ink-2',
                           )}
                         >
-                          {line.text(line[venue])}
+                          {shown(line, venue)}
                           {lead === venue ? <span className="sr-only">, {c.ahead}</span> : null}
                         </span>
                       </td>
