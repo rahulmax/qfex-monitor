@@ -55,8 +55,9 @@ export function Hint({ text, children, className }: { text: string | (() => stri
         )}
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content sideOffset={6} collisionPadding={12} className="hint surface-pop text-ink z-50 max-w-64 px-3 py-2 text-sm">
+        <Tooltip.Content sideOffset={8} collisionPadding={12} className="hint surface-pop text-ink z-50 max-w-64 px-3 py-2 text-sm">
           {label}
+          <Tooltip.Arrow width={12} height={6} className="fill-pop" />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>

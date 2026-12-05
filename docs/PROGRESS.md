@@ -434,3 +434,9 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - The deploy script fills what it could not read from the file it replaces and checks every section before writing.
 - Live: activity and the paused-tape count use running totals, not the 5,000-trade list. The watchdog reconnects when market_stats stops, even with other streams busy.
 - This week: the countdown is worked out when its tooltip opens and kept current.
+
+## 2026-12-05 · tooltips
+
+- All tooltips are near-black at 95% with a backdrop blur and a hairline edge (`surface-pop`, new `--color-pop`). Hints have a notch (`Tooltip.Arrow`, `fill-pop`). Chart tooltips take the same surface without a notch, since they follow the pointer.
+- This week: the countdown points at the row's date (`CountdownRow` and `CountdownAnchor` in `components/ui/countdown.tsx`) instead of the middle of the row. Hover anywhere on the row still opens it after the usual 250 ms, moving to the next row switches at once, and a tap opens and closes it on a phone.
+- Checked at 1440 (hover, next row, leave) and 390 with touch (tap, second tap). lint and typecheck pass.

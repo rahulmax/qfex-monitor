@@ -7,7 +7,7 @@ import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/empty'
 import { CardMark } from '@/components/ui/card-pictograms'
-import { Countdown } from '@/components/ui/countdown'
+import { CountdownAnchor, CountdownRow } from '@/components/ui/countdown'
 
 /** Today and the six days after it: seven calendar days, as the card says. */
 const DAYS = 7
@@ -153,64 +153,65 @@ export function ThisWeek({
                     </span>
                   )
                   return (
-                    <Countdown key={`${e.date}-${e.title}-${k}`} at={e.at} date={e.date}>
-                      <li
-                        tabIndex={0}
+                    <CountdownRow
+                      key={`${e.date}-${e.title}-${k}`}
+                      at={e.at}
+                      date={e.date}
+                      className={cn(
+                        ROW[group.kind],
+                        'group hover:bg-grey-850 relative -mx-2 rounded-sm px-2 py-2.5 transition-colors duration-150',
+                      )}
+                    >
+                      {/* The timeline: a line through every row, stopping at the first and last dots. */}
+                      <span
+                        aria-hidden="true"
+                        className="bg-grey-700 absolute top-0 bottom-0 left-[11.5px] w-px group-last:bottom-1/2 group-[:nth-child(2)]:top-1/2"
+                      />
+                      <span
+                        aria-hidden="true"
                         className={cn(
-                          ROW[group.kind],
-                          'group hover:bg-grey-850 relative -mx-2 rounded-sm px-2 py-2.5 transition-colors duration-150',
+                          'relative size-2 rounded-full',
+                          isNext
+                            ? 'bg-accent-400 ring-accent-400/25 ring-4'
+                            : past
+                              ? 'bg-grey-600'
+                              : 'bg-surface ring-grey-400 ring-1 ring-inset',
                         )}
-                      >
-                        {/* The timeline: a line through every row, stopping at the first and last dots. */}
-                        <span
-                          aria-hidden="true"
-                          className="bg-grey-700 absolute top-0 bottom-0 left-[11.5px] w-px group-last:bottom-1/2 group-[:nth-child(2)]:top-1/2"
-                        />
-                        <span
-                          aria-hidden="true"
-                          className={cn(
-                            'relative size-2 rounded-full',
-                            isNext
-                              ? 'bg-accent-400 ring-accent-400/25 ring-4'
-                              : past
-                                ? 'bg-grey-600'
-                                : 'bg-surface ring-grey-400 ring-1 ring-inset',
-                          )}
-                        />
-                        {/* On a phone the date sits above the name; from sm up each is a column. */}
-                        <span className="flex min-w-0 flex-col gap-0.5 sm:contents">
-                          <span className={cn('num text-xs sm:text-sm', past ? 'text-ink-3' : 'text-ink-2')}>
-                            {day(today, e.date)}
-                            {e.at ? `, ${clock(e.at)}` : null}
-                          </span>
-                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
-                            {where?.code ? (
-                              <span className="num bg-grey-700 text-ink-2 rounded-sm px-1.5 text-xs font-medium">
-                                {where.code}
-                              </span>
-                            ) : null}
-                            <span className={cn('text-sm font-medium', past ? 'text-ink-3' : 'text-ink')}>
-                              {what ? what.name : where?.name}
+                      />
+                      {/* On a phone the date sits above the name; from sm up each is a column. */}
+                      <span className="flex min-w-0 flex-col gap-0.5 sm:contents">
+                        {/* The countdown points here; w-fit so it points at the text, not the column. */}
+                        <CountdownAnchor className={cn('num w-fit text-xs sm:text-sm', past ? 'text-ink-3' : 'text-ink-2')}>
+                          {day(today, e.date)}
+                          {e.at ? `, ${clock(e.at)}` : null}
+                        </CountdownAnchor>
+                        <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                          {where?.code ? (
+                            <span className="num bg-grey-700 text-ink-2 rounded-sm px-1.5 text-xs font-medium">
+                              {where.code}
                             </span>
-                            {what?.when ? (
-                              <span className="text-ink-3 text-xs whitespace-nowrap">{what.when}</span>
-                            ) : null}
-                            {past ? <span className="text-ink-3 text-xs">{t.past}</span> : null}
-                            {isNext ? (
-                              <span className="bg-accent-900 text-accent-300 rounded-sm px-1.5 text-xs font-medium">
-                                {t.next}
-                              </span>
-                            ) : null}
+                          ) : null}
+                          <span className={cn('text-sm font-medium', past ? 'text-ink-3' : 'text-ink')}>
+                            {what ? what.name : where?.name}
                           </span>
+                          {what?.when ? (
+                            <span className="text-ink-3 text-xs whitespace-nowrap">{what.when}</span>
+                          ) : null}
+                          {past ? <span className="text-ink-3 text-xs">{t.past}</span> : null}
+                          {isNext ? (
+                            <span className="bg-accent-900 text-accent-300 rounded-sm px-1.5 text-xs font-medium">
+                              {t.next}
+                            </span>
+                          ) : null}
                         </span>
-                        {e.kind === 'earnings' ? (
-                          <>
-                            {figure(e.vol24h)}
-                            {figure(e.oi)}
-                          </>
-                        ) : null}
-                      </li>
-                    </Countdown>
+                      </span>
+                      {e.kind === 'earnings' ? (
+                        <>
+                          {figure(e.vol24h)}
+                          {figure(e.oi)}
+                        </>
+                      ) : null}
+                    </CountdownRow>
                   )
                 })}
               </ul>

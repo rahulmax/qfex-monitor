@@ -73,6 +73,7 @@ Rules for numbers:
 - No single-sided borders as decoration: no accent bar on one edge of a card, row or tab, no rule along one side for emphasis. Emphasis is a fill, a shadow or a halo, which go all the way round. Hairlines between table rows and list entries are structure, not decoration, and stay.
 - Selection is a fill, not an edge. The current page in the nav is a raised fill with `ink` text and an accent icon; there is no accent bar on the side. The same goes for segmented controls and filter chips.
 - Tables: 13px cells, 12px headers in `ink-3`, 40 or 48px rows, a `line` hairline under every row. Tooltips and hints are 13px on a popover surface with `ink` values.
+- Tooltips (`surface-pop`): near-black (`pop`, grey at 4.5% lightness) at 95% opacity with a 12px backdrop blur and a faint hairline edge, so they read over any chart or card. Hints carry a 12 × 6 notch toward what they explain. Chart tooltips follow the pointer and have no notch. An event row on This week opens its countdown from anywhere on the row, but the hint points at the date.
 
 ## Charts
 

@@ -73,6 +73,8 @@
   --color-card: var(--color-grey-800);
   --color-raised: var(--color-grey-750);
   --color-control: var(--color-grey-700);
+  /* Tooltips (`surface-pop`) and their notch. */
+  --color-pop: hsl(210 14% 4.5% / 0.95);
   --color-line: hsl(210 9% 21%);
   --color-line-strong: hsl(210 8% 28%);
   /* Text. On a card: ink 13.7:1, ink-2 9.5:1, ink-3 6.7:1, ink-4 4.7:1. Anything that carries information is ink-3 or brighter. */
@@ -359,11 +361,18 @@
   box-shadow: var(--shadow-e0);
 }
 
-/* Popover: tooltips and menus. Lighter means closer. */
+/*
+ * Popover: every tooltip. Near-black at 95%, with what is under it blurred, so it reads over any
+ * chart or card. A hairline keeps its edge on the darkest surfaces. Hints add a notch (`fill-pop`).
+ */
 @utility surface-pop {
-  background: linear-gradient(180deg, hsl(210 10% 19.5%) 0%, hsl(210 10% 16.5%) 100%);
+  background: var(--color-pop);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-e3);
+  box-shadow:
+    inset 0 0 0 1px hsl(210 20% 90% / 0.07),
+    var(--shadow-e3);
+  -webkit-backdrop-filter: blur(12px) saturate(140%);
+  backdrop-filter: blur(12px) saturate(140%);
 }
 
 /*
@@ -920,7 +929,8 @@ dialog.sheet[open]::backdrop {
   transform-origin: var(--radix-tooltip-content-transform-origin);
 }
 
-.hint[data-state='delayed-open'] {
+.hint[data-state='delayed-open'],
+.hint[data-pop] {
   animation: pop-in 140ms var(--ease-out);
 }
 
@@ -932,7 +942,8 @@ dialog.sheet[open]::backdrop {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .hint[data-state='delayed-open'] {
+  .hint[data-state='delayed-open'],
+  .hint[data-pop] {
     animation: fade 120ms ease;
   }
 }
