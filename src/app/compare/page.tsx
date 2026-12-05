@@ -121,6 +121,14 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
   const rank = now.findIndex((v) => v.key === 'qfex') + 1
   const keys = VENUE_ORDER.filter((k) => data.history.some((day) => day[k] != null))
   const volume = data.xyzVolume
+  // The trailing 7-day share for each of the last 60 days: both 30-day windows the tile compares, without the daily noise.
+  const shareTrend = (volume?.days ?? []).slice(-66).flatMap((_, k, days) => {
+    if (k < 6) return []
+    const week = days.slice(k - 6, k + 1)
+    const q = week.reduce((sum, d) => sum + d.qfex, 0)
+    const all = week.reduce((sum, d) => sum + d.qfex + d.xyz, 0)
+    return all > 0 ? [(q / all) * 100] : []
+  })
   // The live headline counts every venue; the history only the ones with a daily series. Say so when the two disagree.
   const differs =
     data.historyLatestQfexShare != null &&
@@ -182,7 +190,9 @@ function ShareSections({ data, snapshot }: { data: Share; snapshot: Snapshot }) 
               </>
             }
             className="col-span-2 md:col-span-1"
-          />
+          >
+            <Spark values={shareTrend} label={s.kpi.volShare.spark} className="h-auto w-full max-w-36" />
+          </Kpi>
           <Kpi
             i={3}
             label={s.kpi.qfexOi.label}

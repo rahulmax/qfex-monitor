@@ -412,3 +412,11 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 ## 2026-12-05 · funding scale ticks
 
 - The number line on Funding rate vs risk-free rate took its step from the positive side only (top ÷ 4). With the average at −15.6% (commodities near −104%) that gave 16 labels at 1.5% apart, printed over each other. The step now comes from the full width of the line (`niceStep` in `format.ts`: 1, 2, 2.5 or 5 × 10ⁿ, about five intervals), so today's scale is −20% to 5% in 5% steps. Checked at 1440 and 390. lint and typecheck pass.
+
+## 2026-12-05 · compare and map polish
+
+- Venue colours: Lighter amber, Variational rose, Ostium sky (were two close greys and purples on the OI share bar). DESIGN.md updated.
+- Compare: the volume-share tile has a sparkline of QFEX's 7-day share over the last 60 days. The "Cheaper on QFEX" tile reads "3 of 10" at $10k and lists the tickers that were cheaper on each venue and those that cost the same; $100k is in the note.
+- Controls (buttons, chips, segmented, search, menu) take a faint accent glow on hover (`glow` utility). DESIGN.md Motion.
+- Market map: a market is named when its tile would be at least 40 × 40 px (32 × 32 on a phone), instead of the 50 largest. At 1440 that names about 140 markets by open interest, and the grouped US stocks tile drops from $68.9M to $29.4M. The grouped tile takes its own strip at the edge of its class block, so the last named market is no longer squeezed into a sliver (SKHY). When the group is more than half the class, it joins the layout last instead. The map is taller on a phone (32rem) and on wide screens (34rem). Footnote and Method updated.
+- Checked at 1440 and 390. lint and typecheck pass.

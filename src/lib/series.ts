@@ -38,17 +38,17 @@ export const VENUE_ORDER: Venue['key'][] = ['qfex', 'xyz', 'ostium', 'lighterRh'
 export const VENUE_COLOR: Record<Venue['key'], AvailableChartColorsKeys> = {
   qfex: 'accent',
   xyz: 'peri',
-  ostium: 'silver',
-  lighterRh: 'steel',
-  variational: 'faint',
+  ostium: 'sky',
+  lighterRh: 'amber',
+  variational: 'rose',
 }
 
 export const VENUE_DOT: Record<Venue['key'], string> = {
   qfex: 'bg-accent-400',
   xyz: 'bg-peri-400',
-  ostium: 'bg-grey-300',
-  lighterRh: 'bg-grey-500',
-  variational: 'bg-grey-600',
+  ostium: 'bg-sky-400',
+  lighterRh: 'bg-amber-400',
+  variational: 'bg-rose-400',
 }
 
 export const SESSION_ORDER: Session[] = ['open', 'extended', 'overnight', 'weekend', 'holiday']

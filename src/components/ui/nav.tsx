@@ -168,7 +168,7 @@ export function MobileNav() {
             type="button"
             aria-label={site.openMenu}
             onClick={() => dialog.current?.showModal()}
-            className="surface-raised pressable hit text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
+            className="surface-raised pressable hit glow text-ink-2 hover:text-ink flex size-9 items-center justify-center rounded-lg transition-colors duration-150"
           >
             <Menu aria-hidden="true" className="size-4" />
           </button>

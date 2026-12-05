@@ -40,7 +40,10 @@ const layoutRow = <T,>(row: { area: number; data: T }[], r: Rect, out: Placed<T>
  * Squarified treemap (Bruls, Huizing, van Wijk): areas proportional to value, tiles as close to square
  * as the order allows. Items marked `last` go after the rest whatever their size.
  */
-export const squarify = <T,>(items: { value: number; data: T; last?: boolean }[], rect: Rect): Placed<T>[] => {
+export const squarify = <T,>(
+  items: { value: number; data: T; last?: boolean }[],
+  rect: Rect,
+): Placed<T>[] => {
   const total = items.reduce((a, n) => a + Math.max(0, n.value), 0)
   if (total <= 0 || rect.w <= 0 || rect.h <= 0) return []
   const scale = (rect.w * rect.h) / total
@@ -76,14 +79,30 @@ export type MapMeasure = 'volume' | 'oi'
 
 type Tile = { key: string; cls: AssetClass; label: string; value: number; others: number }
 
-/** Markets outside this many largest are drawn as one tile per class. */
-const NAMED = 50
+/**
+ * A market gets a tile of its own when its area would be at least this, in px² (40 × 40, or 32 × 32
+ * on a phone): enough for its symbol. The rest are drawn as one tile per class. The count follows
+ * the card's size.
+ */
+const MIN_AREA = 1_600
+const MIN_AREA_NARROW = 1_000
+const NARROW = 640
+/** The grouped tile goes in a strip of its own when the strip is at least this wide; thinner, it joins the layout. */
+const MIN_STRIP = 28
 /** Gap between class blocks, and between tiles, in px. */
 const CLASS_GAP = 4
 const TILE_GAP = 2
 
 /** Every active market as a tile, area by volume or open interest, grouped by asset class. */
-export function MarketMap({ markets, measure, className }: { markets: Market[]; measure: MapMeasure; className?: string }) {
+export function MarketMap({
+  markets,
+  measure,
+  className,
+}: {
+  markets: Market[]
+  measure: MapMeasure
+  className?: string
+}) {
   const ref = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState<{ w: number; h: number } | null>(null)
   const [hover, setHover] = useState<string | null>(null)
@@ -101,23 +120,30 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
   }, [])
 
   const valueOf = (m: Market) => (measure === 'volume' ? m.vol24h : m.oi)
-  const total = useMemo(() => markets.reduce((a, m) => a + Math.max(0, measure === 'volume' ? m.vol24h : m.oi), 0), [markets, measure])
+  const total = useMemo(
+    () => markets.reduce((a, m) => a + Math.max(0, measure === 'volume' ? m.vol24h : m.oi), 0),
+    [markets, measure],
+  )
 
   const groups = useMemo(() => {
-    const named = new Set(
-      [...markets]
-        .filter((m) => valueOf(m) > 0)
-        .sort((a, b) => valueOf(b) - valueOf(a))
-        .slice(0, NAMED)
-        .map((m) => m.ticker),
-    )
+    // Until the map is measured, nothing is drawn, so the floor only needs the size once it is known.
+    const floor = size
+      ? ((size.w < NARROW ? MIN_AREA_NARROW : MIN_AREA) / (size.w * size.h)) * total
+      : Infinity
+    const named = new Set(markets.filter((m) => valueOf(m) > 0 && valueOf(m) >= floor).map((m) => m.ticker))
     return CLASS_ORDER.map((cls) => {
       const ms = markets.filter((m) => m.class === cls && valueOf(m) > 0)
       // A group of one is just that market.
       const rest = ms.filter((m) => !named.has(m.ticker))
       const big = rest.length === 1 ? ms : ms.filter((m) => named.has(m.ticker))
       const small = rest.length === 1 ? [] : rest
-      const tiles: Tile[] = big.map((m) => ({ key: m.ticker, cls, label: m.symbol, value: valueOf(m), others: 0 }))
+      const tiles: Tile[] = big.map((m) => ({
+        key: m.ticker,
+        cls,
+        label: m.symbol,
+        value: valueOf(m),
+        others: 0,
+      }))
       if (small.length) {
         tiles.push({
           key: `${cls}-others`,
@@ -131,7 +157,7 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
     }).filter((g) => g.value > 0)
     // valueOf only reads `measure`, which is a dependency.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [markets, measure, t.others])
+  }, [markets, measure, t.others, size, total])
 
   const placed = useMemo(() => {
     if (!size) return []
@@ -141,8 +167,28 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
     )
     return blocks.flatMap((b) => {
       const inner = { x: b.x + CLASS_GAP / 2, y: b.y + CLASS_GAP / 2, w: b.w - CLASS_GAP, h: b.h - CLASS_GAP }
+      const rest = b.data.tiles.find((tile) => tile.others > 0)
+      const named = b.data.tiles.filter((tile) => tile.others === 0)
+      // The grouped markets take a strip along the far edge, so the last named market is never pressed
+      // into a sliver beside it. Named markets fill what is left, largest first. When the group is most
+      // of the class, a strip would squeeze the named markets instead, so it joins the layout last.
+      const along = inner.w >= inner.h
+      const part = rest ? rest.value / b.data.value : 0
+      const strip = rest && named.length ? part * (along ? inner.w : inner.h) : 0
+      if (rest && strip >= MIN_STRIP && part <= 0.5) {
+        const main = along ? { ...inner, w: inner.w - strip } : { ...inner, h: inner.h - strip }
+        const side = along
+          ? { x: inner.x + inner.w - strip, y: inner.y, w: strip, h: inner.h }
+          : { x: inner.x, y: inner.y + inner.h - strip, w: inner.w, h: strip }
+        return [
+          ...squarify(
+            named.map((tile) => ({ value: tile.value, data: tile })),
+            main,
+          ),
+          { ...side, data: rest },
+        ]
+      }
       return squarify(
-        // The grouped small markets go last, so the named markets lead each class.
         b.data.tiles.map((tile) => ({ value: tile.value, data: tile, last: tile.others > 0 })),
         inner,
       )
@@ -170,7 +216,7 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
         ref={ref}
         role="img"
         aria-label={t.aria.replace('{measure}', t.by[measure].toLowerCase()).replace('{list}', largest)}
-        className="relative h-96 w-full xl:h-[28rem]"
+        className="relative h-[32rem] w-full sm:h-96 xl:h-[34rem]"
         onMouseLeave={() => setHover(null)}
       >
         {placed.map((p) => {
@@ -194,8 +240,12 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
             >
               {named ? (
                 <div className="flex flex-col px-1.5 py-1 leading-tight">
-                  <span className={cn('text-ink truncate font-semibold', roomy ? 'text-xs' : 'text-[10px]')}>{p.data.label}</span>
-                  {roomy ? <span className="num text-ink-2 truncate text-[11px]">{usd(p.data.value)}</span> : null}
+                  <span className={cn('text-ink truncate font-semibold', roomy ? 'text-xs' : 'text-[10px]')}>
+                    {p.data.label}
+                  </span>
+                  {roomy ? (
+                    <span className="num text-ink-2 truncate text-[11px]">{usd(p.data.value)}</span>
+                  ) : null}
                 </div>
               ) : null}
             </div>
@@ -211,7 +261,11 @@ export function MarketMap({ markets, measure, className }: { markets: Market[]; 
             }}
           >
             <ChartTip
-              title={hovered.data.others ? t.othersTip.replace('{n}', String(hovered.data.others)) : hovered.data.label}
+              title={
+                hovered.data.others
+                  ? t.othersTip.replace('{n}', String(hovered.data.others))
+                  : hovered.data.label
+              }
               rows={[
                 {
                   key: 'v',

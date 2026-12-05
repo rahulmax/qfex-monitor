@@ -28,7 +28,7 @@ Greys are tinted cool (hue 210) so they sit with the accent. Surfaces step light
 
 Rules:
 
-- Colour follows the entity. Asset classes are always US stocks accent, world stocks periwinkle, commodities amber, indices sky, currencies rose, in that order (`src/lib/series.ts`). Venues: QFEX accent, trade.xyz periwinkle, the rest grey.
+- Colour follows the entity. Asset classes are always US stocks accent, world stocks periwinkle, commodities amber, indices sky, currencies rose, in that order (`src/lib/series.ts`). Venues: QFEX accent, trade.xyz periwinkle, Lighter amber, Variational rose, Ostium sky. Venues and asset classes share the categorical hues but never appear in the same chart. Lighter sits next to trade.xyz in the share bar, so it takes the warm hue that stands furthest from periwinkle.
 - Text never wears a series colour. A dot beside the label carries identity. The one exception is signed profit and loss.
 - The class palette passes the dataviz validator for adjacent pairs (stacks, split bars) on the card surface. It is deliberately brighter than the validator's lightness band, as the brief asked, and sky and periwinkle are too close for scatter plots, so it is not used there.
 - No gradients on text, no purple.
@@ -237,6 +237,7 @@ CSS only. Curves: `--ease-out` (0.23, 1, 0.32, 1) for entrances and for things t
 | Loading skeleton | Held back 240ms, then a 240ms fade. Bars pulse in opacity, 1.6s there and back; each block of the page grid starts 90ms after the one before. See Loading. |
 | Page progress bar | 2px accent bar at the top. Appears 150ms after a click on an internal link if the page has not arrived, creeps to 82% (`scaleX`), finishes in 180ms and fades. |
 | Hover lift | 120ms `--ease-out`, opacity only |
+| Control hover glow | Buttons, chips, segmented controls, search and the menu button take a faint accent ring and glow on hover (`glow`: a `::before` whose opacity goes 0 → 1 in 150ms). Opacity only. |
 | Nav marker, segmented thumb | Slide 200ms on pointer; jump on keyboard, on first paint and under reduced motion |
 | Pressables | `scale(0.97)` on `:active`, 140ms |
 | Hover | Only under `(hover: hover) and (pointer: fine)` |

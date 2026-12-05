@@ -40,7 +40,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
       }}
       style={{ '--n': options.length } as CSSProperties}
       className={cn(
-        'surface-well relative grid auto-cols-fr grid-flow-col rounded-lg p-0.5',
+        'surface-well glow relative grid auto-cols-fr grid-flow-col rounded-lg p-0.5',
         size === 'md' ? 'h-9' : 'h-8',
         className,
       )}

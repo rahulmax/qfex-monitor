@@ -201,7 +201,7 @@ export const method = {
       {
         key: 'marketMap',
         term: 'Market map',
-        body: 'Every active market as a tile, its area proportional to 24-hour volume or to open interest, grouped by asset class. The 50 largest markets each get a tile; the rest are drawn as one tile per class, so the small ones stay legible as a group.',
+        body: 'Every active market as a tile, its area proportional to 24-hour volume or to open interest, grouped by asset class. A market gets its own tile when that tile would be at least 40 × 40 px (32 × 32 on a phone), so how many are named depends on the screen; the rest are drawn as one tile per class, so the small ones stay legible as a group.',
         formula: null,
       },
       {

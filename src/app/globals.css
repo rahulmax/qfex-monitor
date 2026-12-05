@@ -469,6 +469,31 @@
   }
 }
 
+/*
+ * A control under the pointer: a faint accent ring and glow fade in around it. A layer that fades,
+ * so only opacity animates. Needs a positioned element; `hit` and the surfaces already are.
+ */
+@utility glow {
+  position: relative;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow:
+      0 0 0 1px color-mix(in oklab, var(--color-accent-400) 16%, transparent),
+      0 0 14px -2px color-mix(in oklab, var(--color-accent-400) 22%, transparent);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 150ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover::before {
+      opacity: 1;
+    }
+  }
+}
+
 /* A faint halo in the accent, for the one mark that is "on": the current page's icon, the peak hour. */
 @utility halo {
   filter: drop-shadow(0 0 5px color-mix(in oklab, var(--color-accent-400) 50%, transparent));

@@ -120,9 +120,12 @@ export function ExecutionSection({
   const tally = (size: Size) => {
     const both = pairs
       .filter((p) => !bounded(p.qfex, size) && !bounded(p.xyz, size))
-      .map((p) => [cost(p.qfex, size, basis), cost(p.xyz, size, basis)])
-      .filter((c): c is [number, number] => c[0] != null && c[1] != null)
-    return { wins: both.filter(([q, x]) => q < x).length, n: both.length }
+      .map((p) => ({ symbol: p.symbol, q: cost(p.qfex, size, basis), x: cost(p.xyz, size, basis) }))
+      .filter((c): c is { symbol: string; q: number; x: number } => c.q != null && c.x != null)
+    const qfex = both.filter((p) => p.q < p.x).map((p) => p.symbol)
+    const xyz = both.filter((p) => p.q > p.x).map((p) => p.symbol)
+    const even = both.filter((p) => p.q === p.x).map((p) => p.symbol)
+    return { wins: qfex.length, n: both.length, qfex, xyz, even }
   }
   const small = tally('cost10kBps')
   const large = tally('cost100kBps')
@@ -208,16 +211,25 @@ export function ExecutionSection({
           pictogram={marks?.wins}
           label={t.kpi.wins.label}
           hint={t.kpi.wins.note}
-          value={int(small.wins)}
-          note={
-            <>
-              {t.kpi.wins.of.replace('{n}', String(small.n))}
-              <span className="mt-1 block">
-                {t.kpi.wins.large.replace('{wins}', String(large.wins)).replace('{n}', String(large.n))}
-              </span>
-            </>
-          }
-        />
+          value={t.kpi.wins.value.replace('{wins}', int(small.wins)).replace('{n}', int(small.n))}
+          note={t.kpi.wins.large.replace('{wins}', int(large.wins)).replace('{n}', int(large.n))}
+        >
+          {/* Which tickers, not only how many: one line per venue, each led by the venue's dot. */}
+          <dl className="flex flex-col gap-2 text-xs">
+            {(['qfex', 'xyz'] as const).map((venue) =>
+              small[venue].length ? (
+                <div key={venue} className="flex flex-col gap-0.5">
+                  <dt className="text-ink-3 flex items-center gap-2">
+                    <span aria-hidden="true" className={cn('size-2 shrink-0 rounded-full', VENUE_DOT[venue])} />
+                    {t.kpi.wins.venue.replace('{venue}', venues[venue].label)}
+                  </dt>
+                  <dd className="text-ink-2 pl-4 font-medium text-pretty">{small[venue].join(', ')}</dd>
+                </div>
+              ) : null,
+            )}
+            {small.even.length ? <p className="text-ink-3">{t.kpi.wins.even.replace('{list}', small.even.join(', '))}</p> : null}
+          </dl>
+        </Kpi>
       </div>
       <p
         className="text-ink-3 -mt-1 max-w-4xl text-xs text-pretty md:col-span-12 xl:-mt-3"

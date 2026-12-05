@@ -33,7 +33,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
           key={option.value}
           value={option.value}
           className={cn(
-            'pressable hit flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
+            'pressable hit glow flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
             'transition-colors duration-150',
             'text-ink-2 bg-grey-750 hover:text-ink',
             'data-[state=on]:surface-raised data-[state=on]:text-ink',
@@ -68,7 +68,7 @@ export function Chip({
       aria-pressed={pressed}
       onClick={() => onChange(!pressed)}
       className={cn(
-        'pressable hit flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
+        'pressable hit glow flex h-8 items-center gap-2 rounded-lg px-3 text-sm font-medium whitespace-nowrap',
         'transition-colors duration-150',
         pressed ? 'surface-raised text-ink' : 'text-ink-2 bg-grey-750 hover:text-ink',
         className,
@@ -92,7 +92,7 @@ type SearchInputProps = {
 export function SearchInput({ label, placeholder, value, onChange, className }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
   return (
-    <div className={cn('surface-well relative flex h-9 items-center rounded-lg pointer-coarse:h-11', className)}>
+    <div className={cn('surface-well glow relative flex h-9 items-center rounded-lg pointer-coarse:h-11', className)}>
       <Search aria-hidden="true" className="text-ink-3 pointer-events-none absolute left-3 size-4" />
       <input
         ref={input}
