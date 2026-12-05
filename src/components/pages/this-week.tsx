@@ -7,9 +7,18 @@ import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/empty'
 import { CardMark } from '@/components/ui/card-pictograms'
+import { Countdown } from '@/components/ui/countdown'
 
 /** Today and the six days after it: seven calendar days, as the card says. */
 const DAYS = 7
+
+/** Timeline dot, date, what, then the earnings figures in columns. */
+const ROW = {
+  earnings:
+    'grid grid-cols-[0.5rem_minmax(0,1fr)_4.25rem_4.25rem] items-center gap-x-3 sm:grid-cols-[0.5rem_8.5rem_minmax(0,1fr)_5.5rem_5.5rem] sm:gap-x-4',
+  economic:
+    'grid grid-cols-[0.5rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[0.5rem_8.5rem_minmax(0,1fr)] sm:gap-x-4',
+}
 
 /** Releases are titled with the country first. The code goes in a tag and the name comes off the title. */
 const COUNTRIES: [prefix: string, code: string][] = [
@@ -73,14 +82,23 @@ export function ThisWeek({
   const mark = <CardMark name="calendar" />
   if (!events) {
     return (
-      <Card id="this-week" title={t.title} lede={t.lede} pictogram={mark} i={i} className={cn('scroll-mt-20', className)}>
+      <Card
+        id="this-week"
+        title={t.title}
+        lede={t.lede}
+        pictogram={mark}
+        i={i}
+        className={cn('scroll-mt-20', className)}
+      >
         <Empty />
       </Card>
     )
   }
   const today = now.slice(0, 10)
   const week = events
-    .filter((e) => e.date >= today && daysBetween(today, e.date) < DAYS && (e.kind === 'earnings' || major(e)))
+    .filter(
+      (e) => e.date >= today && daysBetween(today, e.date) < DAYS && (e.kind === 'earnings' || major(e)),
+    )
     .sort((a, b) => stamp(a).localeCompare(stamp(b)))
   const next = week.find((e) => stamp(e) > now)
   const groups = [
@@ -94,7 +112,9 @@ export function ThisWeek({
       title={t.title}
       lede={t.lede}
       pictogram={mark}
-      footnote={meta?.stale && meta.fetchedAt ? t.stale.replace('{date}', dateLong(meta.fetchedAt)) : undefined}
+      footnote={
+        meta?.stale && meta.fetchedAt ? t.stale.replace('{date}', dateLong(meta.fetchedAt)) : undefined
+      }
       i={i}
       className={cn('scroll-mt-20', className)}
     >
@@ -106,42 +126,91 @@ export function ThisWeek({
               <p className="text-ink-3 mt-3 text-sm">{t.empty[group.kind]}</p>
             ) : (
               <ul className="mt-2 flex flex-col">
+                <li
+                  aria-hidden="true"
+                  className={cn(ROW[group.kind], 'border-line text-ink-3 -mx-2 border-b px-2 pb-2 text-xs')}
+                >
+                  <span />
+                  <span className="hidden sm:block">{t.cols.date}</span>
+                  {group.kind === 'earnings' ? (
+                    <>
+                      <span>{t.cols.market}</span>
+                      <span className="text-right">{t.volume}</span>
+                      <span className="text-right">{t.oi}</span>
+                    </>
+                  ) : (
+                    <span>{t.cols.release}</span>
+                  )}
+                </li>
                 {group.rows.map((e, k) => {
                   const past = stamp(e) <= now
                   const isNext = e === next
                   const where = e.kind === 'economic' ? place(e.title) : null
                   const what = e.kind === 'earnings' ? report(e.title) : null
+                  const figure = (v: number | null | undefined) => (
+                    <span className={cn('num text-right text-sm', past ? 'text-ink-3' : 'text-ink-2')}>
+                      {v != null ? usd(v) : '–'}
+                    </span>
+                  )
                   return (
-                    <li
-                      key={`${e.date}-${e.title}-${k}`}
-                      className="border-line grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-4 gap-y-1 border-b py-3 last:border-b-0 sm:grid-cols-[9.5rem_minmax(0,1fr)]"
-                    >
-                      <span className={cn('num text-sm', past ? 'text-ink-3' : 'text-ink-2')}>
-                        {day(today, e.date)}
-                        {e.at ? `, ${clock(e.at)}` : null}
-                      </span>
-                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
-                        {where?.code ? <span className="num bg-grey-700 text-ink-2 rounded-sm px-1.5 text-xs font-medium">{where.code}</span> : null}
-                        <span className={cn('text-sm font-medium', past ? 'text-ink-3' : 'text-ink')}>{what ? what.name : where?.name}</span>
-                        {what?.when ? <span className="text-ink-3 text-xs">{what.when}</span> : null}
-                        {past ? <span className="text-ink-3 text-xs">{t.past}</span> : null}
-                        {isNext ? <span className="bg-accent-900 text-accent-300 rounded-sm px-1.5 text-xs font-medium">{t.next}</span> : null}
-                      </span>
-                      {e.kind === 'earnings' && (e.vol24h != null || e.oi != null) ? (
-                        <span className="text-ink-3 col-start-2 flex flex-wrap gap-x-4 text-xs">
-                          {e.vol24h != null ? (
-                            <span className="whitespace-nowrap">
-                              {t.volume} <span className={cn('num font-medium', past ? 'text-ink-3' : 'text-ink-2')}>{usd(e.vol24h)}</span>
+                    <Countdown key={`${e.date}-${e.title}-${k}`} at={e.at} date={e.date}>
+                      <li
+                        tabIndex={0}
+                        className={cn(
+                          ROW[group.kind],
+                          'group hover:bg-grey-850 relative -mx-2 rounded-sm px-2 py-2.5 transition-colors duration-150',
+                        )}
+                      >
+                        {/* The timeline: a line through every row, stopping at the first and last dots. */}
+                        <span
+                          aria-hidden="true"
+                          className="bg-grey-700 absolute top-0 bottom-0 left-[11.5px] w-px group-last:bottom-1/2 group-[:nth-child(2)]:top-1/2"
+                        />
+                        <span
+                          aria-hidden="true"
+                          className={cn(
+                            'relative size-2 rounded-full',
+                            isNext
+                              ? 'bg-accent-400 ring-accent-400/25 ring-4'
+                              : past
+                                ? 'bg-grey-600'
+                                : 'bg-surface ring-grey-400 ring-1 ring-inset',
+                          )}
+                        />
+                        {/* On a phone the date sits above the name; from sm up each is a column. */}
+                        <span className="flex min-w-0 flex-col gap-0.5 sm:contents">
+                          <span className={cn('num text-xs sm:text-sm', past ? 'text-ink-3' : 'text-ink-2')}>
+                            {day(today, e.date)}
+                            {e.at ? `, ${clock(e.at)}` : null}
+                          </span>
+                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                            {where?.code ? (
+                              <span className="num bg-grey-700 text-ink-2 rounded-sm px-1.5 text-xs font-medium">
+                                {where.code}
+                              </span>
+                            ) : null}
+                            <span className={cn('text-sm font-medium', past ? 'text-ink-3' : 'text-ink')}>
+                              {what ? what.name : where?.name}
                             </span>
-                          ) : null}
-                          {e.oi != null ? (
-                            <span className="whitespace-nowrap">
-                              {t.oi} <span className={cn('num font-medium', past ? 'text-ink-3' : 'text-ink-2')}>{usd(e.oi)}</span>
-                            </span>
-                          ) : null}
+                            {what?.when ? (
+                              <span className="text-ink-3 text-xs whitespace-nowrap">{what.when}</span>
+                            ) : null}
+                            {past ? <span className="text-ink-3 text-xs">{t.past}</span> : null}
+                            {isNext ? (
+                              <span className="bg-accent-900 text-accent-300 rounded-sm px-1.5 text-xs font-medium">
+                                {t.next}
+                              </span>
+                            ) : null}
+                          </span>
                         </span>
-                      ) : null}
-                    </li>
+                        {e.kind === 'earnings' ? (
+                          <>
+                            {figure(e.vol24h)}
+                            {figure(e.oi)}
+                          </>
+                        ) : null}
+                      </li>
+                    </Countdown>
                   )
                 })}
               </ul>

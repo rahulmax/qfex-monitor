@@ -420,3 +420,9 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - Controls (buttons, chips, segmented, search, menu) take a faint accent glow on hover (`glow` utility). DESIGN.md Motion.
 - Market map: a market is named when its tile would be at least 40 × 40 px (32 × 32 on a phone), instead of the 50 largest. At 1440 that names about 140 markets by open interest, and the grouped US stocks tile drops from $68.9M to $29.4M. The grouped tile takes its own strip at the edge of its class block, so the last named market is no longer squeezed into a sliver (SKHY). When the group is more than half the class, it joins the layout last instead. The map is taller on a phone (32rem) and on wide screens (34rem). Footnote and Method updated.
 - Checked at 1440 and 390. lint and typecheck pass.
+
+## 2026-12-05 · this week timeline
+
+- This week: each list is a timeline: a line through the rows, a dot per event (filled grey once past, outlined ahead, accent for the next one). Earnings show 24h volume and open interest as right-aligned columns under a header row, not as repeated labels under the ticker. On a phone the date sits above the name.
+- Hover, focus or a tap on a row shows how long until the event (`Countdown` in `components/ui/countdown.tsx`): minutes, hours, days and hours, or weeks and days, from the reader's clock. Events with a date and no time count whole days.
+- Checked at 1440 and 390. lint and typecheck pass.
