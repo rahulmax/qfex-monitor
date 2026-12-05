@@ -1,3 +1,4 @@
+import { Analytics } from '@vercel/analytics/next'
 import type { Metadata, Viewport } from 'next'
 import { Inter } from 'next/font/google'
 import type { ReactNode } from 'react'
@@ -89,6 +90,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: SCROLL_TO_HASH }} />
         {ENGRAVE_FILTER}
         <AppShell asOf={snapshot.asOf}>{children}</AppShell>
+        {/* Vercel Web Analytics: page views, no cookies. Sends nothing outside a Vercel deployment. */}
+        <Analytics />
       </body>
     </html>
   )

@@ -385,3 +385,9 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 
 - Removed the Join QFEX referral button and its disclosure from the sidebar and phone menu, so the site reads as independent analytics and not a funnel. The foot now has a plain "Exchange: qfex.com" link above the credit, styled like it. DESIGN.md updated.
 - lint and typecheck pass; foot checked in Chromium at 1440.
+
+## 2026-12-05 · fresh data on deploy, analytics
+
+- `pnpm build` now starts with `build-snapshot.ts --deploy`. On Vercel it builds a live snapshot (budget 180 s, about 47 s in practice) and writes it to `data/snapshot.json` before `next build`, so a new deployment no longer shows the committed file's data for up to an hour. It keeps the committed T-bill yield when FRED refuses Vercel, and on a failed or incomplete build it leaves the committed file and lets the build go on. Off Vercel it does nothing.
+- Vercel Web Analytics (`@vercel/analytics`, `<Analytics />` in the root layout). Page views only, no cookies. Hobby plan: 50,000 events a month shared across all projects on the account; collection pauses past that, nothing is billed.
+- `data/snapshot.json` refreshed (as of 2026-12-05 06:34 UTC).

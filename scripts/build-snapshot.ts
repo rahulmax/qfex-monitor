@@ -1,19 +1,39 @@
 // The script runs outside Next, so section caches live in memory for this process.
 process.env.SNAPSHOT_NO_NEXT_CACHE = '1'
 
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { buildSnapshot, lastDiagnostics } from '../src/data/build'
 import { sum } from '../src/data/stats'
+import type { Snapshot } from '../src/data/types'
 import { asSnapshot } from './snapshot-schema'
 
 const OUT = resolve(__dirname, '../data/snapshot.json')
 const usd = (n: number | null | undefined) => (n === null || n === undefined ? 'null' : `$${Math.round(n).toLocaleString('en-US')}`)
 
+/**
+ * `--deploy`: the first step of `pnpm build` on Vercel, so a new deployment starts from fresh data and
+ * not from the committed file, which can be a day old. Off Vercel it does nothing. It never fails the
+ * build: if the live build fails or comes back incomplete, the committed file stays as it is.
+ */
+const DEPLOY = process.argv.includes('--deploy')
+const DEPLOY_BUDGET_MS = 180_000
+
+/** FRED refuses Vercel's hosts. Keep the T-bill yield from the committed file rather than write null. */
+const keepTbill = (snap: Snapshot): Snapshot => {
+  if (!snap.funding || snap.funding.tbill !== null || !existsSync(OUT)) return snap
+  const old = JSON.parse(readFileSync(OUT, 'utf8')) as Snapshot
+  return old.funding?.tbill != null ? { ...snap, funding: { ...snap.funding, tbill: old.funding.tbill } } : snap
+}
+
 const main = async () => {
+  if (DEPLOY && !process.env.VERCEL) {
+    console.log('[snapshot] not on Vercel, using the committed data/snapshot.json')
+    return
+  }
   // SNAPSHOT_RUNS=2 builds twice in one process to time a cold and then a warm build.
   const runs = Number(process.env.SNAPSHOT_RUNS) || 1
-  let snap = await buildSnapshot()
+  let snap = keepTbill(await buildSnapshot(DEPLOY ? { budgetMs: DEPLOY_BUDGET_MS } : {}))
   for (let i = 1; i < runs; i += 1) {
     console.log(`run ${i} buildSeconds ${lastDiagnostics.buildSeconds}`)
     snap = await buildSnapshot()
@@ -30,7 +50,7 @@ const main = async () => {
   ].filter(Boolean)
   if (missing.length) {
     console.error(`Refusing to write data/snapshot.json, missing: ${missing.join(', ')} (Hyperliquid rate limit? wait a few minutes and retry)`)
-    process.exit(1)
+    process.exit(DEPLOY ? 0 : 1)
   }
   const json = JSON.stringify(checked)
   mkdirSync(dirname(OUT), { recursive: true })
@@ -70,7 +90,10 @@ const main = async () => {
   console.log('diagnostics   ' + JSON.stringify(lastDiagnostics, null, 2))
 }
 
-main().catch((err) => {
-  console.error(err)
-  process.exit(1)
-})
+main()
+  // A cancelled deploy build can leave sockets open; do not let them hold the build step.
+  .then(() => DEPLOY && process.exit(0))
+  .catch((err) => {
+    console.error(DEPLOY ? '[snapshot] live build failed, using the committed data/snapshot.json:' : '', err)
+    process.exit(DEPLOY ? 0 : 1)
+  })
