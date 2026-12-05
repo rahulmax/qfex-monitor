@@ -479,4 +479,6 @@ export type Snapshot = {
    * Their numbers can be older than `asOf`.
    */
   staleSections: string[]
+  /** For each name in `staleSections`, when its numbers were read. Missing in files written before it existed. */
+  staleAsOf?: Record<string, string>
 }

@@ -721,3 +721,72 @@ const buildCalendar = async (ctx: Ctx): Promise<{ events: CalendarEvent[]; meta:
   return { events, meta: { stale: cal.economicStale, fetchedAt: cal.economicFetchedAt, from, to } }
 }
 
+/**
+ * A section a live build could not produce (a Hyperliquid 429, a slow endpoint, a venue that was down)
+ * is filled from an earlier snapshot (`base`) and named in `staleSections`, with the time its numbers
+ * were read in `staleAsOf`, so the page shows older numbers, says how old, rather than none; and a share
+ * is never published with a venue counted as zero. Used at runtime with the committed file, and by the
+ * deploy script with the file it is about to replace.
+ */
+export const fillFrom = (snap: Snapshot, base: Snapshot): Snapshot => {
+  const committed = base
+  const next: Snapshot = { ...snap }
+  const stale: string[] = [...snap.staleSections]
+  const dates: Record<string, string> = { ...snap.staleAsOf }
+  // A section the base had itself filled keeps its own, older date.
+  const mark = (name: string) => {
+    if (!stale.includes(name)) stale.push(name)
+    dates[name] = base.staleAsOf?.[name] ?? base.asOf
+  }
+  const fill = (name: string, needed: boolean, apply: () => void) => {
+    if (needed) {
+      apply()
+      mark(name)
+    }
+  }
+  fill('share', (!snap.share || snap.share.xyzMarkets == null || snap.share.headlineQfexShare == null) && !!committed.share, () => {
+    next.share = committed.share
+  })
+  fill('hours', !snap.hours && !!committed.hours, () => {
+    next.hours = committed.hours
+  })
+  if (next.hours && !next.hours.vsXyz && committed.hours?.vsXyz) {
+    next.hours = { ...next.hours, vsXyz: committed.hours.vsXyz }
+    mark('hours')
+  }
+  fill('weekend', !snap.weekend && !!committed.weekend, () => {
+    next.weekend = committed.weekend
+  })
+  fill('execution', !snap.execution && !!committed.execution, () => {
+    next.execution = committed.execution
+  })
+  fill('traders', !snap.traders && !!committed.traders, () => {
+    next.traders = committed.traders
+  })
+  fill('calendar', !snap.calendar && !!committed.calendar, () => {
+    next.calendar = committed.calendar
+    next.calendarMeta = committed.calendarMeta
+  })
+  fill('funding', !snap.funding && !!committed.funding, () => {
+    next.funding = committed.funding
+    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
+    next.markets = snap.markets.map((m) => {
+      const o = old.get(m.ticker)
+      return o ? { ...m, fundingApr: o.fundingApr, fundingPaused: o.fundingPaused, fundingHoursPerWeek: o.fundingHoursPerWeek } : m
+    })
+  })
+  fill('flows', !snap.flows && !!committed.flows, () => {
+    next.flows = committed.flows
+    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
+    next.markets = next.markets.map((m) => {
+      const o = old.get(m.ticker)
+      return o ? { ...m, longs: o.longs ?? null, shorts: o.shorts ?? null, net7d: o.net7d ?? null } : m
+    })
+  })
+  fill('premium', !snap.premium && !!committed.premium, () => {
+    next.premium = committed.premium
+  })
+  next.staleSections = stale
+  next.staleAsOf = dates
+  return next
+}

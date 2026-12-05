@@ -21,7 +21,7 @@ import { Empty } from '@/components/ui/empty'
 import { Figure } from '@/components/ui/figure'
 import { Kpi } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 import { CardMark } from '@/components/ui/card-pictograms'
@@ -49,12 +49,15 @@ export default async function ComparePage() {
   const days = data?.xyzVolume?.days ?? []
   const xyzVol = (from: number, to?: number) =>
     days.length >= 60 ? days.slice(from, to).reduce((a, day) => a + day.xyz, 0) : null
+  // Share filled from an earlier snapshot is older than the rest of the page. QFEX's own figures then
+  // come from this read, so its row is all one date; trade.xyz's are the older ones, and the header says so.
+  const shareFresh = !!data && !snapshot.staleSections.includes('share')
   const sides: Record<'qfex' | 'xyz', ScoreSide> = {
     qfex: {
-      oiGrowth: data ? oiGrowth('qfex') : o.growth.oi.mom,
+      oiGrowth: shareFresh ? oiGrowth('qfex') : o.growth.oi.mom,
       volGrowth: o.growth.volume.mom,
       vol30: o.vol30d,
-      oi: venue('qfex')?.rwaOi ?? o.oi,
+      oi: (shareFresh ? venue('qfex')?.rwaOi : null) ?? o.oi,
       offHours: shared?.qfexClosedShare ?? null,
       listed: snapshot.markets.length,
     },
@@ -70,7 +73,7 @@ export default async function ComparePage() {
 
   return (
     <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['share', 'execution', 'hours'])} />
       <Grid>
         <Scorecard
           qfex={sides.qfex}

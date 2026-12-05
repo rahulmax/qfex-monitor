@@ -6,7 +6,7 @@ import { method as t } from '@/content/method'
 import { getSnapshot } from '@/data'
 import type { Snapshot } from '@/data/types'
 import { MINUS, dateLong, daysBetween } from '@/lib/format'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
 
@@ -104,7 +104,7 @@ export default async function MethodPage() {
 
   return (
     <>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['hours', 'weekend', 'execution'])} />
       <div className="grid gap-x-12 gap-y-6 xl:grid-cols-[1fr_12rem]">
         <nav aria-label={t.toc} className="xl:order-2">
           <div className="xl:sticky xl:top-10">

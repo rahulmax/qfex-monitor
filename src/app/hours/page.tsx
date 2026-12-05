@@ -15,7 +15,7 @@ import { Empty } from '@/components/ui/empty'
 import { Figure } from '@/components/ui/figure'
 import { Gauge } from '@/components/ui/gauge'
 import { Stat, StatRow } from '@/components/ui/kpi'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 import { CardMark } from '@/components/ui/card-pictograms'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
@@ -50,7 +50,7 @@ export default async function HoursPage() {
   if (!hours) {
     return (
       <>
-        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['hours', 'weekend', 'premium', 'share'])} />
         <Grid>
           <Card i={1} className="md:col-span-12">
             <Empty />
@@ -83,7 +83,7 @@ export default async function HoursPage() {
 
   return (
     <>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} meta={window} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['hours', 'weekend', 'premium', 'share'])} meta={window} />
       <Grid>
         {/* Like for like leads: the same tickers on both venues. The all-markets figure has no rival to stand against, so it sits under it. */}
         <Card

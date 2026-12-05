@@ -10,7 +10,7 @@ import { Empty } from '@/components/ui/empty'
 import { Figure } from '@/components/ui/figure'
 import { Stat, StatRow } from '@/components/ui/kpi'
 import { Legend } from '@/components/ui/legend'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 import { CardMark } from '@/components/ui/card-pictograms'
 
 export const metadata: Metadata = pageMeta(t.title, t.description)
@@ -22,7 +22,7 @@ export default async function LeaderboardPage() {
   if (!data || !data.rows.length) {
     return (
       <>
-        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+        <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['traders'])} />
         <Card i={1}>
           <Empty />
         </Card>
@@ -55,7 +55,7 @@ export default async function LeaderboardPage() {
       <PageHeader
         title={t.title}
         description={t.description}
-        asOf={snapshot.asOf}
+        asOf={snapshot.asOf} stale={staleNote(snapshot, ['traders'])}
         meta={
           data.profitableOnly ? (
             <>

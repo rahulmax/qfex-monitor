@@ -34,7 +34,10 @@ function untilText(at: string | null, date: string, now: Date): string {
   return (mins < 0 ? u.past : u.in).replace('{span}', span)
 }
 
-/** Wraps an event row: on hover, focus or a tap it says how long until the event, from the reader's clock. */
+/**
+ * Wraps an event row: on hover, focus or a tap it says how long until the event, from the reader's
+ * clock at the moment the hint opens, kept current while it stays open.
+ */
 export function Countdown({ at, date, children }: { at: string | null; date: string; children: ReactNode }) {
-  return <Hint text={untilText(at, date, new Date())}>{children}</Hint>
+  return <Hint text={() => untilText(at, date, new Date())}>{children}</Hint>
 }

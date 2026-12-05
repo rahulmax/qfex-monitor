@@ -426,3 +426,11 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - This week: each list is a timeline: a line through the rows, a dot per event (filled grey once past, outlined ahead, accent for the next one). Earnings show 24h volume and open interest as right-aligned columns under a header row, not as repeated labels under the ticker. On a phone the date sits above the name.
 - Hover, focus or a tap on a row shows how long until the event (`Countdown` in `components/ui/countdown.tsx`): minutes, hours, days and hours, or weeks and days, from the reader's clock. Events with a date and no time count whole days.
 - Checked at 1440 and 390. lint and typecheck pass.
+
+## 2026-12-05 · code review fixes
+
+- Five findings in `docs/reviews/2026-12-05/01-code-review.md`, all valid, all fixed; details in `02-fixes.md`.
+- Sections filled from an earlier snapshot are dated (`staleAsOf`), and each page says which of its parts are older than its "as of" time. Compare keeps QFEX's scorecard row on one date.
+- The deploy script fills what it could not read from the file it replaces and checks every section before writing.
+- Live: activity and the paused-tape count use running totals, not the 5,000-trade list. The watchdog reconnects when market_stats stops, even with other streams busy.
+- This week: the countdown is worked out when its tooltip opens and kept current.

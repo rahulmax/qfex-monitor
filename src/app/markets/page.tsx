@@ -10,7 +10,7 @@ import { Card, Grid } from '@/components/ui/card'
 import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Stat, StatRow } from '@/components/ui/kpi'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 import { CardMark } from '@/components/ui/card-pictograms'
@@ -31,7 +31,7 @@ export default async function MarketsPage() {
 
   return (
     <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['calendar', 'funding', 'flows'])} />
       <Grid>
         <Card i={1} className="md:col-span-12">
           <div className="flex flex-col gap-6 xl:flex-row xl:items-center xl:gap-12">

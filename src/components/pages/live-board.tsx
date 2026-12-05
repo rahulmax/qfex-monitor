@@ -70,7 +70,7 @@ export function LiveBoard({ markets }: { markets: Market[] }) {
 type Priced = LiveTrade & { ref: Ref; usd: number | null }
 
 function usePricedTrades(byTicker: Map<string, Market>) {
-  const { at, list } = useLiveTrades()
+  const { at, list, received, totals } = useLiveTrades()
   const trades = useMemo(
     () =>
       list.map((tr): Priced => {
@@ -79,29 +79,32 @@ function usePricedTrades(byTicker: Map<string, Market>) {
       }),
     [list, byTicker],
   )
-  return { at, trades }
+  return { at, trades, received, totals }
 }
 
 function ActivityCard({ byTicker }: { byTicker: Map<string, Market> }) {
-  const { trades } = usePricedTrades(byTicker)
+  const { received, totals } = usePricedTrades(byTicker)
   const a = t.activity
+  // From the feed's running totals, not the tape, which keeps only the latest trades.
   const sums = useMemo(() => {
     let volume = 0
     let bought = 0
-    let largest: Priced | null = null
-    for (const tr of trades) {
-      if (tr.usd == null) continue
-      volume += tr.usd
-      if (tr.side === 'buy') bought += tr.usd
-      if (!largest || tr.usd > (largest.usd ?? 0)) largest = tr
+    let largest: { usd: number; ref: Ref; side: LiveTrade['side'] } | null = null
+    for (const [ticker, sum] of totals) {
+      const ref = refOf(byTicker, ticker)
+      if (ref.fx == null) continue
+      volume += sum.notional * ref.fx
+      bought += sum.bought * ref.fx
+      const top = sum.largestNotional * ref.fx
+      if (!largest || top > largest.usd) largest = { usd: top, ref, side: sum.largest.side }
     }
     return { volume, bought: volume > 0 ? (bought / volume) * 100 : null, largest }
-  }, [trades])
+  }, [totals, byTicker])
 
   return (
     <Card i={1} title={a.title} className="md:col-span-12">
       <StatRow>
-        <Stat label={a.trades} value={<Tick value={trades.length}>{int(trades.length)}</Tick>} />
+        <Stat label={a.trades} value={<Tick value={received}>{int(received)}</Tick>} />
         <Stat label={a.volume} value={<Tick value={sums.volume}>{usd(sums.volume)}</Tick>} />
         <Stat label={a.buyShare} value={sums.bought == null ? DASH : pct(sums.bought, 0)} />
         <Stat
@@ -119,7 +122,7 @@ function ActivityCard({ byTicker }: { byTicker: Map<string, Market> }) {
 }
 
 function TapeCard({ byTicker }: { byTicker: Map<string, Market> }) {
-  const { at, trades } = usePricedTrades(byTicker)
+  const { at, trades, received } = usePricedTrades(byTicker)
   const [min, setMin] = useState<MinSize>('all')
   // Paused, the tape keeps the trades it had; the count of what came since still moves.
   const [held, setHeld] = useState<{ trades: Priced[]; count: number } | null>(null)
@@ -154,8 +157,9 @@ function TapeCard({ byTicker }: { byTicker: Map<string, Market> }) {
     [c],
   )
 
-  const toggle = () => setHeld(held ? null : { trades, count: trades.length })
-  const since = held ? Math.max(0, trades.length - held.count) : 0
+  // Counted from the feed's running total: the list stops growing at its cap.
+  const toggle = () => setHeld(held ? null : { trades, count: received })
+  const since = held ? Math.max(0, received - held.count) : 0
 
   return (
     <Card

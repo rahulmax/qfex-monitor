@@ -3,7 +3,7 @@ process.env.SNAPSHOT_NO_NEXT_CACHE = '1'
 
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
-import { buildSnapshot, lastDiagnostics } from '../src/data/build'
+import { buildSnapshot, fillFrom, lastDiagnostics } from '../src/data/build'
 import { sum } from '../src/data/stats'
 import type { Snapshot } from '../src/data/types'
 import { asSnapshot } from './snapshot-schema'
@@ -25,16 +25,35 @@ const DEPLOY_BUDGET_MS = 180_000
 const DEPLOY_RETRY_WAITS_MS = [30_000, 60_000]
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
-// The committed file is the fallback for every failed live build, so it must be complete.
+/**
+ * The committed file is the fallback for every failed live build, so it must be complete: every
+ * section the runtime would fill from it, with the same test for share.
+ */
 const missingFrom = (s: Snapshot) =>
   [
     s.share?.xyzMarkets == null && 'share.xyzMarkets',
+    s.share?.headlineQfexShare == null && 'share.headlineQfexShare',
     !s.share?.xyzVolume && 'share.xyzVolume',
+    !s.hours && 'hours',
     !s.hours?.vsXyz && 'hours.vsXyz',
+    !s.weekend && 'weekend',
     !s.execution && 'execution',
+    !s.funding && 'funding',
+    !s.traders && 'traders',
+    !s.calendar && 'calendar',
     !s.flows && 'flows',
     !s.premium && 'premium',
   ].filter(Boolean)
+
+/** The file this run would replace, if there is one and it reads. */
+const previous = (): Snapshot | null => {
+  if (!existsSync(OUT)) return null
+  try {
+    return asSnapshot(JSON.parse(readFileSync(OUT, 'utf8')))
+  } catch {
+    return null
+  }
+}
 
 /** FRED refuses Vercel's hosts. Keep the T-bill yield from the committed file rather than write null. */
 const keepTbill = (snap: Snapshot): Snapshot => {
@@ -61,6 +80,13 @@ const main = async () => {
     console.log(`[snapshot] missing ${gaps.join(', ')}; retrying in ${ms / 1000} s`)
     await wait(ms)
     snap = keepTbill(await buildSnapshot({ budgetMs: DEPLOY_BUDGET_MS }))
+  }
+  // What this run could not read comes from the file it replaces, dated, so a gap never erases a good fallback.
+  const old = previous()
+  if (old) {
+    const gaps = missingFrom(snap)
+    snap = fillFrom(snap, old)
+    if (gaps.length) console.log(`[snapshot] filled from the previous file: ${snap.staleSections.join(', ')}`)
   }
   const checked = asSnapshot(snap)
   const missing = missingFrom(checked)

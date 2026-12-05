@@ -9,13 +9,17 @@ import { useEffect, useSyncExternalStore } from 'react'
  */
 
 const URL = 'wss://mds.qfex.com/'
-/** market_stats arrives about every 5 s. Quiet for this long means the connection is stuck. */
+/**
+ * market_stats arrives about every 5 s. The connection quiet for this long, or market_stats quiet
+ * for this long while it is subscribed, means the feed is stuck. Trades can be quiet for minutes,
+ * so they are not timed.
+ */
 const STALE_MS = 20_000
 const BACKOFF_MS = [1_000, 2_000, 5_000, 10_000, 30_000]
 /** The index stream sends about 200 messages a second across all markets; the page redraws at most this often. */
 const INDEX_PUBLISH_MS = 1_000
 const TRADE_PUBLISH_MS = 250
-/** Trades kept in memory: enough for five busy minutes. */
+/** Trades kept in memory for the tape: enough for five busy minutes. Session totals count every trade. */
 const TRADE_CAP = 5_000
 /** Index readings kept per market, to line one up with the time of a mark price. */
 const INDEX_HISTORY = 12
@@ -45,9 +49,20 @@ export type LiveTrade = {
   size: number
 }
 
+/** Every trade in one market since the page asked for trades, in the market's quote currency. */
+export type TradeTotals = { n: number; notional: number; bought: number; largest: LiveTrade; largestNotional: number }
+
 type StatsView = { at: number; markTimes: Map<string, number>; byTicker: Map<string, LiveStats> }
 type IndexView = { at: number; byTicker: Map<string, IndexReading[]> }
-type TradesView = { at: number; list: LiveTrade[] }
+type TradesView = {
+  at: number
+  /** The latest trades, newest first, at most TRADE_CAP. */
+  list: LiveTrade[]
+  /** Trades received since the page asked for them. Keeps counting past the cap. */
+  received: number
+  /** Totals per market over the same span. Keep counting past the cap. */
+  totals: Map<string, TradeTotals>
+}
 
 const num = (v: unknown): number | null => {
   const n = typeof v === 'string' ? Number(v) : typeof v === 'number' ? v : NaN
@@ -56,7 +71,7 @@ const num = (v: unknown): number | null => {
 
 const EMPTY_STATS: StatsView = { at: 0, markTimes: new Map(), byTicker: new Map() }
 const EMPTY_INDEX: IndexView = { at: 0, byTicker: new Map() }
-const EMPTY_TRADES: TradesView = { at: 0, list: [] }
+const EMPTY_TRADES: TradesView = { at: 0, list: [], received: 0, totals: new Map() }
 
 class Feed {
   status: FeedStatus = 'connecting'
@@ -71,8 +86,12 @@ class Feed {
   private retry: ReturnType<typeof setTimeout> | null = null
   private watchdog: ReturnType<typeof setInterval> | null = null
   private lastMessage = 0
+  /** When market_stats last arrived, or when the connection opened. */
+  private lastStats = 0
   private indexLive = new Map<string, IndexReading[]>()
   private tradeLive: LiveTrade[] = []
+  private tradeCount = 0
+  private tradeTotals = new Map<string, TradeTotals>()
   private indexTimer: ReturnType<typeof setTimeout> | null = null
   private tradeTimer: ReturnType<typeof setTimeout> | null = null
   private onVisibility = () => (document.hidden ? this.pause() : this.open())
@@ -101,7 +120,11 @@ class Feed {
       document.addEventListener('visibilitychange', this.onVisibility)
       if (!document.hidden) this.open()
       else this.setStatus('paused')
-    } else if (n === 0) this.send('subscribe', [channel])
+    } else if (n === 0) {
+      // A channel added to an open connection gets a full STALE_MS to send its first message.
+      if (channel === 'market_stats') this.lastStats = Date.now()
+      this.send('subscribe', [channel])
+    }
   }
 
   release(channel: Channel) {
@@ -112,6 +135,8 @@ class Feed {
     // Trades are only counted from when the page asked for them, so a page opened later starts fresh.
     if (channel === 'trade') {
       this.tradeLive = []
+      this.tradeCount = 0
+      this.tradeTotals = new Map()
       this.trades = EMPTY_TRADES
     }
     if (this.wanted.size === 0) {
@@ -137,6 +162,7 @@ class Feed {
     this.ws = ws
     ws.onopen = () => {
       this.lastMessage = Date.now()
+      this.lastStats = this.lastMessage
       this.send('subscribe', [...this.wanted.keys()])
     }
     ws.onmessage = (e) => this.receive(e.data)
@@ -177,7 +203,10 @@ class Feed {
   private startWatchdog() {
     this.stopWatchdog()
     this.watchdog = setInterval(() => {
-      if (this.ws && Date.now() - this.lastMessage > STALE_MS) {
+      const now = Date.now()
+      // Index prices and trades can keep the socket busy after market_stats has stopped; that counts as stuck too.
+      const statsStuck = this.wanted.has('market_stats') && this.ws?.readyState === WebSocket.OPEN && now - this.lastStats > STALE_MS
+      if (this.ws && (now - this.lastMessage > STALE_MS || statsStuck)) {
         this.close()
         this.later()
       }
@@ -230,7 +259,8 @@ class Feed {
     }
     for (const e of list('open_interests')) row(e.symbol!).oiContracts = num(e.open_interest)
     for (const e of list('daily_volumes_notional')) row(e.symbol!).vol24h = num(e.volume)
-    this.stats = { at: Date.now(), markTimes, byTicker }
+    this.lastStats = Date.now()
+    this.stats = { at: this.lastStats, markTimes, byTicker }
     this.emit()
   }
 
@@ -255,18 +285,39 @@ class Feed {
     const size = num(m.size)
     const t = Date.parse(String(m.time))
     if (typeof m.symbol !== 'string' || price === null || size === null || !Number.isFinite(t)) return
-    this.tradeLive.unshift({
+    const trade: LiveTrade = {
       id: String(m.trade_id ?? `${m.symbol}-${t}-${price}-${size}`),
       t,
       ticker: m.symbol,
       side: m.side === 'SELL' ? 'sell' : 'buy',
       price,
       size,
-    })
+    }
+    this.tradeLive.unshift(trade)
     if (this.tradeLive.length > TRADE_CAP) this.tradeLive.length = TRADE_CAP
+    this.tradeCount += 1
+    const notional = size * price
+    const sum = this.tradeTotals.get(trade.ticker)
+    if (!sum) {
+      this.tradeTotals.set(trade.ticker, { n: 1, notional, bought: trade.side === 'buy' ? notional : 0, largest: trade, largestNotional: notional })
+    } else {
+      sum.n += 1
+      sum.notional += notional
+      if (trade.side === 'buy') sum.bought += notional
+      if (notional > sum.largestNotional) {
+        sum.largest = trade
+        sum.largestNotional = notional
+      }
+    }
     this.tradeTimer ??= setTimeout(() => {
       this.tradeTimer = null
-      this.trades = { at: Date.now(), list: [...this.tradeLive] }
+      this.trades = {
+        at: Date.now(),
+        list: [...this.tradeLive],
+        received: this.tradeCount,
+        // Copies, so a published view never changes under a render.
+        totals: new Map([...this.tradeTotals].map(([k, v]) => [k, { ...v }])),
+      }
       this.emit()
     }, TRADE_PUBLISH_MS)
   }

@@ -1,6 +1,6 @@
 import 'server-only'
 import { unstable_cache } from 'next/cache'
-import { buildSnapshot } from './build'
+import { buildSnapshot, fillFrom } from './build'
 import fallback from '../../data/snapshot.json'
 import type { Snapshot } from './types'
 
@@ -20,68 +20,8 @@ const keepTbill = (snap: Snapshot): Snapshot =>
     ? { ...snap, funding: { ...snap.funding, tbill: committed.funding.tbill } }
     : snap
 
-/**
- * A section a live build could not produce (a Hyperliquid 429, a slow endpoint, a venue that was down)
- * is filled from the committed snapshot and named in `staleSections`, so the page shows older numbers
- * rather than none, and a share is never published with a venue counted as zero.
- */
-const fillFromCommitted = (snap: Snapshot): Snapshot => {
-  const next: Snapshot = { ...snap }
-  const stale: string[] = []
-  const fill = (name: string, needed: boolean, apply: () => void) => {
-    if (needed) {
-      apply()
-      stale.push(name)
-    }
-  }
-  fill('share', (!snap.share || snap.share.xyzMarkets == null || snap.share.headlineQfexShare == null) && !!committed.share, () => {
-    next.share = committed.share
-  })
-  fill('hours', !snap.hours && !!committed.hours, () => {
-    next.hours = committed.hours
-  })
-  if (next.hours && !next.hours.vsXyz && committed.hours?.vsXyz) {
-    next.hours = { ...next.hours, vsXyz: committed.hours.vsXyz }
-    if (!stale.includes('hours')) stale.push('hours')
-  }
-  fill('weekend', !snap.weekend && !!committed.weekend, () => {
-    next.weekend = committed.weekend
-  })
-  fill('execution', !snap.execution && !!committed.execution, () => {
-    next.execution = committed.execution
-  })
-  fill('traders', !snap.traders && !!committed.traders, () => {
-    next.traders = committed.traders
-  })
-  fill('calendar', !snap.calendar && !!committed.calendar, () => {
-    next.calendar = committed.calendar
-    next.calendarMeta = committed.calendarMeta
-  })
-  fill('funding', !snap.funding && !!committed.funding, () => {
-    next.funding = committed.funding
-    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
-    next.markets = snap.markets.map((m) => {
-      const o = old.get(m.ticker)
-      return o ? { ...m, fundingApr: o.fundingApr, fundingPaused: o.fundingPaused, fundingHoursPerWeek: o.fundingHoursPerWeek } : m
-    })
-  })
-  fill('flows', !snap.flows && !!committed.flows, () => {
-    next.flows = committed.flows
-    const old = new Map(committed.markets.map((m) => [m.ticker, m]))
-    next.markets = next.markets.map((m) => {
-      const o = old.get(m.ticker)
-      return o ? { ...m, longs: o.longs ?? null, shorts: o.shorts ?? null, net7d: o.net7d ?? null } : m
-    })
-  })
-  fill('premium', !snap.premium && !!committed.premium, () => {
-    next.premium = committed.premium
-  })
-  next.staleSections = stale
-  return next
-}
-
 const cached = unstable_cache(
-  async () => fillFromCommitted(keepTbill(await buildSnapshot({ budgetMs: BUILD_BUDGET_MS }))),
+  async () => fillFrom(keepTbill(await buildSnapshot({ budgetMs: BUILD_BUDGET_MS })), committed),
   ['snapshot-v5'],
   { revalidate: 3600 },
 )

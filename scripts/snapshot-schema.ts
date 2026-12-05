@@ -226,6 +226,7 @@ export const snapshotSchema = z.object({
     })
     .nullable(),
   staleSections: z.array(z.string()),
+  staleAsOf: z.record(z.string(), z.string()).optional(),
 })
 
 /** Compile-time check that the schema output is assignable to the contract. */

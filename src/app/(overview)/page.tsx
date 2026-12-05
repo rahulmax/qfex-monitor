@@ -19,7 +19,7 @@ import { CategoryBar } from '@/components/ui/category-bar'
 import { Draw } from '@/components/ui/draw'
 import { Figure } from '@/components/ui/figure'
 import { Kpi } from '@/components/ui/kpi'
-import { PageHeader } from '@/components/ui/page-header'
+import { PageHeader, staleNote } from '@/components/ui/page-header'
 import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 
@@ -41,7 +41,7 @@ export default async function OverviewPage() {
 
   return (
     <RangeProvider>
-      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} />
+      <PageHeader title={t.title} description={t.description} asOf={snapshot.asOf} stale={staleNote(snapshot, ['calendar'])} />
 
       <Grid>
         {/* How big, and how fast it is growing. Every tile is a fixed window, so no control sits over them. */}

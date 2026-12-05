@@ -54,6 +54,24 @@ export const nav = {
 export type NavKey = (typeof nav.groups)[number]['items'][number]['key']
 
 export const common = {
+  stale: {
+    line: '{sections} {verb} from {date}: the latest update could not read {pronoun}.',
+    verb: { one: 'is', many: 'are' },
+    pronoun: { one: 'it', many: 'them' },
+    and: 'and',
+    earlier: 'an earlier read',
+    sections: {
+      share: 'Market share',
+      hours: 'Trading-hours figures',
+      weekend: 'Weekend gap figures',
+      execution: 'Execution',
+      funding: 'Funding',
+      traders: 'The leaderboard',
+      calendar: 'The calendar',
+      flows: 'Positioning',
+      premium: 'Mark vs index premium',
+    } as Record<string, string>,
+  },
   asOf: 'As of',
   updated: 'Updated {ago}',
   range: { label: 'Time range', d7: '7D', d30: '30D', d90: '90D', all: 'All', group: 'Over time' },
