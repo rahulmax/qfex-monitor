@@ -392,3 +392,7 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 - Vercel Web Analytics (`@vercel/analytics`, `<Analytics />` in the root layout). Page views only, no cookies. Hobby plan: 50,000 events a month shared across all projects on the account; collection pauses past that, nothing is billed.
 - `data/snapshot.json` refreshed (as of 2026-12-05 06:34 UTC).
 - First Vercel run: Hyperliquid rate-limited the trade.xyz volume fetch, so the step kept the committed file as designed. Deploy mode now retries twice (after 30 s and 60 s) before falling back; finished fetches are cached in the process, so a retry asks only for what failed.
+
+## 2026-12-05 · new preview image
+
+- `src/app/opengraph-image.jpg` replaces the PNG. Generated with OpenAI's image model through the Codex CLI, from a brief with the site's colours, logo and two dashboard screenshots as reference: the headline and wordmark on the left, the hour-of-week heatmap, open interest, funding and daily volume cards on the right. No figures in the cards. Resized from 1734 × 907 to 1200 × 630, JPEG quality 88, 174 KB. Checked at 500px wide (Discord's size): headline, wordmark and URL read.
