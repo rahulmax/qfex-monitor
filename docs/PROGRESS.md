@@ -375,3 +375,8 @@ Detail is in docs/reviews/2026-12-04/09-pictograms-states.md.
 
 - Card and tile pictograms read too bright. The `engraved` utility now draws the whole mark at `--engrave-opacity` (0.55), so the line and its shadow fade together. Opacity is 1 under `prefers-contrast: more` and forced colours, where the filter is off. DESIGN.md's engraving table updated.
 - Checked on Overview in Chromium. lint and typecheck pass.
+
+## 2026-12-05 · domain and GitHub
+
+- qfex.dev (registered at Vercel) is on the project; www.qfex.dev redirects to it with a 308. qfex-monitor.vercel.app still serves.
+- Code is on GitHub at rahulmax/qfex-monitor (private). The Vercel project is connected to it, so a push to `main` deploys to production. Before this, deploys were CLI uploads from the working folder.
