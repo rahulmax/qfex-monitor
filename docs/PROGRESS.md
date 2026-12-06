@@ -449,3 +449,8 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - A failed trade.xyz volume history is filled on its own and dated (`xyzVolume`).
 - Live feed: a slow handshake gets the full 20 s.
 - `data/snapshot.json` regenerated with the new OI series.
+
+## 2026-12-06 · live feed cadence
+
+- Measured `wss://mds.qfex.com/` on 2026-12-06: `market_stats` for all markets (`*`) arrives every 10 s, not 5 s. For a named market it is every 1 s; `mark_price` and `candle` 1 s; `bbo` and `level2` 0.5 s. The QFEX docs say the same for `market_stats`.
+- Live footnote, Method (live gap) and the feed comments now say about every 10 seconds. The 20 s watchdog is two missed updates, so it stays.

@@ -10,7 +10,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 
 const URL = 'wss://mds.qfex.com/'
 /**
- * market_stats arrives about every 5 s. The connection quiet for this long, or market_stats quiet
+ * market_stats for all markets arrives about every 10 s (1 s for a named market). The connection quiet for this long, or market_stats quiet
  * for this long while it is subscribed, means the feed is stuck. Trades can be quiet for minutes,
  * so they are not timed.
  */
@@ -353,7 +353,7 @@ export function useFeedStatus(): FeedStatus {
   return useFeedValue((f) => f.status, 'connecting')
 }
 
-/** Best bid and offer, mark price, 24h volume and open interest for every market, about every 5 s. */
+/** Best bid and offer, mark price, 24h volume and open interest for every market, about every 10 s. */
 export function useLiveStats(): StatsView {
   useChannel('market_stats')
   return useFeedValue((f) => f.stats, EMPTY_STATS)

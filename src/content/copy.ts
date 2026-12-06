@@ -261,7 +261,7 @@ export const live = {
     internal: '{n} more are left out: their reference market is closed, so the index comes from QFEX’s own order book.',
     waiting: { title: 'Waiting for prices', body: 'The first readings arrive within a few seconds.' },
     none: { title: 'No market has an outside index now', body: 'Every reference market is closed. QFEX sets each index from its own order book until they reopen.' },
-    footnote: 'Mark prices update about every 5 seconds; each is set against the index reading nearest to it in time. Prices in each market’s own currency.',
+    footnote: 'Mark prices update about every 10 seconds; each is set against the index reading nearest to it in time. Prices in each market’s own currency.',
   },
   tape: {
     title: 'Trades',

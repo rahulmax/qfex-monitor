@@ -213,7 +213,7 @@ export const method = {
       {
         key: 'markGap',
         term: 'Mark price vs index, live',
-        body: 'On Live, each market’s current mark price against QFEX’s index price, in basis points. Each mark price (about every 5 seconds) is set against the index reading nearest to it in time; pairs more than 5 seconds apart are skipped. Only markets whose index currently comes from the reference market are shown. When the reference market is closed QFEX sets the index from its own order book, so those markets are left out and counted.',
+        body: 'On Live, each market’s current mark price against QFEX’s index price, in basis points. Each mark price (about every 10 seconds) is set against the index reading nearest to it in time; pairs more than 5 seconds apart are skipped. Only markets whose index currently comes from the reference market are shown. When the reference market is closed QFEX sets the index from its own order book, so those markets are left out and counted.',
         formula: ['gap = (mark price ÷ index − 1) × 10,000'],
       },
       {
