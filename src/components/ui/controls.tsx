@@ -1,7 +1,7 @@
 'use client'
 
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
-import { Search, X } from 'lucide-react'
+import { Check, Search, X } from 'lucide-react'
 import { useRef, type InputHTMLAttributes } from 'react'
 import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
@@ -48,7 +48,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
   )
 }
 
-/** One on-off filter, drawn like the chips it sits beside. */
+/** One on-off filter, drawn like the chips it sits beside, with a checkbox so its state shows at a glance. */
 export function Chip({
   label,
   count,
@@ -74,6 +74,15 @@ export function Chip({
         className,
       )}
     >
+      <span
+        aria-hidden="true"
+        className={cn(
+          'flex size-3.5 shrink-0 items-center justify-center rounded-[4px] transition-colors duration-150',
+          pressed ? 'bg-accent-400 text-grey-900' : 'ring-grey-500 ring-1 ring-inset',
+        )}
+      >
+        {pressed ? <Check strokeWidth={3.5} className="size-2.5" /> : null}
+      </span>
       {label}
       {count != null ? <span className="num text-ink-3 text-xs">{count}</span> : null}
     </button>
