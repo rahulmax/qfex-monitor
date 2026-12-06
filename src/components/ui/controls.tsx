@@ -2,7 +2,7 @@
 
 import * as ToggleGroup from '@radix-ui/react-toggle-group'
 import { Search, X } from 'lucide-react'
-import { useRef } from 'react'
+import { useRef, type InputHTMLAttributes } from 'react'
 import { common } from '@/content/copy'
 import { cn } from '@/lib/cn'
 
@@ -86,16 +86,19 @@ type SearchInputProps = {
   value: string
   onChange: (value: string) => void
   className?: string
+  /** More attributes for the input, e.g. to make it a combobox. */
+  inputProps?: InputHTMLAttributes<HTMLInputElement>
 }
 
 /** The clear button sits beside the label, not inside it, so it is not read as part of the input's name. */
-export function SearchInput({ label, placeholder, value, onChange, className }: SearchInputProps) {
+export function SearchInput({ label, placeholder, value, onChange, className, inputProps }: SearchInputProps) {
   const input = useRef<HTMLInputElement>(null)
   return (
     <div className={cn('surface-well glow relative flex h-9 items-center rounded-lg pointer-coarse:h-11', className)}>
       <Search aria-hidden="true" className="text-ink-3 pointer-events-none absolute left-3 size-4" />
       <input
         ref={input}
+        {...inputProps}
         type="search"
         aria-label={label}
         value={value}

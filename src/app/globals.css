@@ -924,6 +924,21 @@ dialog.sheet[open]::backdrop {
   filter: drop-shadow(0 0 6px color-mix(in oklab, var(--color-accent-400) 38%, transparent));
 }
 
+/* Popovers (the market picker): scale from the trigger as they open. */
+.pop {
+  transform-origin: var(--radix-popover-content-transform-origin);
+}
+
+.pop[data-state='open'] {
+  animation: pop-in 160ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pop[data-state='open'] {
+    animation: fade 120ms ease;
+  }
+}
+
 /* Hints: scale from the trigger on first open, appear instantly when moving between neighbours. */
 .hint {
   transform-origin: var(--radix-tooltip-content-transform-origin);
@@ -1038,5 +1053,14 @@ dialog.sheet[open]::backdrop {
 @media (prefers-reduced-motion: reduce) {
   .live-dot {
     animation: none;
+  }
+}
+
+/* A row that scrolls sideways without showing a scrollbar, e.g. filter chips on a phone. */
+@utility no-scrollbar {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
   }
 }

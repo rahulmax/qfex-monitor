@@ -475,3 +475,8 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - Market names on Markets and Live link to their page; Events already did. A delisted market's name stays plain.
 - The event scan now asks QFEX for at most 15 typical moves an hour, two at a time: four backfills in a row got this address blocked by QFEX's CDN (403 on every endpoint) for about half an hour.
 - Method: a "QFEX vs trade.xyz, live" definition; both feed sources say what the market pages read.
+
+## 2026-12-06 · Market picker
+
+- The market select on `/live/[ticker]` is now a panel (Radix Popover, `surface-pop`): search, asset-class chips and an "On trade.xyz" toggle (each with counts that follow the other filters), and every market in three columns (two on a phone), grouped by class and busiest first, or in match order while searching. Each result shows its class colour, 24h volume and change from the snapshot, and an `xyz` tag when trade.xyz lists it; the current market is ticked. Keyboard: type to search, ↑ ↓ to move, Enter opens, Esc closes; the input is a combobox pointing at the highlighted option. Results are links, so a modified click opens a new tab.
+- `SearchInput` takes `inputProps`; new `no-scrollbar` utility for the chips row, which scrolls sideways on a phone.

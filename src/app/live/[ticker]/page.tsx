@@ -38,7 +38,15 @@ export default async function MarketLivePage({ params }: Props) {
   const coin = twins.get(m.ticker) ?? null
   const options: PickerOption[] = [...snapshot.markets]
     .sort((a, b) => b.vol24h - a.vol24h)
-    .map((o) => ({ ticker: o.ticker, symbol: o.symbol, quote: o.quote, twin: twins.has(o.ticker) }))
+    .map((o) => ({
+      ticker: o.ticker,
+      symbol: o.symbol,
+      quote: o.quote,
+      class: o.class,
+      twin: twins.has(o.ticker),
+      vol24h: o.vol24h,
+      change24h: o.change24h,
+    }))
   return (
     <>
       <PageHeader
