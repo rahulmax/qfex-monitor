@@ -281,6 +281,83 @@ export const live = {
   },
 }
 
+/** One market, live: /live/[ticker]. */
+export const market = {
+  title: '{symbol} live',
+  description: '{symbol} on QFEX as it trades: 1-minute candles, the index, and trade.xyz’s price where it lists the same market.',
+  descriptionSolo: '{symbol} on QFEX as it trades: 1-minute candles, the index, and the trades.',
+  source: 'From QFEX’s and Hyperliquid’s public feeds, in your browser. Nothing is stored. Times are UTC.',
+  picker: {
+    label: 'Market',
+    both: 'On QFEX and trade.xyz',
+    solo: 'QFEX only',
+  },
+  back: 'All markets live',
+  status: {
+    qfex: 'QFEX',
+    xyz: 'trade.xyz',
+  },
+  price: {
+    title: 'Price',
+    lede: 'QFEX’s 1-minute candles. The blue line is trade.xyz’s 1-minute close.',
+    ledeSolo: 'QFEX’s 1-minute candles.',
+    mark: 'QFEX mark',
+    index: 'Index',
+    indexOwn: 'From QFEX’s own book',
+    indexOwnHint: 'The reference market is closed, so QFEX sets the index from its own order book.',
+    markGap: 'Mark vs index',
+    markGapHint: '(Mark − index) ÷ index, in basis points.',
+    xyzMark: 'trade.xyz mark',
+    venueGap: 'QFEX vs trade.xyz',
+    venueGapHint: '(QFEX mark ÷ trade.xyz mark − 1), in basis points. Above zero means QFEX is higher.',
+    legend: { qfex: 'QFEX', xyz: 'trade.xyz' },
+    chartLabel: '{symbol} price on QFEX, 1-minute candles, last {h} hours',
+    chartLabelBoth: '{symbol} price on QFEX, 1-minute candles, with trade.xyz’s 1-minute close, last {h} hours',
+    footnote: 'Starts with the last {h} hours; the newest candle moves with each trade. Prices in {quote}{converted}. Charts drawn with TradingView Lightweight Charts.',
+    converted: '; trade.xyz’s US dollar prices are converted at the snapshot’s exchange rate',
+  },
+  venues: {
+    title: 'Both venues',
+    titleSolo: 'Book and funding',
+    cols: { what: 'Measure', qfex: 'QFEX', xyz: 'trade.xyz' },
+    rows: {
+      bid: 'Best bid',
+      ask: 'Best ask',
+      spread: 'Spread',
+      funding: 'Funding, annualised',
+      oi: 'Open interest',
+      volume: '24h volume',
+      updated: 'Last update',
+    },
+    paused: 'paused',
+    seconds: '{n} s ago',
+    minutes: '{n} min ago',
+    waiting: 'Waiting',
+    solo: 'trade.xyz does not list {symbol}.',
+    footnote:
+      'QFEX funding is from the hourly snapshot and accrues only in the market’s funding hours (rate × funding hours a week × 52.18). trade.xyz funds every hour (rate × 8,760). Open interest is one side, in US dollars.',
+    footnoteSolo: 'Funding is from the hourly snapshot and accrues only in the market’s funding hours (rate × funding hours a week × 52.18). Open interest is one side, in US dollars.',
+  },
+  gap: {
+    title: 'QFEX vs trade.xyz',
+    lede: 'QFEX’s 1-minute close against trade.xyz’s, in basis points. Above zero means QFEX is higher.',
+    now: 'Now, mark vs mark',
+    chartLabel: 'Gap between QFEX and trade.xyz 1-minute closes for {symbol}, in basis points, last {h} hours',
+    footnote: 'Closes are last trades. A minute with no trade on one venue keeps its last price, so a quiet book can show a gap that is only an old price.',
+  },
+  tape: {
+    title: 'Trades',
+    lede: 'QFEX trades in {symbol} since this page opened, newest first.',
+    cols: { time: 'Time (UTC)', side: 'Side', size: 'Size', price: 'Price' },
+    waiting: { title: 'Waiting for trades', body: 'Trades appear here as they happen. Some markets trade a few times an hour.' },
+    footnote: 'Size in US dollars. Shows the latest {n}.',
+  },
+  notFound: {
+    title: 'No market called {ticker}',
+    body: 'It may have been delisted, or the address is wrong.',
+  },
+}
+
 export const events = {
   title: 'Events',
   description: 'What moved QFEX markets and what is coming up: price moves, open interest, funding, listings, records, earnings, and key releases.',

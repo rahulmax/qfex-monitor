@@ -124,7 +124,7 @@ export type Candle = {
 
 export const fetchCandles = async (
   ticker: string,
-  resolution: '1DAY' | '1HOUR',
+  resolution: '1DAY' | '1HOUR' | '1MIN',
   fromMs: number,
   toMs: number,
 ): Promise<Candle[]> => {

@@ -1,5 +1,6 @@
 'use client'
 
+import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { Suspense, useLayoutEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react'
 import { classes, empty, markets as t } from '@/content/copy'
@@ -7,6 +8,7 @@ import type { AssetClass, CalendarEvent, Market } from '@/data/types'
 import { DASH, bps, clock, dateDay, int, pct, price, share, usd } from '@/lib/format'
 import { useLiveStats } from '@/lib/live/feed'
 import { withLive, type LiveMarket } from '@/lib/live/markets'
+import { marketHref } from '@/lib/events'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { cn } from '@/lib/cn'
 import { Spark } from '@/components/charts/spark'
@@ -150,7 +152,12 @@ export function marketColumns(maxVol: number): Column<Market>[] {
             title={classes[m.class].label}
             className={`size-2 shrink-0 rounded-full ${CLASS_DOT[m.class]}`}
           />
-          <span className="text-ink truncate font-semibold">{m.symbol}</span>
+          <Link
+            href={marketHref(m.ticker)}
+            className="hit text-ink hover:decoration-accent-400 truncate rounded-sm font-semibold underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150"
+          >
+            {m.symbol}
+          </Link>
           <span className="sr-only">{classes[m.class].label}</span>
           {m.quote !== 'USD' ? <span className="text-ink-3 text-xs">{m.quote}</span> : null}
         </span>

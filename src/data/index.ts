@@ -23,7 +23,7 @@ const keepTbill = (snap: Snapshot): Snapshot =>
 
 const cached = unstable_cache(
   async () => fillFrom(keepTbill(await buildSnapshot({ budgetMs: BUILD_BUDGET_MS })), committed),
-  ['snapshot-v5'],
+  ['snapshot-v6'],
   { revalidate: 3600 },
 )
 

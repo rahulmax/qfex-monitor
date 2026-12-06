@@ -58,7 +58,7 @@ export const method = {
         name: 'Hyperliquid API',
         url: 'https://hyperliquid.xyz',
         provides: 'trade.xyz markets, open interest, 24-hour volume, daily and hourly candles, order books, and fee settings.',
-        used: 'Compare and Trading hours.',
+        used: 'Compare and Trading hours. Each market’s live page reads trade.xyz’s price, book, funding and 1-minute candles from its websocket, in your browser.',
       },
       {
         key: 'variational',
@@ -92,8 +92,8 @@ export const method = {
         key: 'qfexFeed',
         name: 'QFEX market feed',
         url: 'https://docs.qfex.com/websocket/channels/mds/market_stats',
-        provides: 'Best bid and offer, mark prices, rolling 24-hour volume, open interest, index prices, and public trades, streamed over a websocket.',
-        used: 'Live, and the price, spread, 24h volume, and open interest columns on Markets. Read in your browser; nothing is stored.',
+        provides: 'Best bid and offer, mark prices, rolling 24-hour volume, open interest, index prices, 1-minute candles, and public trades, streamed over a websocket.',
+        used: 'Live, each market’s live page, and the price, spread, 24h volume, and open interest columns on Markets. Read in your browser; nothing is stored.',
       },
     ],
   },
@@ -215,6 +215,12 @@ export const method = {
         term: 'Mark price vs index, live',
         body: 'On Live, each market’s current mark price against QFEX’s index price, in basis points. Each mark price (about every 10 seconds) is set against the index reading nearest to it in time; pairs more than 5 seconds apart are skipped. Only markets whose index currently comes from the reference market are shown. When the reference market is closed QFEX sets the index from its own order book, so those markets are left out and counted.',
         formula: ['gap = (mark price ÷ index − 1) × 10,000'],
+      },
+      {
+        key: 'venueGap',
+        term: 'QFEX vs trade.xyz, live',
+        body: 'On a market’s live page, for markets trade.xyz also lists: QFEX’s price against trade.xyz’s, in basis points. The figure above the charts sets the two mark prices against each other as they arrive, about every second from each venue. The chart sets 1-minute closes against each other, for every minute both venues have a candle, over the last 6 hours and then as the page stays open. A close is the minute’s last trade, so a quiet minute on either venue shows an old price. Markets are paired by symbol, with known renames (US500 is SP500 on trade.xyz, US100 is XYZ100), and a pair is kept only when the two prices are within 10% of each other. For markets quoted in another currency, trade.xyz’s US dollar price is converted at the snapshot’s exchange rate.',
+        formula: ['gap = (QFEX price ÷ trade.xyz price − 1) × 10,000'],
       },
       {
         key: 'tape',

@@ -196,8 +196,10 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
   diagnostics.lighter = lighter ? { byInstance: lighter.byInstance, countedAsCrypto: lighter.largeCryptoSymbols, nonCryptoOi: round(lighter.oi), cryptoOiExcluded: round(lighter.cryptoOi), listings: lighter.listings } : null
 
   let overlap: Overlap[] = []
+  let twins: Share['twins'] = []
   if (xyz) {
     const { matched, rejected, unmatched } = matchXyz(ctx, xyz)
+    twins = matched.map((x) => ({ ticker: x.ticker, coin: x.xyz.coin })).sort((a, b) => a.ticker.localeCompare(b.ticker))
     diagnostics.overlapRejected = rejected
     diagnostics.overlapMatched = matched.length
     diagnostics.overlapUnmatchedNames = unmatched.length
@@ -228,6 +230,7 @@ export const buildShare = async (ctx: Ctx, overview: Overview, daily: DayPoint[]
     headlineQfexShare: allVenuesRead && total > 0 && qfexNow != null ? round(qfexNow / total, 4) : null,
     classificationRule: RULE,
     overlap,
+    twins,
     xyzMarkets: xyz ? xyz.length : null,
     xyzVolume,
   }

@@ -1,11 +1,13 @@
 'use client'
 
 import { ArrowDownRight, ArrowUpRight, Pause, Play } from 'lucide-react'
+import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { classes, live as t } from '@/content/copy'
 import type { Market } from '@/data/types'
 import { DASH, bps, clockSeconds, int, pct, price, usd } from '@/lib/format'
 import { CLASS_DOT } from '@/lib/series'
+import { marketHref } from '@/lib/events'
 import { cn } from '@/lib/cn'
 import { indexAt, useLiveIndex, useLiveStats, useLiveTrades, type LiveTrade } from '@/lib/live/feed'
 import { fxOf, withLive, type LiveMarket } from '@/lib/live/markets'
@@ -40,7 +42,8 @@ function refOf(byTicker: Map<string, Market>, ticker: string): Ref {
   return { symbol, class: null, quote, fx: quote === 'USD' ? 1 : null }
 }
 
-function MarketName({ name, cls, quote }: { name: string; cls: Market['class'] | null; quote: string }) {
+/** A market's name; with a ticker, a link to the market's own live page. */
+function MarketName({ name, cls, quote, ticker }: { name: string; cls: Market['class'] | null; quote: string; ticker?: string }) {
   return (
     <span className="flex items-center gap-2">
       <span
@@ -48,7 +51,16 @@ function MarketName({ name, cls, quote }: { name: string; cls: Market['class'] |
         title={cls ? classes[cls].label : undefined}
         className={cn('size-2 shrink-0 rounded-full', cls ? CLASS_DOT[cls] : 'bg-grey-500')}
       />
-      <span className="text-ink truncate font-semibold">{name}</span>
+      {ticker ? (
+        <Link
+          href={marketHref(ticker)}
+          className="hit text-ink hover:decoration-accent-400 truncate rounded-sm font-semibold underline decoration-transparent decoration-2 underline-offset-4 transition-colors duration-150"
+        >
+          {name}
+        </Link>
+      ) : (
+        <span className="text-ink truncate font-semibold">{name}</span>
+      )}
       {cls ? <span className="sr-only">{classes[cls].label}</span> : null}
       {quote !== 'USD' ? <span className="text-ink-3 text-xs">{quote}</span> : null}
     </span>
@@ -136,7 +148,7 @@ function TapeCard({ byTicker }: { byTicker: Map<string, Market> }) {
   const columns: Column<Priced>[] = useMemo(
     () => [
       { key: 'time', header: c.time, w: 92, cell: (tr) => <span className="num text-ink-3 tape-in text-xs">{clockSeconds(tr.t)}</span> },
-      { key: 'market', header: c.market, w: 104, cell: (tr) => <span className="tape-in block"><MarketName name={tr.ref.symbol} cls={tr.ref.class} quote={tr.ref.quote} /></span> },
+      { key: 'market', header: c.market, w: 104, cell: (tr) => <span className="tape-in block"><MarketName name={tr.ref.symbol} cls={tr.ref.class} quote={tr.ref.quote} ticker={tr.ref.class ? tr.ticker : undefined} /></span> },
       {
         key: 'side',
         header: c.side,
@@ -242,7 +254,7 @@ function GapCard({ markets: hourly }: { markets: Market[] }) {
 
   const columns: Column<GapRow>[] = useMemo(
     () => [
-      { key: 'market', header: g.cols.market, w: 140, sort: (r) => r.symbol, cell: (r) => <MarketName name={r.symbol} cls={r.class} quote={r.quote} /> },
+      { key: 'market', header: g.cols.market, w: 140, sort: (r) => r.symbol, cell: (r) => <MarketName name={r.symbol} cls={r.class} quote={r.quote} ticker={r.ticker} /> },
       {
         key: 'gap',
         header: g.cols.gap,

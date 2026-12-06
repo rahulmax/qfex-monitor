@@ -41,8 +41,12 @@ const CAP = 2_000
 const METRICS_FROM = '2026-02-01'
 /** A market's typical hourly move is worked out again after this long. */
 const TYPICAL_TTL_MS = DAY_MS
-/** At most this many typical moves are worked out per scan (one index-history request each), busiest markets first. */
-const TYPICAL_PER_SCAN = 40
+/**
+ * At most this many typical moves are worked out per scan (one index-history request each), busiest
+ * markets first, two at a time. QFEX's CDN blocks an address that sends a few hundred requests in
+ * quick succession; 15 an hour still refreshes every liquid market about once a day.
+ */
+const TYPICAL_PER_SCAN = 15
 /** Days of hourly index closes behind a typical move. */
 const TYPICAL_DAYS = 7
 
@@ -193,7 +197,7 @@ export async function runScan(now = Date.now(), seed?: Map<string, number | null
     .filter((m) => m.reading.status === 'ACTIVE' && m.volUsd >= MIN_VOL_USD && now - (m.reading.typicalAt ?? 0) > TYPICAL_TTL_MS)
     .sort((a, b) => b.volUsd - a.volUsd)
     .slice(0, TYPICAL_PER_SCAN)
-  const fresh = await poolSettled(stale, 4, (m) => fetchIndexHourly(m.ref.ticker, now - TYPICAL_DAYS * DAY_MS, now))
+  const fresh = await poolSettled(stale, 2, (m) => fetchIndexHourly(m.ref.ticker, now - TYPICAL_DAYS * DAY_MS, now))
   stale.forEach((m, i) => {
     const cs = fresh[i]
     if (cs) Object.assign(m.reading, { typical: typicalMove(cs.map((c) => c.c)), typicalAt: now })
@@ -256,7 +260,8 @@ export async function runBackfill(
 
   const liquid = [...markets.values()].filter((m) => m.reading.status === 'ACTIVE' && m.volUsd >= MIN_VOL_USD)
   const from = now - days * DAY_MS
-  const series = await poolSettled(liquid, 4, (m) => fetchIndexHourly(m.ref.ticker, from, now))
+  // Two at a time: a faster backfill got this address blocked by QFEX's CDN for a while.
+  const series = await poolSettled(liquid, 2, (m) => fetchIndexHourly(m.ref.ticker, from, now))
   let failed = 0
   const typical = new Map<string, number | null>()
   series.forEach((cs, i) => {

@@ -209,6 +209,11 @@ export type Share = {
   /** Rule for tokenized gold and similar (XAUT, PAXG) and crypto-linked stocks. */
   classificationRule: string
   overlap: Overlap[]
+  /**
+   * Every active QFEX market with a price-checked twin on trade.xyz, and the twin's Hyperliquid coin
+   * ('xyz:SP500'). Missing in snapshots written before 2026-12-06.
+   */
+  twins?: { ticker: string; coin: string }[]
   /** Live trade.xyz markets listed now (not the count that returned candles). Null if trade.xyz could not be read. */
   xyzMarkets: number | null
   xyzVolume: XyzVolume | null

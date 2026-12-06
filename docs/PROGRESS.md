@@ -464,3 +464,14 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - Schedule: Vercel Hobby allows one cron run a day, so `.github/workflows/events-scan.yml` calls `/api/events/scan` hourly and `vercel.json` keeps a daily run as a backup. Both send `CRON_SECRET`; the route answers 401 without it. The scan invalidates the `events` cache tag.
 - `pnpm events --backfill` filled 2026-11-29 to 12-06 from hourly index history; OI, funding and leverage events start with the scan.
 - Method: an Events entry with the rules. CLAUDE.md: `getEvents()` and the scan.
+
+## 2026-12-06 · A live page for each market
+
+- `/live/[ticker]` (also `/live/aapl` for USD markets): QFEX 1-minute candles for the last 6 hours, then live; the mark price, index and mark-vs-index gap; for the 84 markets trade.xyz also lists, its 1-minute close as a line, its mark, and the gap between the venues, with a chart of that gap minute by minute. A side card puts bid, ask, spread, funding, open interest, 24h volume and the age of the last update for both venues side by side. Under it, QFEX's trades in the market since the page opened. A select jumps between markets, pairs first.
+- Feeds: QFEX's websocket with named-symbol subscriptions (`market_stats`, `underlier`, `trade`, `candle` with `intervals: ['1MIN']`), so the mark arrives every second rather than every 10; Hyperliquid's (`activeAssetCtx`, `bbo`, `candle` 1m, with a ping every 30 s). `src/lib/live/socket.ts` is a reconnecting socket that pauses while the tab is hidden; `market.ts` holds each venue's stream and publishes to React at most every 250 ms. Charts are TradingView Lightweight Charts (canvas), coloured from the theme tokens; the wheel scrolls the page, drag pans.
+- QFEX's REST API sends CORS headers only for qfex.com, so 1-minute history comes through `/api/candles/[ticker]` (snapshot markets only, CDN-cached 30 s). Hyperliquid allows any origin and is read directly.
+- The snapshot's share section now keeps every price-checked trade.xyz pair (`share.twins`, ticker and Hyperliquid coin), not only the top 15 by volume. Snapshot cache key bumped to `snapshot-v6`.
+- Non-USD markets (Samsung, SK Hynix, Hyundai, CXMT, Kioxia, SoftBank) convert trade.xyz's dollar price at the snapshot's hourly exchange rate; the footnote says so.
+- Market names on Markets and Live link to their page; Events already did. A delisted market's name stays plain.
+- The event scan now asks QFEX for at most 15 typical moves an hour, two at a time: four backfills in a row got this address blocked by QFEX's CDN (403 on every endpoint) for about half an hour.
+- Method: a "QFEX vs trade.xyz, live" definition; both feed sources say what the market pages read.

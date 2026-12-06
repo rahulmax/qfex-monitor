@@ -79,11 +79,17 @@ export function niceStep(span: number, count = 5): number {
   return ([1, 2, 2.5, 5, 10].find((s) => s >= n - 1e-9) ?? 10) * mag
 }
 
+/** Decimals for a price of this size: none from 10,000, two from 1, four below. */
+export function priceDigits(n: number): number {
+  const abs = Math.abs(n)
+  return abs >= 10_000 ? 0 : abs >= 1 ? 2 : 4
+}
+
 /** A market price. Decimals follow the size of the number. */
 export function price(n: number | null | undefined, quote = 'USD'): string {
   if (n == null || !Number.isFinite(n)) return DASH
+  const digits = priceDigits(n)
   const abs = Math.abs(n)
-  const digits = abs >= 10_000 ? 0 : abs >= 100 ? 2 : abs >= 1 ? 2 : 4
   const body = abs.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
   return quote === 'USD' ? `$${body}` : body
 }

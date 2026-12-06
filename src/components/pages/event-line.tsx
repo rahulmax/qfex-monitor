@@ -47,6 +47,14 @@ const fill = (s: string, values: Record<string, string>) => s.replace(/\{(\w+)\}
 /** The market's name, linking to its live page, with its class dot and a non-USD quote. */
 function MarketLink({ e, className }: { e: MarketEvent; className?: string }) {
   if (!e.ticker || !e.symbol) return null
+  // A delisted market has no live page; its name stays plain.
+  if (e.kind === 'delisting')
+    return (
+      <span className={cn('text-ink inline-flex items-center gap-1.5 font-semibold', className)}>
+        {e.class ? <span aria-hidden="true" title={classes[e.class].label} className={cn('size-2 shrink-0 rounded-full', CLASS_DOT[e.class])} /> : null}
+        {e.symbol}
+      </span>
+    )
   return (
     <Link
       href={marketHref(e.ticker)}

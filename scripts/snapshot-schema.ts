@@ -89,6 +89,7 @@ export const snapshotSchema = z.object({
       headlineQfexShare: n.nullable(),
       classificationRule: z.string(),
       overlap: z.array(z.object({ symbol: z.string(), qfexOi: n, xyzOi: n, qfexVol24h: n, xyzVol24h: n })),
+      twins: z.array(z.object({ ticker: z.string(), coin: z.string() })).optional(),
       xyzMarkets: n.nullable(),
       xyzVolume: z
         .object({
