@@ -481,3 +481,12 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - The market select on `/live/[ticker]` is now a panel (Radix Popover, `surface-pop`): search, asset-class chips and an "On trade.xyz" toggle (each with counts that follow the other filters), and every market in three columns (two on a phone), grouped by class and busiest first, or in match order while searching. Each result shows its class colour, 24h volume and change from the snapshot, and an `xyz` tag when trade.xyz lists it; the current market is ticked. Keyboard: type to search, ↑ ↓ to move, Enter opens, Esc closes; the input is a combobox pointing at the highlighted option. Results are links, so a modified click opens a new tab.
 - `SearchInput` takes `inputProps`; new `no-scrollbar` utility for the chips row, which scrolls sideways on a phone.
 - On-off chips (`Chip`: the picker's "On trade.xyz", Markets' big-markets filter) now carry a checkbox: an outlined box when off, an accent box with a tick when on. The background change alone was too slight to read.
+- The picker's asset class filter is now the site's segmented control (`Segmented`, which gains an optional count per option), so the chosen class sits on the raised thumb. A class the other filters leave empty is disabled rather than removed, so the tabs never shift.
+- `/api/candles/[ticker]` checks the ticker's shape instead of reading the snapshot: while the snapshot was rebuilding, the route waited 30 to 60 s and the chart showed no QFEX candles. QFEX itself refuses symbols it does not list.
+
+## 2026-12-06 · Footer, sidebar foot, glass cards
+
+- A proper footer on every page: brand, what the site is, the disclaimer and the data time; columns for pages, reference (Method, Design system, QFEX) and sources; then the not-advice line, the credit, and icon links to rahulmax.com, X and GitHub (inline SVG marks: Lucide has no brand icons). Pages and Reference sit side by side on a phone.
+- The sidebar foot is now one small panel: a live dot, "Hourly snapshot", how long ago, and the exact time (`AsOfPanel`). The disclaimer, exchange link and credit moved to the footer. The phone sheet shows the same panel.
+- Cards (`surface-card`, `surface-hero`) are glass: 3% white over the page with a 16 px backdrop blur. `--color-card` is now the colour that gives over the page (`hsl(210 11% 10.6%)`), for the solid fills inside cards.
+- Glows toned down: the hover ring (`glow`), the hero's accent shadow and wash, the current-page `halo`, and the page's accent wash.

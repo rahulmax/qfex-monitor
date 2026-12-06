@@ -16,7 +16,7 @@ export function AppShell({ asOf, children }: { asOf: string; children: ReactNode
       >
         {site.skipToContent}
       </a>
-      <MobileNav />
+      <MobileNav asOf={asOf} />
       <div className="lg:flex">
         <aside className="bg-sunken hidden w-60 shrink-0 lg:block">
           <div className="sticky top-0 flex h-dvh flex-col gap-8 overflow-y-auto px-3 py-6">
@@ -31,7 +31,7 @@ export function AppShell({ asOf, children }: { asOf: string; children: ReactNode
         </aside>
         <main id="content" className="mx-auto w-full max-w-7xl min-w-0 px-4 pt-4 sm:px-6 lg:px-8 lg:pt-10">
           {children}
-          <Footer />
+          <Footer asOf={asOf} />
         </main>
       </div>
     </Providers>

@@ -70,7 +70,8 @@
   --color-page: var(--color-grey-900);
   --color-sunken: var(--color-grey-950);
   --color-well: var(--color-grey-850);
-  --color-card: var(--color-grey-800);
+  /* What a card looks like over the page: 3% white on grey-900. For solid fills inside a card (a sticky header, a hollow dot). */
+  --color-card: hsl(210 11% 10.6%);
   --color-raised: var(--color-grey-750);
   --color-control: var(--color-grey-700);
   /* Tooltips (`surface-pop`) and their notch. */
@@ -155,7 +156,7 @@
   --shadow-hero:
     inset 0 1px 0 hsl(167 70% 82% / 0.1), inset 0 0 0 1px hsl(167 70% 70% / 0.03),
     0 1px 2px hsl(210 30% 2% / 0.4), 0 18px 40px -16px hsl(210 30% 2% / 0.55),
-    0 28px 64px -28px hsl(167 84% 42% / 0.28);
+    0 28px 64px -28px hsl(167 84% 42% / 0.12);
   /* The busiest cell of a heatmap: a hairline of light and a soft halo in the top of the viridis scale. */
   --shadow-peak: 0 0 0 1px hsl(55 95% 85% / 0.85), 0 0 12px hsl(60 90% 55% / 0.4);
   /* The selected segment: a brighter top edge than other raised things. */
@@ -225,7 +226,7 @@
     position: fixed;
     inset: 0;
     z-index: -1;
-    background: radial-gradient(70% 55% at 60% 0%, hsl(167 84% 56% / 0.04) 0%, transparent 72%);
+    background: radial-gradient(70% 55% at 60% 0%, hsl(167 84% 56% / 0.025) 0%, transparent 72%);
     pointer-events: none;
   }
 
@@ -327,20 +328,27 @@
 
 /* ---- Surfaces ---- */
 
-/* Card: one step lighter than the page, lit from above. */
+/*
+ * Card: glass. 3% white over the page, with what is behind it (the grid, the accent wash) blurred, lit
+ * from above by the top edge in its shadow.
+ */
 @utility surface-card {
-  background: linear-gradient(180deg, hsl(210 10% 14.5%) 0%, hsl(210 10% 12.5%) 100%);
+  background: hsl(210 30% 96% / 0.03);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-e1);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 /* Hero: the lead tile of a page. The card, with a soft wash of the accent behind its figure. */
 @utility surface-hero {
   background:
-    radial-gradient(85% 110% at 0% 0%, hsl(167 84% 56% / 0.085) 0%, hsl(167 84% 56% / 0.025) 46%, transparent 72%),
-    linear-gradient(180deg, hsl(210 10% 14.5%) 0%, hsl(210 10% 12.5%) 100%);
+    radial-gradient(85% 110% at 0% 0%, hsl(167 84% 56% / 0.045) 0%, hsl(167 84% 56% / 0.012) 46%, transparent 72%),
+    hsl(210 30% 96% / 0.03);
   border-radius: var(--radius-2xl);
   box-shadow: var(--shadow-hero);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
 }
 
 /* Raised: controls and the active nav item sit one step above their container. */
@@ -490,8 +498,8 @@
     inset: 0;
     border-radius: inherit;
     box-shadow:
-      0 0 0 1px color-mix(in oklab, var(--color-accent-400) 16%, transparent),
-      0 0 14px -2px color-mix(in oklab, var(--color-accent-400) 22%, transparent);
+      0 0 0 1px color-mix(in oklab, var(--color-accent-400) 12%, transparent),
+      0 0 10px -3px color-mix(in oklab, var(--color-accent-400) 10%, transparent);
     opacity: 0;
     pointer-events: none;
     transition: opacity 150ms var(--ease-out);
@@ -505,7 +513,7 @@
 
 /* A faint halo in the accent, for the one mark that is "on": the current page's icon, the peak hour. */
 @utility halo {
-  filter: drop-shadow(0 0 5px color-mix(in oklab, var(--color-accent-400) 50%, transparent));
+  filter: drop-shadow(0 0 4px color-mix(in oklab, var(--color-accent-400) 28%, transparent));
 }
 
 /* One-shot entrance. Set --i on siblings to stagger them. */

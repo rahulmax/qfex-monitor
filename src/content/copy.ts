@@ -15,6 +15,19 @@ export const site = {
   disclaimer: 'Independent analytics. Not affiliated with QFEX.',
   exchange: { label: 'Exchange:', name: 'qfex.com', href: 'https://qfex.com' },
   builtBy: { label: 'Built by', name: 'rahulmax', href: 'https://rahulmax.com' },
+  /** Where to find the person who built the site; the footer shows them as icons with these labels. */
+  author: [
+    { key: 'site', label: 'rahulmax.com', href: 'https://rahulmax.com' },
+    { key: 'x', label: 'rahulmax on X', href: 'https://x.com/rahulmax' },
+    { key: 'github', label: 'rahulmax on GitHub', href: 'https://github.com/rahulmax' },
+  ],
+  footer: {
+    about: 'Volume, open interest, off-hours trading and venue comparison for QFEX, a perpetual futures exchange for stocks, indices, commodities and FX.',
+    pagesLabel: 'Pages',
+    referenceLabel: 'Reference',
+    methodLink: 'Method',
+    exchangeLink: 'QFEX',
+  },
   notAdvice: 'Data comes from public APIs and may be delayed or incomplete. Not investment advice.',
   sourcesLabel: 'Sources',
   sources: [
@@ -25,7 +38,6 @@ export const site = {
     { name: 'Lighter API', href: 'https://lighter.xyz' },
     { name: 'FRED', href: 'https://fred.stlouisfed.org' },
   ],
-  methodLink: 'View method',
   designLink: 'Design system',
   skipToContent: 'Skip to content',
   openMenu: 'Open menu',
@@ -76,6 +88,8 @@ export const common = {
   },
   asOf: 'As of',
   updated: 'Updated {ago}',
+  /** The sidebar's data panel. */
+  snapshot: 'Hourly snapshot',
   range: { label: 'Time range', d7: '7D', d30: '30D', d90: '90D', all: 'All', group: 'Over time' },
   rangeLong: { d7: 'Last 7 days', d30: 'Last 30 days', d90: 'Last 90 days', all: 'Since launch' },
   unitOf: 'Unit: {unit}',

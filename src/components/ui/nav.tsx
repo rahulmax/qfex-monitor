@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation'
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { nav, site, type NavKey } from '@/content/copy'
 import { cn } from '@/lib/cn'
-import { AsOf } from './as-of'
+import { AsOfPanel } from './as-of'
 import { Brand } from './brand'
 
 const ICONS: Record<NavKey, LucideIcon> = {
@@ -21,34 +21,11 @@ const ICONS: Record<NavKey, LucideIcon> = {
 }
 
 /**
- * The foot of the sidebar and the phone sheet: the data time, the disclaimer, a plain link to the
- * exchange and the credit, all at 10px so they stay out of the way. No referral link.
+ * The foot of the sidebar and the phone sheet: when the data was read, as a small panel. The
+ * disclaimer, links and credit are in the page footer.
  */
 export function SideFoot({ asOf }: { asOf?: string }) {
-  return (
-    <div className="text-ink-3 text-2xs flex flex-col gap-2 px-3">
-      {asOf ? <AsOf at={asOf} stacked small /> : null}
-      <p>{site.disclaimer}</p>
-      <FootLink {...site.exchange} />
-      <FootLink {...site.builtBy} />
-    </div>
-  )
-}
-
-function FootLink({ label, name, href }: { label: string; name: string; href: string }) {
-  return (
-    <p>
-      {label}{' '}
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener"
-        className="hit text-ink-2 hover:text-ink underline decoration-grey-600 underline-offset-2 transition-colors duration-150"
-      >
-        {name}
-      </a>
-    </p>
-  )
+  return asOf ? <AsOfPanel at={asOf} /> : null
 }
 
 const useIsoLayoutEffect = typeof window === 'undefined' ? useEffect : useLayoutEffect
@@ -147,7 +124,7 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
 }
 
 /** Small screens: a top bar, and the page list in a sheet that slides from the left. */
-export function MobileNav() {
+export function MobileNav({ asOf }: { asOf?: string }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const pathname = usePathname()
   const items: readonly { key: string; href: string; label: string }[] = nav.groups.flatMap((g) => [...g.items])
@@ -197,7 +174,7 @@ export function MobileNav() {
           </div>
           <NavList onNavigate={() => dialog.current?.close()} />
           <div className="mt-auto">
-            <SideFoot />
+            <SideFoot asOf={asOf} />
           </div>
         </div>
       </dialog>
