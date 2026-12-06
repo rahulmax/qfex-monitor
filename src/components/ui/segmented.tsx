@@ -4,7 +4,7 @@ import * as ToggleGroup from '@radix-ui/react-toggle-group'
 import { useRef, type CSSProperties } from 'react'
 import { cn } from '@/lib/cn'
 
-type Option<T extends string> = { value: T; label: string; disabled?: boolean }
+type Option<T extends string> = { value: T; label: string; disabled?: boolean; /** A count after the label, e.g. how many rows the choice shows. */ count?: number }
 
 type SegmentedProps<T extends string> = {
   label: string
@@ -68,6 +68,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
           )}
         >
           {option.label}
+          {option.count != null ? <span className="text-ink-4 ml-1.5 text-xs">{option.count}</span> : null}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

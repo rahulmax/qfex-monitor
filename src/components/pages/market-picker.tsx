@@ -11,7 +11,8 @@ import { pct, usd } from '@/lib/format'
 import { marketHref } from '@/lib/events'
 import { CLASS_DOT, CLASS_ORDER } from '@/lib/series'
 import { cn } from '@/lib/cn'
-import { Chip, Chips, SearchInput } from '@/components/ui/controls'
+import { Chip, SearchInput } from '@/components/ui/controls'
+import { Segmented } from '@/components/ui/segmented'
 import { Button, Empty } from '@/components/ui/empty'
 
 export type PickerOption = {
@@ -122,9 +123,11 @@ export function MarketPicker({ value, options, className }: { value: string; opt
     setXyzOnly(false)
   }
 
+  // Classes QFEX lists at all; one the other filters leave empty is greyed out, so the tabs never move.
+  const listed = useMemo(() => CLASS_ORDER.filter((c) => options.some((o) => o.class === c)), [options])
   const classOptions = [
     { value: 'all' as ClassFilter, label: p.all, count: classCounts.all },
-    ...CLASS_ORDER.filter((c) => classCounts[c]).map((c) => ({ value: c as ClassFilter, label: classes[c].short, dot: CLASS_DOT[c], count: classCounts[c] })),
+    ...listed.map((c) => ({ value: c as ClassFilter, label: classes[c].short, count: classCounts[c] ?? 0, disabled: !classCounts[c] && cls !== c })),
   ]
 
   const count = flat.length === 1 ? p.resultsOne : p.results.replace('{n}', String(flat.length))
@@ -178,9 +181,9 @@ export function MarketPicker({ value, options, className }: { value: string; opt
               />
             </div>
             {/* One row that scrolls sideways on a phone; wraps from small tablets up. */}
-            <div className="no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
-              <Chips label={p.classLabel} value={cls} onChange={setCls} options={classOptions} className="shrink-0 flex-nowrap sm:flex-wrap" />
-              <Chip label={p.xyz} count={xyzCount} pressed={xyzOnly} onChange={setXyzOnly} className="shrink-0 sm:ml-auto" />
+            <div className="no-scrollbar -mx-3 flex items-center gap-2 overflow-x-auto px-3 sm:mx-0 sm:flex-wrap sm:justify-between sm:overflow-visible sm:px-0">
+              <Segmented label={p.classLabel} size="sm" value={cls} onChange={setCls} options={classOptions} className="shrink-0" />
+              <Chip label={p.xyz} count={xyzCount} pressed={xyzOnly} onChange={setXyzOnly} className="shrink-0" />
             </div>
           </div>
 
