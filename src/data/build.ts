@@ -67,7 +67,7 @@ export const FEE_REBATE = 0.1
 /** Below this much volume in the earlier week a percent change is noise. */
 const MIN_PREV_WEEK_VOL = 250_000
 
-const classFor = (r: RefMarket): AssetClass => {
+export const classFor = (r: RefMarket): AssetClass => {
   if (r.category === 'INDEX') return 'index'
   if (r.category === 'COMMODITY') return 'commodity'
   if (r.category === 'FX') return 'fx'
@@ -715,6 +715,19 @@ const buildTraders = async (): Promise<Traders> => {
   }
 }
 
+/**
+ * Market-moving economic releases only, by name: US jobs (NFP), US CPI and PCE, FOMC, and central-bank
+ * rate decisions anywhere. Foreign CPI, GDP, retail sales and the like are left out as noise.
+ */
+const CENTRAL_BANK =
+  /(Policy Rate|Repo Rate|Bank Rate|Deposit Facility|Overnight Rate|Target Rate|Interest Rate Decision|\b(ECB|BoE|BoJ|SNB|Riksbank|BoC|RBA|RBNZ|Copom)\b)/i
+export const isKeyEvent = (e: { name: string; country: string | null }) => {
+  const us = e.country === 'US' || /^US\b|^United States\b/.test(e.name)
+  if (/\bFOMC\b/i.test(e.name)) return true
+  if (us && /(Non[- ]?Farm|\bNFP\b|jobs report|\bCPI\b|\bPCE\b)/i.test(e.name)) return true
+  return CENTRAL_BANK.test(e.name)
+}
+
 const buildCalendar = async (ctx: Ctx): Promise<{ events: CalendarEvent[]; meta: CalendarMeta }> => {
   const from = ctx.today
   const to = addDays(ctx.today, 14)
@@ -737,16 +750,6 @@ const buildCalendar = async (ctx: Ctx): Promise<{ events: CalendarEvent[]; meta:
   }
   earnings.sort((a, b) => a.date.localeCompare(b.date) || (b.vol24h ?? 0) - (a.vol24h ?? 0))
 
-  // Market-moving events only, by name: US jobs (NFP), US CPI and PCE, FOMC, and central-bank rate
-  // decisions anywhere. Foreign CPI, GDP, retail sales and the like are left out as noise.
-  const CENTRAL_BANK =
-    /(Policy Rate|Repo Rate|Bank Rate|Deposit Facility|Overnight Rate|Target Rate|Interest Rate Decision|\b(ECB|BoE|BoJ|SNB|Riksbank|BoC|RBA|RBNZ|Copom)\b)/i
-  const isKeyEvent = (e: { name: string; country: string | null }) => {
-    const us = e.country === 'US' || /^US\b|^United States\b/.test(e.name)
-    if (/\bFOMC\b/i.test(e.name)) return true
-    if (us && /(Non[- ]?Farm|\bNFP\b|jobs report|\bCPI\b|\bPCE\b)/i.test(e.name)) return true
-    return CENTRAL_BANK.test(e.name)
-  }
   const econ = cal.economic.filter(isKeyEvent)
   const economic: CalendarEvent[] = econ
     .map((e) => ({

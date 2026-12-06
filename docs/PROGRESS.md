@@ -454,3 +454,13 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 
 - Measured `wss://mds.qfex.com/` on 2026-12-06: `market_stats` for all markets (`*`) arrives every 10 s, not 5 s. For a named market it is every 1 s; `mark_price` and `candle` 1 s; `bbo` and `level2` 0.5 s. The QFEX docs say the same for `market_stats`.
 - Live footnote, Method (live gap) and the feed comments now say about every 10 seconds. The 20 s watchdog is two missed updates, so it stays.
+
+## 2026-12-06 · Events feed
+
+- Asked for in the QFEX Discord: a feed of what moves the markets. New page, Events (`/events`, Radar icon), and a "Latest events" card at the foot of Overview.
+- `src/data/events`: an hourly scan reads `/md/contracts`, `/refdata` and funding schedules, compares each market with the previous scan's readings and records price moves, open interest jumps, funding past ±50% APR, leverage changes, listings and delistings. It adds earnings of listed markets and key releases (the This week filter, now `isKeyEvent` in build.ts) once their time passes, and volume and OI record days from the daily series.
+- Moves use the index price, not the last trade: in thin hours one small trade moved IGV's last price 4 to 9% and back every hour. The threshold is the class floor (3% stocks, 2% commodities, 1.5% indices, 0.75% FX) or five times the market's median hourly move over 7 days, whichever is larger, so SOXL and SOXS no longer fire every hour. A move reversed by half or more within two hours is dropped with its reversal. The first backfill gave 307 moves in 7 days; with these rules, 127.
+- Storage: a private Vercel Blob store `qfex-monitor-events` (feed and the last readings, two JSON files). Private, because only public stores' reads go through the CDN, and a cached "not found" after a delete made one scan overwrite the feed. The scan now refuses to write when the readings exist but the feed does not.
+- Schedule: Vercel Hobby allows one cron run a day, so `.github/workflows/events-scan.yml` calls `/api/events/scan` hourly and `vercel.json` keeps a daily run as a backup. Both send `CRON_SECRET`; the route answers 401 without it. The scan invalidates the `events` cache tag.
+- `pnpm events --backfill` filled 2026-11-29 to 12-06 from hourly index history; OI, funding and leverage events start with the scan.
+- Method: an Events entry with the rules. CLAUDE.md: `getEvents()` and the scan.

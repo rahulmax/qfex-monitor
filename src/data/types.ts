@@ -482,3 +482,59 @@ export type Snapshot = {
   /** For each name in `staleSections`, when its numbers were read. Missing in files written before it existed. */
   staleAsOf?: Record<string, string>
 }
+
+/* ---------- events ---------- */
+
+/**
+ * Something that happened on QFEX or that moves its markets, found by the hourly scan
+ * (`src/data/events`) and kept in Vercel Blob for 30 days. The UI reads them with `getEvents()`.
+ *
+ * - `move`: the last price moved at least the class threshold since the previous scan.
+ * - `oi`: open interest changed by a quarter or more, and by at least $250K, since the previous scan.
+ * - `funding`: annualised funding crossed ±50% while funding was running.
+ * - `listing`, `delisting`: a market became active or was delisted.
+ * - `leverage`: the default maximum leverage changed.
+ * - `earnings`: a listed company's earnings release time passed.
+ * - `release`: a key economic release (US jobs, CPI, PCE, FOMC, central-bank rates) came out.
+ * - `record`: a complete UTC day set a new high for QFEX's total volume or open interest.
+ */
+export type EventKind = 'move' | 'oi' | 'funding' | 'listing' | 'delisting' | 'leverage' | 'earnings' | 'release' | 'record'
+
+export type MarketEvent = {
+  /** Stable across scans, so a rerun never adds the same event twice. */
+  id: string
+  /** When it happened, ISO. For an `allDay` event, the start of its UTC day. */
+  t: string
+  /** Only the day is known (listings found by backfill, records). */
+  allDay?: boolean
+  kind: EventKind
+  ticker: string | null
+  symbol: string | null
+  class: AssetClass | null
+  /** The market's quote currency, for prices. */
+  quote?: string
+  /** Session of the reference market at `t` (moves, open interest). */
+  session?: Session | null
+  /** Percent change: price (move), open interest (oi). */
+  change?: number
+  /** Minutes the change took. */
+  minutes?: number
+  /** Price after the move, in the quote currency. */
+  price?: number
+  /** Dollar figure: open interest after the change (oi), the day's volume or open interest (record). */
+  usd?: number
+  /** Before and after: funding APR in percent, or maximum leverage. */
+  from?: number | null
+  to?: number
+  /** Release or earnings name as QFEX's calendar gives it. */
+  title?: string
+  country?: string | null
+  record?: 'volume' | 'oi'
+}
+
+export type EventFeed = {
+  /** When the last scan finished, ISO. */
+  updatedAt: string
+  /** Newest first, at most 30 days. */
+  events: MarketEvent[]
+}

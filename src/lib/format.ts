@@ -237,6 +237,11 @@ export function daysBetween(from: string, to: string): number {
   return Math.round((b - a) / 86_400_000)
 }
 
+/** A UTC date 'YYYY-MM-DD' moved by `n` days. */
+export function addUtcDays(day: string, n: number): string {
+  return new Date(Date.parse(`${day}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
+}
+
 /** Formatters a client chart can be told to use by name. Functions can't cross the server boundary. */
 export type FormatKey = 'usd' | 'pct' | 'pct0' | 'share' | 'bps' | 'times' | 'int' | 'compact'
 

@@ -3,6 +3,7 @@ import Link from 'next/link'
 import { calendar as t } from '@/content/copy'
 import type { CalendarEvent, CalendarMeta } from '@/data/types'
 import { clock, dateDay, dateLong, daysBetween, usd } from '@/lib/format'
+import { place, report } from '@/lib/calendar'
 import { cn } from '@/lib/cn'
 import { Card } from '@/components/ui/card'
 import { Empty } from '@/components/ui/empty'
@@ -20,38 +21,8 @@ const ROW = {
     'grid grid-cols-[0.5rem_minmax(0,1fr)] items-center gap-x-3 sm:grid-cols-[0.5rem_8.5rem_minmax(0,1fr)] sm:gap-x-4',
 }
 
-/** Releases are titled with the country first. The code goes in a tag and the name comes off the title. */
-const COUNTRIES: [prefix: string, code: string][] = [
-  ['US ', 'US'],
-  ['FOMC', 'US'],
-  ['China ', 'CN'],
-  ['Canada ', 'CA'],
-  ['Euro area ', 'EU'],
-  ['Japan ', 'JP'],
-  ['United Kingdom ', 'UK'],
-  ['Brazil ', 'BR'],
-  ['Denmark ', 'DK'],
-  ['Switzerland ', 'CH'],
-  ['Sweden ', 'SE'],
-  ['Australia ', 'AU'],
-  ['New Zealand ', 'NZ'],
-]
-
-function place(title: string) {
-  const hit = COUNTRIES.find(([prefix]) => title.startsWith(prefix))
-  if (!hit) return { code: null, name: title }
-  const rest = hit[0].endsWith(' ') ? title.slice(hit[0].length) : title
-  return { code: hit[1], name: rest.charAt(0).toUpperCase() + rest.slice(1) }
-}
-
 /** US releases and rate decisions move every market here. Other countries' inflation prints do not make the short list. */
 const major = (e: CalendarEvent) => /^(US |FOMC)/.test(e.title) || /\brate\b|decision/i.test(e.title)
-
-/** "GME earnings (pre-market)" gives the market and when in the day it reports. */
-function report(title: string) {
-  const when = title.match(/\(([^)]+)\)\s*$/)?.[1] ?? null
-  return { name: title.replace(/\s*earnings.*$/i, ''), when }
-}
 
 const stamp = (e: CalendarEvent) => e.at ?? `${e.date}T23:59:59Z`
 

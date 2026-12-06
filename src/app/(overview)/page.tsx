@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import Link from 'next/link'
 import { common, overview as t, sessions } from '@/content/copy'
-import { getSnapshot } from '@/data'
+import { getEvents, getSnapshot } from '@/data'
 import { dateLong, dateShort, int, pct, share, sharesOf, usd } from '@/lib/format'
 import { SESSION_DOT, SESSION_ORDER } from '@/lib/series'
 import {
@@ -12,6 +12,7 @@ import {
   TopMarketsCard,
   VolumeCard,
 } from '@/components/pages/overview-panels'
+import { LatestEventsCard } from '@/components/pages/events-panels'
 import { ThisWeek } from '@/components/pages/this-week'
 import { Card, Grid } from '@/components/ui/card'
 import { CardMark } from '@/components/ui/card-pictograms'
@@ -24,7 +25,7 @@ import { RangeProvider, RangeSelect } from '@/components/ui/range'
 import { SectionHead } from '@/components/ui/section-head'
 
 export default async function OverviewPage() {
-  const snapshot = await getSnapshot()
+  const [snapshot, feed] = await Promise.all([getSnapshot(), getEvents()])
   const { overview: o, daily, classDaily, classes: classTotals, markets, hours, milestones } = snapshot
 
   const bySession = hours
@@ -182,6 +183,7 @@ export default async function OverviewPage() {
           i={13}
           className="md:col-span-12"
         />
+        <LatestEventsCard feed={feed} i={14} className="md:col-span-12" />
       </Grid>
     </RangeProvider>
   )

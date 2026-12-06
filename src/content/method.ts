@@ -223,6 +223,12 @@ export const method = {
         formula: ['size = contracts × price × exchange rate', 'bought at market = buy volume ÷ all volume × 100'],
       },
       {
+        key: 'events',
+        term: 'Events',
+        body: 'Once an hour a scan reads every QFEX market and compares it with the previous scan. It records a price move when QFEX’s index price moved at least 3% for a stock, 2% for a commodity, 1.5% for an index or 0.75% for a currency, and at least five times the market’s typical hourly move over the last week, scaled to the time between scans; markets with under $25K of 24-hour volume are skipped. The index is used, not the last trade, because in a thin hour one small trade can set the last price several percent away. A move followed within two hours by one at least half as large the other way is dropped, with its reversal. Open interest counts when it changes by a quarter or more and by at least $250K; funding when its annualised rate goes past ±50% while funding is running; leverage when the default maximum changes; listings when a market becomes active or is delisted. Earnings for listed markets and the key releases named under Limitations are added once their time has passed. Records are complete UTC days that beat every earlier day for QFEX’s total volume or open interest. Moves in the same hour and direction are shown on one line. Events are kept for 30 days. The first week was filled in from hourly index history, so open interest, funding and leverage events start with the scan.',
+        formula: ['move = index now ÷ index at the previous scan − 1', 'threshold = max(class floor, 5 × typical hourly move × √(hours between scans))', 'typical hourly move = median of |hourly index change| over 7 days'],
+      },
+      {
         key: 'milestones',
         term: 'Chart markers',
         body: 'Dashed lines on the time charts mark dates taken from the data: the first trade in a new asset class, and the day the number of markets that had traded reached 50, 100, 150, 200, 250 or 300. The first week after launch has none.',

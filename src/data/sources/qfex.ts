@@ -16,6 +16,8 @@ export type Contract = {
   /** Quote currency as reported on the contract. */
   quote: string
   price: number | null
+  /** QFEX's index price: the reference market while it is open, QFEX's own book while it is shut. */
+  index: number | null
   /** 24h volume in quote-currency units. */
   vol24h: number
   /** One-sided open interest in quote-currency units. */
@@ -33,6 +35,7 @@ export const fetchContracts = async (): Promise<Contract[]> => {
     symbol: String(c.base_currency),
     quote: String(c.target_currency),
     price: num(c.last_price) ?? num(c.index_price),
+    index: num(c.index_price),
     vol24h: num(c.target_volume) ?? 0,
     // open_interest_usd is long plus short. The long side alone is the one-sided figure.
     oi: num(c.long_open_interest_usd) ?? (num(c.open_interest_usd) ?? 0) / 2,

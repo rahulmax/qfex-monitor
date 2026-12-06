@@ -1,0 +1,20 @@
+# Runs the event scan on qfex.dev every hour. Vercel Hobby only allows a daily cron, which stays as a backup.
+name: Event scan
+
+on:
+  schedule:
+    - cron: '7 * * * *'
+  workflow_dispatch:
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Call the scan route
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 90 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://qfex.dev/api/events/scan

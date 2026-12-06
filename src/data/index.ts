@@ -2,7 +2,8 @@ import 'server-only'
 import { unstable_cache } from 'next/cache'
 import { buildSnapshot, fillFrom } from './build'
 import fallback from '../../data/snapshot.json'
-import type { Snapshot } from './types'
+import { hasStore, readFeed } from './events/store'
+import type { EventFeed, Snapshot } from './types'
 
 const committed = fallback as unknown as Snapshot
 
@@ -49,4 +50,23 @@ export const getSnapshot = async (): Promise<Snapshot> => {
     inFlight = null
   })
   return inFlight
+}
+
+/** The cache tag the hourly scan invalidates after it writes the feed. */
+export const EVENTS_TAG = 'events'
+
+const cachedEvents = unstable_cache(async () => readFeed(), ['events-v1'], { revalidate: 600, tags: [EVENTS_TAG] })
+
+/**
+ * The second entry point: the event feed, newest first. Null when the feed cannot be read (no store
+ * token, as in a fresh local checkout, or the store is down); the page says so instead of showing none.
+ */
+export const getEvents = async (): Promise<EventFeed | null> => {
+  if (!hasStore()) return null
+  try {
+    return await cachedEvents()
+  } catch (err) {
+    console.warn('[events] feed read failed:', (err as Error).message)
+    return null
+  }
 }
