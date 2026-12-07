@@ -490,3 +490,23 @@ Asked for by the QFEX Discord admin ("integrate market feed").
 - The sidebar foot is now one small panel: a live dot, "Hourly snapshot", how long ago, and the exact time (`AsOfPanel`). The disclaimer, exchange link and credit moved to the footer. The phone sheet shows the same panel.
 - Cards (`surface-card`, `surface-hero`) are glass: 3% white over the page with a 16 px backdrop blur. `--color-card` is now the colour that gives over the page (`hsl(210 11% 10.6%)`), for the solid fills inside cards.
 - Glows toned down: the hover ring (`glow`), the hero's accent shadow and wash, the current-page `halo`, and the page's accent wash.
+
+## 2026-12-06 · Code review
+
+- Wrote a fresh root `review.md` covering the current live-data implementation and event scanner inspection. Two P2 findings remain: empty QFEX book sides retain old quotes, and socket reconnection does not backfill missed candles.
+- Both findings reproduced with offline fixtures running the actual stream/socket code. `pnpm typecheck` and `pnpm lint` pass. No application fixes or production changes made.
+
+## 2026-12-07 · Market page: status, book, history, limits
+
+The per-market features from the perps.study comparison (`docs/perps.md`), built into the page's own cards rather than as a copy of their panel.
+
+- **Status row** at the top: the reference market's session with a countdown to the next change and the local time there ("Overnight · Extended hours in 2 h 3 min, 01:56 New York time"); funding running or paused, with the next charge or when it resumes; the highest leverage and margin mode; "Trade on QFEX ↗". Pre-IPO markets read "Around the clock". Countdowns come from QFEX's schedules, not the snapshot, which can be an hour old: until they load the row shows dashes.
+- **Price card**: the mark carries its 24-hour change; a 24-hour range bar (hourly candles plus the live mark) with a tick at the mark; the index and trade.xyz figures carry the gaps as notes (`Mark +0.6 bps`, `QFEX +2.6 bps`) instead of two separate stats.
+- **Order book card** (new): QFEX's best 8 levels each side from the websocket's `level2` channel, sizes and running totals in US dollars with depth bars, the spread at the mark, a bids-against-asks balance bar, and the price band from `minmax_price` with the room to each edge.
+- **History card** (new): tabs for funding (daily APR since listing, the running rate this hour, 30-day and since-listing averages, share of days longs paid), open interest (one side, US dollars, vs 30 days ago, peak), holders (accounts long and short, long share, change over 7 days) and premium (hourly last trade vs index for 30 days, median, share of hours above, median while the reference market is open and while it is shut). A 90 days / All range; it opens on 90 days because the launch weeks swing up to +300% and flatten the rest.
+- **Leverage and limits card** (new): highest leverage, largest position at 1× and at the maximum, the tiers as log-scaled bars, then margin, collateral, price and size steps, funding hours, trading since, and the per-account open interest cap. Caps set in the quote currency are converted to dollars.
+- **Venues card** loses bid and ask (the book has them) and uses QFEX's live annualised funding (`funding` channel) instead of the snapshot's.
+- **Trades**: a "Liq." tag and a liquidations count when `execution_type` is `LIQUIDATION`. Unconfirmed: in an hour of the whole feed every trade read `NEW`, so the tag stays dark until a liquidation is seen with that value.
+- Data: `getMarketDetail(ticker)` (`src/data/market-detail.ts`) behind `/api/market/[ticker]` (CDN 5 min, history cached 10 min, refdata, schedules, leverage and holidays 1 hour). Six QFEX requests per market when cold. `fetchLeverage` reads `/leverage`; `RefMarket` gains collateral, steps and the open interest cap. Browser hook `useMarketDetail` refreshes every 15 min.
+- Fixed review finding 1 (`review.md`): a BBO entry with an empty side now clears that side instead of keeping the last quote. The ladder's spread uses the ladder's own best prices.
+- Testing tripped QFEX's CDN block again (403 on every endpoint): the dev server rebuilt the stale snapshot several times while the page was reloaded. Production is unaffected; locally, keep the snapshot fresh or reload less.

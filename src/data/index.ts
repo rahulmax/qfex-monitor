@@ -3,7 +3,8 @@ import { unstable_cache } from 'next/cache'
 import { buildSnapshot, fillFrom } from './build'
 import fallback from '../../data/snapshot.json'
 import { hasStore, readFeed } from './events/store'
-import type { EventFeed, Snapshot } from './types'
+import { buildMarketDetail } from './market-detail'
+import type { EventFeed, MarketDetail, Snapshot } from './types'
 
 const committed = fallback as unknown as Snapshot
 
@@ -69,4 +70,20 @@ export const getEvents = async (): Promise<EventFeed | null> => {
     console.warn('[events] feed read failed:', (err as Error).message)
     return null
   }
+}
+
+const detailInFlight = new Map<string, Promise<MarketDetail>>()
+
+/**
+ * One market's history, caps and calendar, for its page. Built on request from QFEX's API (its
+ * slow parts are cached ten minutes), not from the snapshot, so it never waits on a snapshot
+ * rebuild. Throws when QFEX does not list the market.
+ */
+export const getMarketDetail = (ticker: string): Promise<MarketDetail> => {
+  let p = detailInFlight.get(ticker)
+  if (!p) {
+    p = buildMarketDetail(ticker).finally(() => detailInFlight.delete(ticker))
+    detailInFlight.set(ticker, p)
+  }
+  return p
 }

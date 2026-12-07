@@ -4,7 +4,8 @@ import { LiveSocket, type SocketStatus } from './socket'
 
 /**
  * One market, live, on two venues: QFEX (its own market-data feed, named-symbol subscriptions, so
- * mark price and stats arrive every second and the book every half second) and trade.xyz
+ * mark price and stats arrive every second, the top 20 levels of the book every half second, and the
+ * price band and funding every few seconds) and trade.xyz
  * (Hyperliquid's public feed). Each stream loads the last HISTORY_H hours of 1-minute candles over
  * HTTP, then keeps the newest candle moving from the feed. Hyperliquid's history is read directly;
  * QFEX's comes through /api/candles, because QFEX's API answers browsers only from qfex.com.
@@ -19,7 +20,18 @@ const TRADE_CAP = 50
 /** A 1-minute candle; `t` is the minute's start in seconds, as the chart wants it. */
 export type Candle = { t: number; o: number; h: number; l: number; c: number }
 
-export type Trade = { id: string; t: number; side: 'buy' | 'sell'; price: number; size: number }
+export type Trade = {
+  id: string
+  t: number
+  side: 'buy' | 'sell'
+  price: number
+  size: number
+  /** A forced close: QFEX marks the trade's execution type LIQUIDATION, and the taker is the account closed out. */
+  liquidation: boolean
+}
+
+/** Price and size, size in base units; best first. */
+export type Level = [number, number]
 
 export type QfexView = {
   status: SocketStatus
@@ -35,7 +47,18 @@ export type QfexView = {
   oiContracts: number | null
   /** Rolling 24h volume in the quote currency. */
   vol24h: number | null
+  /** The top of the book, up to 20 levels a side, best first. */
+  bids: Level[]
+  asks: Level[]
+  /** The price band: QFEX rejects orders priced outside it. */
+  bandLow: number | null
+  bandHigh: number | null
+  /** QFEX's running funding rate for the hour in progress, annualised over the market's funding hours, percent. */
+  fundingApr: number | null
   trades: Trade[]
+  /** Liquidations since the page opened, and their value in the quote currency. */
+  liquidations: number
+  liquidatedValue: number
   /** When the feed last said anything about this market, ms. */
   at: number | null
 }
@@ -149,6 +172,18 @@ export abstract class Stream<V extends { status: SocketStatus }> {
   }
 }
 
+/** One side of a level2 message, zero sizes dropped, best first. */
+function levels(raw: unknown, order: 'asc' | 'desc'): Level[] {
+  if (!Array.isArray(raw)) return []
+  const out: Level[] = []
+  for (const row of raw) {
+    const p = num(Array.isArray(row) ? row[0] : null)
+    const q = num(Array.isArray(row) ? row[1] : null)
+    if (p !== null && q !== null && p > 0 && q > 0) out.push([p, q])
+  }
+  return out.sort((a, b) => (order === 'asc' ? a[0] - b[0] : b[0] - a[0]))
+}
+
 const QFEX_EMPTY: QfexView = {
   status: 'connecting',
   mark: null,
@@ -159,7 +194,14 @@ const QFEX_EMPTY: QfexView = {
   ask: null,
   oiContracts: null,
   vol24h: null,
+  bids: [],
+  asks: [],
+  bandLow: null,
+  bandHigh: null,
+  fundingApr: null,
   trades: [],
+  liquidations: 0,
+  liquidatedValue: 0,
   at: null,
 }
 
@@ -175,7 +217,7 @@ export class QfexStream extends Stream<QfexView> {
       staleMs: 15_000,
       onStatus: this.status,
       onOpen: (send) => {
-        send({ type: 'subscribe', channels: ['market_stats', 'underlier', 'trade'], symbols: [ticker] })
+        send({ type: 'subscribe', channels: ['market_stats', 'underlier', 'trade', 'level2', 'minmax_price', 'funding'], symbols: [ticker] })
         send({ type: 'subscribe', channels: ['candle'], symbols: [ticker], intervals: ['1MIN'] })
       },
       onMessage: (m) => this.receive(m),
@@ -200,8 +242,9 @@ export class QfexStream extends Stream<QfexView> {
       const mark = first('mark_prices')
       this.set({
         at,
-        bid: num((bbo?.bid as unknown[][] | undefined)?.[0]?.[0]) ?? this.view.bid,
-        ask: num((bbo?.ask as unknown[][] | undefined)?.[0]?.[0]) ?? this.view.ask,
+        // A BBO entry with an empty side means that side has no orders: show none, not the last quote.
+        bid: bbo ? num((bbo.bid as unknown[][] | undefined)?.[0]?.[0]) : this.view.bid,
+        ask: bbo ? num((bbo.ask as unknown[][] | undefined)?.[0]?.[0]) : this.view.ask,
         mark: num(mark?.price) ?? this.view.mark,
         markAt: mark ? Date.parse(String(mark.time)) : this.view.markAt,
         oiContracts: num(first('open_interests')?.open_interest) ?? this.view.oiContracts,
@@ -214,9 +257,30 @@ export class QfexStream extends Stream<QfexView> {
       const size = num(m.size)
       const t = Date.parse(String(m.time))
       if (price === null || size === null || !Number.isFinite(t)) return
-      this.trades.unshift({ id: String(m.trade_id ?? `${t}-${price}-${size}`), t, side: m.side === 'SELL' ? 'sell' : 'buy', price, size })
+      this.trades.unshift({
+        id: String(m.trade_id ?? `${t}-${price}-${size}`),
+        t,
+        side: m.side === 'SELL' ? 'sell' : 'buy',
+        price,
+        size,
+        liquidation: m.execution_type === 'LIQUIDATION',
+      })
       if (this.trades.length > TRADE_CAP) this.trades.length = TRADE_CAP
-      this.set({ at, trades: [...this.trades] })
+      const forced = this.trades[0].liquidation
+      this.set({
+        at,
+        trades: [...this.trades],
+        ...(forced ? { liquidations: this.view.liquidations + 1, liquidatedValue: this.view.liquidatedValue + price * size } : {}),
+      })
+    } else if (m.type === 'level2') {
+      // Each message is the whole top of the book, not a change to it.
+      this.set({ at, bids: levels(m.bid, 'desc'), asks: levels(m.ask, 'asc') })
+    } else if (m.type === 'minmax_price') {
+      this.set({ at, bandLow: num(m.min_price), bandHigh: num(m.max_price) })
+    } else if (m.type === 'funding') {
+      // A fraction a year, already over the market's funding hours, as the site annualises. The raw rate is rounded to 5 places.
+      const apr = num(m.annualised_funding_rate)
+      this.set({ at, fundingApr: apr === null ? null : apr * 100 })
     } else if (m.type === 'candle') {
       const t = Date.parse(String(m.start))
       const c = { t: Math.floor(t / 1000), o: Number(m.open), h: Number(m.high), l: Number(m.low), c: Number(m.close) }

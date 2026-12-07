@@ -225,6 +225,20 @@ export function asOf(d: string | Date): string {
   return p.valid ? `${p.day} ${p.month} ${p.year}, ${p.hh}:${p.mm} UTC` : DASH
 }
 
+/**
+ * A wait, for a countdown: 14:05 under an hour (minutes and seconds, so it visibly ticks), then
+ * 3 h 12 min, then 2 d 4 h.
+ */
+export function wait(ms: number): string {
+  if (!Number.isFinite(ms)) return DASH
+  const s = Math.max(0, Math.floor(ms / 1000))
+  if (s < 3600) return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  const mins = Math.floor(s / 60)
+  const hours = Math.floor(mins / 60)
+  if (hours < 24) return `${hours} h ${mins % 60} min`
+  return `${Math.floor(hours / 24)} d ${hours % 24} h`
+}
+
 /** 12 min ago, 3 h ago, 2 d ago. */
 export function ago(d: string | Date, now: Date = new Date()): string {
   const then = typeof d === 'string' ? new Date(d) : d

@@ -458,6 +458,70 @@ export type Premium = {
   }[]
 }
 
+/** A run of time in one state, [from, to) in UTC ms. */
+export type Span<S> = { from: number; to: number; state: S }
+
+/** QFEX's leverage tiers and position caps for one market. */
+export type MarketLimits = {
+  /** Isolated margin only, or cross and isolated. */
+  margin: 'isolated' | 'cross'
+  /** The currency QFEX sets the caps in: US dollars for most markets, the quote currency for some. */
+  currency: string
+  maxLeverage: number
+  /** Largest position at 1x, and at the highest leverage, in `currency`. */
+  maxPosition: number
+  maxPositionAtMax: number
+  /** Largest position at each leverage, lowest leverage first, in `currency`. */
+  tiers: { leverage: number; maxPosition: number }[]
+}
+
+/**
+ * One market's history, rules and calendar, for its own page. Not part of the snapshot: it is built
+ * per market on request (`getMarketDetail`). Times are UTC ms. Prices and amounts are in the market's
+ * quote currency, because the page converts at the snapshot's rate, as it does its live figures.
+ */
+export type MarketDetail = {
+  ticker: string
+  asOf: string
+  /** Hourly candles for the last 25 hours, oldest first: the 24-hour range and change. */
+  hourly: { t: number; o: number; h: number; l: number; c: number }[]
+  /**
+   * Funding per UTC day, annualised like `Market.fundingApr`: the mean hourly rate over the hours
+   * funding ran that day x funding hours a week x 52.18, percent. Days with no funding hours are left out.
+   */
+  funding: { t: number; apr: number }[]
+  /** Open interest at each UTC day's close, one side, quote currency. */
+  oi: { t: number; oi: number }[]
+  /** Accounts holding a long and a short position, per UTC day. */
+  holders: { t: number; long: number; short: number }[]
+  /**
+   * QFEX's last trade of each hour against its index at the same hour, basis points, last 30 days.
+   * Hours with no trade, and gaps past 1,000 bps (bad index prints), are left out.
+   */
+  premium: { t: number; bps: number; session: Session | null }[]
+  limits: MarketLimits | null
+  contract: {
+    /** Collateral, e.g. 'USDC'. */
+    marginAsset: string | null
+    /** Smallest price step and size step, in the quote currency and base units. */
+    tickSize: number | null
+    lotSize: number | null
+    /** Once open interest passes `oiCapFrom` (quote currency), one account may hold at most `oiCapPct` percent of it. */
+    oiCapFrom: number | null
+    oiCapPct: number | null
+  }
+  /** Hours a week funding runs (168 when QFEX lists no schedule). */
+  fundingHoursPerWeek: number
+  /** Funding on or paused, from now for 8 days. Null when QFEX lists no schedule: funding then runs every hour. */
+  funding8d: Span<'on' | 'paused'>[] | null
+  /** The reference market's session from now for 8 days. Null for a market with none (pre-IPO names). */
+  sessions8d: Span<Session>[] | null
+  /** The reference market's time zone, e.g. 'America/New_York'. */
+  tz: string | null
+  /** First UTC day QFEX reports open interest for, ms. */
+  listed: number | null
+}
+
 export type Snapshot = {
   asOf: string
   overview: Overview

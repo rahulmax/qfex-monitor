@@ -59,6 +59,14 @@ export type RefMarket = {
   change24hPct: number | null
   maxLeverage: number | null
   hours: MarketHours | null
+  /** Collateral the market margins in, e.g. 'USDC'. */
+  marginAsset: string | null
+  /** Smallest price step and size step. */
+  tickSize: number | null
+  lotSize: number | null
+  /** Once open interest passes `oiCapFrom` (quote currency), one account may hold at most `oiCapPct` percent of it. */
+  oiCapFrom: number | null
+  oiCapPct: number | null
 }
 
 export const fetchRefdata = async (): Promise<RefMarket[]> => {
@@ -72,6 +80,11 @@ export const fetchRefdata = async (): Promise<RefMarket[]> => {
     change24hPct: num(r.price_change_24h),
     maxLeverage: num(r.default_max_leverage),
     hours: (r.market_hours as MarketHours | null | undefined) ?? null,
+    marginAsset: r.margin_asset ? String(r.margin_asset) : null,
+    tickSize: num(r.tick_size),
+    lotSize: num(r.lot_size),
+    oiCapFrom: num((r.open_interest_limits as RawContract | undefined)?.concentration_threshold),
+    oiCapPct: num((r.open_interest_limits as RawContract | undefined)?.max_participant_pct),
   }))
 }
 
@@ -333,4 +346,47 @@ export const fetchIndexHourly = async (ticker: string, fromMs: number, toMs: num
     .map((r) => ({ t: Date.parse(r.windowStart), c: Number(r.closePrice) }))
     .filter((r) => Number.isFinite(r.c) && r.c > 0)
     .sort((a, b) => a.t - b.t)
+}
+
+/* ---------- leverage and position limits ---------- */
+
+export type LeverageTier = { leverage: number; maxPosition: number }
+
+export type Leverage = {
+  ticker: string
+  /** 'isolated_only' or 'cross_and_isolated'. */
+  marginMode: string
+  /** The currency the position limits are set in: USD for most markets, the quote currency for some. */
+  currency: string
+  maxLeverage: number
+  /** Largest position at 1x, and at the highest leverage, in `currency`. */
+  maxPosition: number
+  maxPositionAtMax: number
+  /** Largest position allowed at each leverage, lowest leverage first. */
+  tiers: LeverageTier[]
+}
+
+/** Public leverage tiers and position caps for every market. */
+export const fetchLeverage = async (): Promise<Map<string, Leverage>> => {
+  const res = await getJson<{ data: RawContract[] | null }>(`${BASE}/leverage`)
+  const out = new Map<string, Leverage>()
+  for (const r of res.data ?? []) {
+    const maxLeverage = num(r.max_leverage)
+    const maxPosition = num(r.max_position_notional)
+    if (r.risk_limits_available === false || maxLeverage === null || maxPosition === null) continue
+    const tiers = (Array.isArray(r.leverage_tiers) ? (r.leverage_tiers as RawContract[]) : [])
+      .map((x) => ({ leverage: num(x.leverage), maxPosition: num(x.max_position_notional) }))
+      .filter((x): x is LeverageTier => x.leverage !== null && x.maxPosition !== null)
+      .sort((a, b) => a.leverage - b.leverage)
+    out.set(String(r.symbol), {
+      ticker: String(r.symbol),
+      marginMode: String(r.margin_mode),
+      currency: String(r.position_limit_currency ?? 'USD'),
+      maxLeverage,
+      maxPosition,
+      maxPositionAtMax: num(r.max_position_notional_at_max_leverage) ?? maxPosition,
+      tiers,
+    })
+  }
+  return out
 }

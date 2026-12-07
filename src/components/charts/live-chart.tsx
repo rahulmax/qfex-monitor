@@ -1,6 +1,8 @@
 'use client'
 
 import {
+  AreaSeries,
+  BaselineSeries,
   CandlestickSeries,
   ColorType,
   createChart,
@@ -213,4 +215,81 @@ export function LiveGapChart({
   }, [qfex, xyz, xyzScale])
 
   return <div ref={el} role="img" aria-label={label} className={cn('h-48 w-full', className)} />
+}
+
+export type HistoryLine = {
+  key: string
+  /** A theme colour token, e.g. '--color-accent-400'. */
+  color: string
+  /** Times in UTC ms, oldest first. */
+  points: { t: number; v: number }[]
+}
+
+/**
+ * A market's history beside its live chart, drawn the same way: daily or hourly points, the same
+ * axes, crosshair and drag to pan. `baseline` shades above zero in the accent and below in coral
+ * (funding, premium); `area` is one filled line (open interest); `lines` draws each line plainly.
+ */
+export function HistoryChart({
+  kind,
+  lines,
+  format,
+  hourly = false,
+  label,
+  className,
+}: {
+  kind: 'baseline' | 'area' | 'lines'
+  lines: HistoryLine[]
+  /** How a value reads on the axis and crosshair. Pass a stable function. */
+  format: (v: number) => string
+  hourly?: boolean
+  label: string
+  className?: string
+}) {
+  const el = useRef<HTMLDivElement>(null)
+
+  useEffect(() => {
+    if (!el.current) return
+    const c = baseChart(el.current)
+    c.applyOptions({ timeScale: { timeVisible: hourly, rightOffset: 2 }, localization: { locale: 'en-GB', priceFormatter: format } })
+    const priceFormat = { type: 'custom' as const, formatter: format, minMove: 0.01 }
+    const pointsOf = (l: HistoryLine) => l.points.map((p) => ({ time: Math.floor(p.t / 1000) as UTCTimestamp, value: p.v }))
+    for (const l of lines) {
+      const color = token(l.color)
+      if (kind === 'baseline') {
+        const up = token('--color-accent-400')
+        const down = token('--color-coral-400')
+        const series = c.addSeries(BaselineSeries, {
+          baseValue: { type: 'price', price: 0 },
+          topLineColor: up,
+          topFillColor1: fade(up, 0.28),
+          topFillColor2: fade(up, 0.02),
+          bottomLineColor: down,
+          bottomFillColor1: fade(down, 0.02),
+          bottomFillColor2: fade(down, 0.28),
+          lineWidth: 2,
+          priceLineVisible: false,
+          priceFormat,
+        })
+        series.setData(pointsOf(l))
+        series.createPriceLine({ price: 0, color: token('--color-line-strong'), lineWidth: 1, lineStyle: LineStyle.Solid, axisLabelVisible: false })
+      } else if (kind === 'area') {
+        const series = c.addSeries(AreaSeries, { lineColor: color, topColor: fade(color, 0.28), bottomColor: fade(color, 0.02), lineWidth: 2, priceLineVisible: false, priceFormat })
+        series.setData(pointsOf(l))
+      } else {
+        const series = c.addSeries(LineSeries, { color, lineWidth: 2, priceLineVisible: false, priceFormat })
+        series.setData(pointsOf(l))
+      }
+    }
+    c.timeScale().fitContent()
+    return () => c.remove()
+  }, [kind, lines, format, hourly])
+
+  return <div ref={el} role="img" aria-label={label} className={cn('h-72 w-full', className)} />
+}
+
+/** rgb(r, g, b) at an alpha, for fills under a line. */
+function fade(rgb: string, alpha: number): string {
+  const m = rgb.match(/\d+(\.\d+)?/g)
+  return m && m.length >= 3 ? `rgba(${m[0]}, ${m[1]}, ${m[2]}, ${alpha})` : rgb
 }

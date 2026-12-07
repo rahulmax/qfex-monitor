@@ -4,7 +4,7 @@ import { cn } from '@/lib/cn'
 import { CLASS_DOT } from '@/lib/series'
 
 /** A glyph per session, so the state reads without colour: full, half, ring, dashed ring, bar. */
-function SessionGlyph({ session }: { session: Session }) {
+export function SessionGlyph({ session }: { session: Session }) {
   return (
     <svg viewBox="0 0 10 10" aria-hidden="true" className="size-2.5 shrink-0">
       {session === 'open' ? <circle cx="5" cy="5" r="4" className="fill-accent-400" /> : null}
