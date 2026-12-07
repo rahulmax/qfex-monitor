@@ -58,6 +58,7 @@ export function HistoryCard({
   detail,
   failed,
   liveApr,
+  paused,
   liveOi,
   className,
 }: {
@@ -66,6 +67,8 @@ export function HistoryCard({
   failed: boolean
   /** QFEX's running funding rate for this hour, annualised, percent. */
   liveApr: number | null
+  /** Funding is paused this hour, so the running rate reads zero. */
+  paused: boolean
   /** Open interest now, one side, US dollars. */
   liveOi: number | null
   className?: string
@@ -93,7 +96,7 @@ export function HistoryCard({
         empty: rows.length === 0,
         stats: (
           <StatRow>
-            <Stat label={h.funding.now} hint={h.funding.nowHint} value={pct(liveApr, 1, true)} />
+            <Stat label={h.funding.now} hint={h.funding.nowHint} value={pct(liveApr, 1, true)} note={paused ? h.funding.nowPaused : undefined} />
             <Stat label={h.funding.avg30} value={pct(mean(recent), 1, true)} />
             <Stat label={h.funding.avgAll} value={pct(mean(rows.map((r) => r.apr)), 1, true)} />
             <Stat label={h.funding.longsPaid} value={rows.length ? pct((rows.filter((r) => r.apr > 0).length / rows.length) * 100, 0) : DASH} />
@@ -186,7 +189,7 @@ export function HistoryCard({
         </>
       ),
     }
-  }, [detail, tab, range, fx, liveApr, liveOi, h, m.quote])
+  }, [detail, tab, range, fx, liveApr, paused, liveOi, h, m.quote])
 
   const labels = { funding: h.funding.chartLabel, oi: h.oi.chartLabel, holders: h.holders.chartLabel, premium: h.premium.chartLabel }
   const ledes = { funding: h.funding.lede, oi: h.oi.lede, holders: fill(h.holders.lede, vars), premium: h.premium.lede }

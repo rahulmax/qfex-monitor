@@ -180,7 +180,7 @@ export function MarketLive({ market: m, coin }: { market: Market; coin: string |
       ) : null}
       {both ? <VenuesCard market={m} q={q} x={x} xyzScale={xyzScale} now={now} paused={paused} /> : null}
 
-      <HistoryCard market={m} detail={detail} failed={failed} liveApr={q.fundingApr ?? m.fundingApr} liveOi={liveOi} className="md:col-span-12 xl:col-span-8" />
+      <HistoryCard market={m} detail={detail} failed={failed} liveApr={q.fundingApr ?? m.fundingApr} paused={paused} liveOi={liveOi} className="md:col-span-12 xl:col-span-8" />
       <LimitsCard market={m} detail={detail} className="md:col-span-12 xl:col-span-4" />
 
       <TapeCard market={m} q={q} className={both ? 'xl:col-span-12' : 'xl:col-span-8'} />

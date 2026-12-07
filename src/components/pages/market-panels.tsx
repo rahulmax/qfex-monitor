@@ -193,6 +193,9 @@ function sideRows(levels: Level[], fx: number): Row[] {
   })
 }
 
+/** A level's dollars: a few cents is real size, not none. */
+const levelUsd = (n: number) => (n > 0 && n < 1 ? '<$1' : usd(n))
+
 function Ladder({ rows, side, max, quote }: { rows: Row[]; side: 'bid' | 'ask'; max: number; quote: string }) {
   return (
     <>
@@ -203,8 +206,8 @@ function Ladder({ rows, side, max, quote }: { rows: Row[]; side: 'bid' | 'ask'; 
         return (
           <tr key={r.price} style={{ backgroundImage: `linear-gradient(to left, ${tint} ${w}%, transparent ${w}%)` }}>
             <td className={cn('py-1 pr-3 pl-2 font-medium', side === 'bid' ? 'text-accent-300' : 'text-coral-300')}>{price(r.price, quote)}</td>
-            <td className="text-ink-2 py-1 pr-3 text-right">{usd(r.usd)}</td>
-            <td className="text-ink-3 py-1 pr-2 text-right">{usd(r.total)}</td>
+            <td className="text-ink-2 py-1 pr-3 text-right">{levelUsd(r.usd)}</td>
+            <td className="text-ink-3 py-1 pr-2 text-right">{levelUsd(r.total)}</td>
           </tr>
         )
       })}
