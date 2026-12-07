@@ -99,6 +99,48 @@ QFEX's row read $112M volume, $142M OI, $48.5M TVL and 0.79× volume ÷ OI. QFEX
 | History | Tabs: funding APR (daily since listing), OI, long vs short, premium |
 | Contract facts | Market ID, base asset, margin and quote (USDC), contract type, settlement (1 hour), status |
 
+History tab details, from SAMSUNG-KRW:
+
+- **Funding APR:** the daily average since listing (2 Apr), from QFEX `/funding` hourly history. Positive means longs pay.
+- **Open interest:** daily, one side, in USD, worked out as QFEX `/open-interest` × the underlier close.
+- **Long vs short:** two lines, the number of accounts holding a long and a short each day, from `/symbol-long-short`.
+- **Premium:** hourly for 30 days, QFEX close vs the real-world price, with a zero line.
+
+### Per-market page: theirs vs ours
+
+Their market view is a modal over the table. The address stays `#venue/qfex/rwa` when it opens, so a market can't be linked, bookmarked or shared, and search engines never see it. Ours is a page per market (`/live/SAMSUNG-KRW`), which is better. Keep it that way.
+
+| | perps.study panel | Our `/live/[ticker]` |
+| --- | --- | --- |
+| Address | None; a modal on the table page | Its own URL, and a picker to jump between markets |
+| Price chart | 24h of 1-hour candles as an area, a snapshot | 1-minute candles, live, with trade.xyz's close as a line |
+| Index | Index price and "basis" (mark vs oracle) | Index, mark vs index in bps, and a note when QFEX sets the index from its own book |
+| Other venue | None | trade.xyz mark, gap in bps, and a gap chart over time |
+| Book | 5-level depth ladder with USD bars, bid/ask balance bar | Best bid, best ask, spread |
+| Price band | Min and max allowed price on a track | None |
+| Funding | Rate, "8h", APR, next-funding countdown | APR over funding hours, paused flag |
+| OI, volume | Stat tiles | Rows in the venues table, beside trade.xyz's |
+| Max leverage | Stat tile | None |
+| 24h change and range | In the header | None |
+| Holders | Long vs short history tab | None |
+| History | Tabs: funding since listing, OI, long vs short, premium (30 days) | None beyond the live chart's hours |
+| Trades | None per market | Live tape since the page opened |
+| Contract facts | Market ID, margin asset, settlement, status | None |
+| Trade link | "Trade on QFEX" button | None |
+| Currency | Won shown as dollars (see below) | Converted to dollars where it's a dollar figure |
+
+What to take, in order of value:
+
+1. **History tabs** (funding since listing, OI, long vs short holders, premium). This is the biggest gap. Our page is all live, so it says nothing about how the market has behaved over weeks. The data is all from QFEX REST, and the snapshot already reads most of it.
+2. **A header with 24h change, 24h range, max leverage and the market's session** (open, closed, funding paused, and a countdown to the next change).
+3. **Depth ladder and bid/ask balance**, live from the book we already subscribe to.
+4. **Price band**, if `minmax_price` is public. Shown as a track with the mark's distance to each limit.
+5. **Next-funding countdown**, which needs the funding schedule so it can say "paused until Sunday 23:00 UTC" rather than counting to an hour that won't fund.
+6. **Contract facts and a "Trade on QFEX" link** in a footer row.
+7. **Liquidations marked in our tape**, once `execution_type` is confirmed.
+
+Things on their panel not to take: the 24h 1-hour area chart (our live candles replace it), "Funding 8H" (hourly × 8, ignoring pauses), and the modal itself.
+
 ### RWA & Stocks (`/rwa`)
 
 - **Stat row:** live markets (7 commodities, 230 stocks and ETFs), RWA OI, RWA 24h volume, cumulative volume. All QFEX markets are RWA, so the percentages read 100%.
@@ -232,6 +274,8 @@ Patterns not to copy:
 - **Korean won shown as dollars.**
   - SAMSUNG-KRW's mark reads "$186,060" and its 24h volume "$16.1M". HYUNDAI-KRW reads "$16.0M".
   - Our snapshot has Samsung's 24h volume at about $1.4K, because QFEX reports these markets in won.
+  - Open interest has the same fault: their Samsung panel shows $1.06M, ours $728. The gap is the won rate. Their OI history tab peaks at "$5.33M" on the same basis, and their price band and depth ladder are in won with dollar signs.
+  - Samsung's funding shows +4.97% APR on their panel against our 1.35%. Korea funds about 32.5 hours a week, so annualising over 8,760 hours overstates it about 3.7 times.
   - This puts two Korean stocks at #2 and #3 on the market heatmap and at #1 and #2 on "Most traded today". It adds about $32M to their 24h volume, and it inflates their biggest-trade list.
   - Their daily volume chart reads $47.5M for the latest day, close to our $48.5M rolling 24h from the hourly snapshot. So their history series looks right and their live sums do not.
   - Their lifetime figure ($49.5B) is well above our volume since launch ($36.2B). Some of the gap may be this bug and some the candle-volume anomaly we found in April–July. Not checked.
@@ -280,12 +324,13 @@ Sizes are rough: S is under a day, M a day or two, L longer or needs new infrast
    - Markets' funding view: a schedule table (the weekday hours each group funds, in local time) and a countdown to the next funding.
    - It also lets the method page show exactly which hours our APR counts.
    - Source: `/funding-schedules`.
-5. **Market page additions (M).**
-   - Price band: a track with the mark's position and the distance to each limit, from `minmax_price`.
+5. **Market page additions (M).** See "Per-market page: theirs vs ours" for the full comparison.
+   - History tabs: funding since listing, OI, long vs short holders, premium over 30 days.
+   - A header with 24h change, 24h range, max leverage, and the session with a countdown.
    - A depth ladder (5 levels each side, USD size bars) and a bid/ask balance bar.
-   - Next-funding countdown.
-   - History tabs: funding, OI, long vs short holders, premium.
-   - A contract facts row: settlement, margin asset, max leverage, status.
+   - Price band: a track with the mark's position and the distance to each limit, from `minmax_price`.
+   - Next-funding countdown that knows when funding is paused.
+   - A contract facts row and a "Trade on QFEX" link.
    - These sit under the chart we built.
 6. **Live rankings (M).** On the Live page, as paired bar lists:
    - OI added / removed since the page opened, from the 10-second all-markets feed.
