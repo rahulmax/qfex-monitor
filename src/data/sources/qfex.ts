@@ -230,6 +230,26 @@ export const fetchCalendar = async (from: string, to: string): Promise<{ earning
   }
 }
 
+/* ---------- recent trades ---------- */
+
+export type RecentTrade = { t: number; side: 'buy' | 'sell'; price: number; size: number }
+
+/**
+ * A market's latest trades, newest first: at most 100, QFEX's limit. Side is the side that took
+ * liquidity. Unlike the websocket, these carry no execution type, so liquidations are not marked.
+ */
+export const fetchRecentTrades = async (ticker: string): Promise<RecentTrade[]> => {
+  const res = await orEmpty(
+    getJson<{ trades: { price: number; quantity: number; aggressor_side: string; time: string }[] | null }>(
+      `${BASE}/trades/${encodeURIComponent(ticker)}?limit=100`,
+    ).then((r) => ({ data: r.trades })),
+  )
+  return (res.data ?? [])
+    .map((r) => ({ t: Date.parse(r.time), side: r.aggressor_side === 'SELL' ? ('sell' as const) : ('buy' as const), price: Number(r.price), size: Number(r.quantity) }))
+    .filter((r) => Number.isFinite(r.t) && r.price > 0 && r.size > 0)
+    .sort((a, b) => b.t - a.t)
+}
+
 /* ---------- order book ---------- */
 
 export type Book = {

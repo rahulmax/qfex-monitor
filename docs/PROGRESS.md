@@ -510,3 +510,9 @@ The per-market features from the perps.study comparison (`docs/perps.md`), built
 - Data: `getMarketDetail(ticker)` (`src/data/market-detail.ts`) behind `/api/market/[ticker]` (CDN 5 min, history cached 10 min, refdata, schedules, leverage and holidays 1 hour). Six QFEX requests per market when cold. `fetchLeverage` reads `/leverage`; `RefMarket` gains collateral, steps and the open interest cap. Browser hook `useMarketDetail` refreshes every 15 min.
 - Fixed review finding 1 (`review.md`): a BBO entry with an empty side now clears that side instead of keeping the last quote. The ladder's spread uses the ladder's own best prices.
 - Testing tripped QFEX's CDN block again (403 on every endpoint): the dev server rebuilt the stale snapshot several times while the page was reloaded. Production is unaffected; locally, keep the snapshot fresh or reload less.
+
+## 2026-12-07 · Market page tape opens with history
+
+- The Trades card on `/live/[ticker]` opens with QFEX's last 100 trades in the market (shows 20) instead of an empty table, then takes live trades on top. New route `/api/trades/[ticker]` (CDN 5 s; pages ask once, on open) reads QFEX's `/trades/{ticker}` (`fetchRecentTrades`; `limit` tops out at 100).
+- Live trades win where the two overlap. Trades from the list carry no execution type, so liquidations are marked only on trades that arrive live; the footnote says so.
+- No storage needed: QFEX serves the recent trades itself. The Blob store still holds only the events feed.

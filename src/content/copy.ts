@@ -499,14 +499,15 @@ export const market = {
   },
   tape: {
     title: 'Trades',
-    lede: 'QFEX trades in {symbol} since this page opened, newest first.',
+    lede: 'The latest QFEX trades in {symbol}, newest first. New ones arrive live.',
     cols: { time: 'Time (UTC)', side: 'Side', size: 'Size', price: 'Price' },
     waiting: { title: 'Waiting for trades', body: 'Trades appear here as they happen. Some markets trade a few times an hour.' },
     liquidation: 'Liq.',
     liquidationTitle: 'Liquidation: QFEX closed the taker’s position',
     liquidations: 'Liquidations',
     liquidationsNote: '{usd} since you opened this page',
-    footnote: 'Size in US dollars. Shows the latest {n}. Liq. marks a liquidation, where QFEX closed the taker’s position.',
+    footnote:
+      'Size in US dollars. Shows the latest {n}. Liq. marks a liquidation, where QFEX closed the taker’s position. Trades from before the page opened come from QFEX’s recent-trades list, which does not mark liquidations.',
   },
   notFound: {
     title: 'No market called {ticker}',

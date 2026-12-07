@@ -225,11 +225,30 @@ export class QfexStream extends Stream<QfexView> {
   }
 
   async load() {
-    // Through this site: QFEX's API answers browsers only from qfex.com.
-    const res = await fetch(`/api/candles/${encodeURIComponent(this.ticker)}`)
+    // Through this site: QFEX's API answers browsers only from qfex.com. The tape is extra: if it
+    // fails, the page still opens with its candles and the tape fills as trades arrive.
+    const [res] = await Promise.all([
+      fetch(`/api/candles/${encodeURIComponent(this.ticker)}`),
+      this.loadTrades().catch((err: Error) => console.warn('[qfex] recent trades failed:', err.message)),
+    ])
     if (!res.ok) throw new Error(`QFEX candles ${res.status}`)
     const body = (await res.json()) as { candles: Candle[] }
     this.history(body.candles)
+  }
+
+  /** QFEX's last 100 trades, under any that arrived on the socket while they loaded. */
+  private async loadTrades() {
+    const res = await fetch(`/api/trades/${encodeURIComponent(this.ticker)}`)
+    if (!res.ok) throw new Error(`trades ${res.status}`)
+    const body = (await res.json()) as { trades: { t: number; side: 'buy' | 'sell'; price: number; size: number }[] }
+    // Live trades win where the two overlap: they carry an id and the execution type.
+    const before = this.trades.at(-1)?.t ?? Infinity
+    const earlier: Trade[] = body.trades
+      .filter((r) => r.t < before)
+      .map((r, k) => ({ id: `rest-${r.t}-${k}`, t: r.t, side: r.side, price: r.price, size: r.size, liquidation: false }))
+    if (!earlier.length) return
+    this.trades = [...this.trades, ...earlier].slice(0, TRADE_CAP)
+    this.set({ trades: [...this.trades] })
   }
 
   private receive(m: Record<string, unknown>) {
