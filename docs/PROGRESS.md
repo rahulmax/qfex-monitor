@@ -516,3 +516,17 @@ The per-market features from the perps.study comparison (`docs/perps.md`), built
 - The Trades card on `/live/[ticker]` opens with QFEX's last 100 trades in the market (shows 20) instead of an empty table, then takes live trades on top. New route `/api/trades/[ticker]` (CDN 5 s; pages ask once, on open) reads QFEX's `/trades/{ticker}` (`fetchRecentTrades`; `limit` tops out at 100).
 - Live trades win where the two overlap. Trades from the list carry no execution type, so liquidations are marked only on trades that arrive live; the footnote says so.
 - No storage needed: QFEX serves the recent trades itself. The Blob store still holds only the events feed.
+
+## 2026-12-07 · Code review refresh
+
+- Replaced root `review.md` for HEAD `be33f4e`: three P2 findings cover liquidation totals lost during bursts, optional trade-history loading blocking candles, and the still-open reconnect backfill gap.
+- Offline fixtures reproduced all three and confirmed the earlier empty-BBO fix. Typecheck and lint pass. No application fixes or production changes made.
+
+## 2026-12-07 · Review fixes: liquidation totals, tape loading, reconnect backfill
+
+All three P2 findings in `review.md` (HEAD `be33f4e`) fixed in `src/lib/live/market.ts`:
+
+- Liquidation count and value are kept on the stream, not read back from the published view. Two liquidations inside one 250 ms publish window used to both add to the same old total (count 1, value 300 instead of 2 and 500).
+- The recent-trades tape loads on its own (`extras()`), so a slow or stalled `/api/trades` no longer holds up the candle history and the price chart.
+- Both streams fetch their candle history again when their socket reopens after the first open (tab shown again, network back), and merge it by minute: fetched candles win for their minutes; older ones and any that arrived live since are kept; the charts redraw. A failed backfill keeps what is drawn. Streams now implement `fetchHistory()` instead of `load()`.
+- Checked with an offline fixture driving the real `QfexStream` and `LiveSocket` (fake WebSocket, fetch and visibility): the committed code fails all three cases, the fixed code passes all three. The first liquidation case needs the socket already live: the first message of a connection publishes at once, which hides the bug.

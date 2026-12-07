@@ -30,6 +30,9 @@ export type Trade = {
   liquidation: boolean
 }
 
+/** Valid candles, oldest first. */
+const clean = (rows: Candle[]) => rows.filter((c) => [c.o, c.h, c.l, c.c].every((v) => Number.isFinite(v) && v > 0)).sort((a, b) => a.t - b.t)
+
 /** Price and size, size in base units; best first. */
 export type Level = [number, number]
 
@@ -147,7 +150,7 @@ export abstract class Stream<V extends { status: SocketStatus }> {
   }
 
   protected history(rows: Candle[]) {
-    this.candles = rows.filter((c) => [c.o, c.h, c.l, c.c].every((v) => Number.isFinite(v) && v > 0)).sort((a, b) => a.t - b.t)
+    this.candles = clean(rows)
     this.loaded = true
     for (const fn of this.resetListeners) fn()
     // Feed candles that arrived while the history loaded.
@@ -156,14 +159,46 @@ export abstract class Stream<V extends { status: SocketStatus }> {
     for (const c of pending) this.candle(c)
   }
 
-  abstract load(): Promise<void>
+  /** The last HISTORY_H hours of 1-minute candles. */
+  protected abstract fetchHistory(): Promise<Candle[]>
+  /** Anything else to load once when the stream starts. */
+  protected extras() {}
+
+  private opens = 0
+  private backfilling = false
 
   start() {
     this.socket.start()
-    this.load().catch((err) => {
-      console.warn('[market] history failed:', (err as Error).message)
-      this.history([])
-    })
+    this.extras()
+    this.fetchHistory()
+      .then((rows) => this.history(rows))
+      .catch((err) => {
+        console.warn('[market] history failed:', (err as Error).message)
+        this.history([])
+      })
+  }
+
+  /**
+   * Call from the socket's onOpen. The first open is the start; any later one is a reconnect (the tab
+   * was hidden, or the network dropped), so the minutes missed while closed are fetched again.
+   */
+  protected opened() {
+    if (this.opens++ === 0 || !this.loaded || this.backfilling) return
+    this.backfilling = true
+    this.fetchHistory()
+      .then((rows) => {
+        // Fetched candles are the record for their minutes. Older ones (a page open past HISTORY_H)
+        // and any that arrived live after the fetch's last minute are kept.
+        const byT = new Map(this.candles.map((c) => [c.t, c]))
+        for (const c of clean(rows)) byT.set(c.t, c)
+        this.candles = [...byT.values()].sort((a, b) => a.t - b.t)
+        for (const fn of this.resetListeners) fn()
+      })
+      // Keep what is drawn; the gap stays until the next reconnect or reload.
+      .catch((err) => console.warn('[market] backfill failed:', (err as Error).message))
+      .finally(() => {
+        this.backfilling = false
+      })
   }
   stop() {
     this.socket.stop()
@@ -208,6 +243,10 @@ const QFEX_EMPTY: QfexView = {
 export class QfexStream extends Stream<QfexView> {
   protected socket: LiveSocket
   private trades: Trade[] = []
+  // Counted here, not from the published view: two liquidations inside one publish window would
+  // otherwise both add to the same old total.
+  private liquidations = 0
+  private liquidatedValue = 0
 
   constructor(private readonly ticker: string) {
     super({ ...QFEX_EMPTY })
@@ -217,6 +256,7 @@ export class QfexStream extends Stream<QfexView> {
       staleMs: 15_000,
       onStatus: this.status,
       onOpen: (send) => {
+        this.opened()
         send({ type: 'subscribe', channels: ['market_stats', 'underlier', 'trade', 'level2', 'minmax_price', 'funding'], symbols: [ticker] })
         send({ type: 'subscribe', channels: ['candle'], symbols: [ticker], intervals: ['1MIN'] })
       },
@@ -224,16 +264,16 @@ export class QfexStream extends Stream<QfexView> {
     })
   }
 
-  async load() {
-    // Through this site: QFEX's API answers browsers only from qfex.com. The tape is extra: if it
-    // fails, the page still opens with its candles and the tape fills as trades arrive.
-    const [res] = await Promise.all([
-      fetch(`/api/candles/${encodeURIComponent(this.ticker)}`),
-      this.loadTrades().catch((err: Error) => console.warn('[qfex] recent trades failed:', err.message)),
-    ])
+  // Through this site: QFEX's API answers browsers only from qfex.com.
+  protected async fetchHistory() {
+    const res = await fetch(`/api/candles/${encodeURIComponent(this.ticker)}`)
     if (!res.ok) throw new Error(`QFEX candles ${res.status}`)
-    const body = (await res.json()) as { candles: Candle[] }
-    this.history(body.candles)
+    return ((await res.json()) as { candles: Candle[] }).candles
+  }
+
+  // The tape is extra and loads on its own: slow or failed, it never holds up the candles.
+  protected extras() {
+    this.loadTrades().catch((err: Error) => console.warn('[qfex] recent trades failed:', err.message))
   }
 
   /** QFEX's last 100 trades, under any that arrived on the socket while they loaded. */
@@ -285,12 +325,11 @@ export class QfexStream extends Stream<QfexView> {
         liquidation: m.execution_type === 'LIQUIDATION',
       })
       if (this.trades.length > TRADE_CAP) this.trades.length = TRADE_CAP
-      const forced = this.trades[0].liquidation
-      this.set({
-        at,
-        trades: [...this.trades],
-        ...(forced ? { liquidations: this.view.liquidations + 1, liquidatedValue: this.view.liquidatedValue + price * size } : {}),
-      })
+      if (this.trades[0].liquidation) {
+        this.liquidations += 1
+        this.liquidatedValue += price * size
+      }
+      this.set({ at, trades: [...this.trades], liquidations: this.liquidations, liquidatedValue: this.liquidatedValue })
     } else if (m.type === 'level2') {
       // Each message is the whole top of the book, not a change to it.
       this.set({ at, bids: levels(m.bid, 'desc'), asks: levels(m.ask, 'asc') })
@@ -322,6 +361,7 @@ export class XyzStream extends Stream<XyzView> {
       ping: { msg: { method: 'ping' }, everyMs: 30_000 },
       onStatus: this.status,
       onOpen: (send) => {
+        this.opened()
         for (const subscription of [
           { type: 'activeAssetCtx', coin },
           { type: 'bbo', coin },
@@ -334,7 +374,7 @@ export class XyzStream extends Stream<XyzView> {
     })
   }
 
-  async load() {
+  protected async fetchHistory() {
     const to = Date.now()
     const res = await fetch('https://api.hyperliquid.xyz/info', {
       method: 'POST',
@@ -343,7 +383,7 @@ export class XyzStream extends Stream<XyzView> {
     })
     if (!res.ok) throw new Error(`Hyperliquid candles ${res.status}`)
     const rows = (await res.json()) as { t: number; o: string; h: string; l: string; c: string }[]
-    this.history(rows.map((r) => ({ t: Math.floor(r.t / 1000), o: Number(r.o), h: Number(r.h), l: Number(r.l), c: Number(r.c) })))
+    return rows.map((r) => ({ t: Math.floor(r.t / 1000), o: Number(r.o), h: Number(r.h), l: Number(r.l), c: Number(r.c) }))
   }
 
   private receive(m: Record<string, unknown>) {
