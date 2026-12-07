@@ -530,3 +530,7 @@ All three P2 findings in `review.md` (HEAD `be33f4e`) fixed in `src/lib/live/mar
 - The recent-trades tape loads on its own (`extras()`), so a slow or stalled `/api/trades` no longer holds up the candle history and the price chart.
 - Both streams fetch their candle history again when their socket reopens after the first open (tab shown again, network back), and merge it by minute: fetched candles win for their minutes; older ones and any that arrived live since are kept; the charts redraw. A failed backfill keeps what is drawn. Streams now implement `fetchHistory()` instead of `load()`.
 - Checked with an offline fixture driving the real `QfexStream` and `LiveSocket` (fake WebSocket, fetch and visibility): the committed code fails all three cases, the fixed code passes all three. The first liquidation case needs the socket already live: the first message of a connection publishes at once, which hides the bug.
+
+## 2026-12-07 · Count badges on tabs and chips
+
+- The count after a tab's or chip's label (Markets and Live chips, the market picker's class tabs and "On trade.xyz", Events filters) sits in a small pill: `count-badge` in `globals.css`, 6% white with a hairline edge, tabular figures, brighter when its control is selected, dimmer when disabled. Used by `Segmented`, `Chips` and `Chip`, so every control of this kind gets it.

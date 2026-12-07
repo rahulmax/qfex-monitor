@@ -68,7 +68,7 @@ export function Segmented<T extends string>({ label, options, value, onChange, s
           )}
         >
           {option.label}
-          {option.count != null ? <span className="text-ink-4 ml-1.5 text-xs">{option.count}</span> : null}
+          {option.count != null ? <span className="count-badge ml-2">{option.count}</span> : null}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>

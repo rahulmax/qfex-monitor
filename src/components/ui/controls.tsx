@@ -41,7 +41,7 @@ export function Chips<T extends string>({ label, options, value, onChange, class
         >
           {option.dot ? <span aria-hidden="true" className={cn('size-2 rounded-full', option.dot)} /> : null}
           {option.label}
-          {option.count != null ? <span className="num text-ink-3 text-xs">{option.count}</span> : null}
+          {option.count != null ? <span className="count-badge">{option.count}</span> : null}
         </ToggleGroup.Item>
       ))}
     </ToggleGroup.Root>
@@ -84,7 +84,7 @@ export function Chip({
         {pressed ? <Check strokeWidth={3.5} className="size-2.5" /> : null}
       </span>
       {label}
-      {count != null ? <span className="num text-ink-3 text-xs">{count}</span> : null}
+      {count != null ? <span className="count-badge">{count}</span> : null}
     </button>
   )
 }
