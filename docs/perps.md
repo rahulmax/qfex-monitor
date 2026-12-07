@@ -275,7 +275,7 @@ Patterns not to copy:
   - SAMSUNG-KRW's mark reads "$186,060" and its 24h volume "$16.1M". HYUNDAI-KRW reads "$16.0M".
   - Our snapshot has Samsung's 24h volume at about $1.4K, because QFEX reports these markets in won.
   - Open interest has the same fault: their Samsung panel shows $1.06M, ours $728. The gap is the won rate. Their OI history tab peaks at "$5.33M" on the same basis, and their price band and depth ladder are in won with dollar signs.
-  - Samsung's funding shows +4.97% APR on their panel against our 1.35%. Korea funds about 32.5 hours a week, so annualising over 8,760 hours overstates it about 3.7 times.
+  - Samsung's funding shows +4.97% APR on their panel against our 1.35%. Korea funds about 32.5 hours a week, so annualising over 8,760 hours overstates a given rate about 5.2 times (8,760 ÷ 1,696). The readings were taken hours apart, so the rates differ too.
   - This puts two Korean stocks at #2 and #3 on the market heatmap and at #1 and #2 on "Most traded today". It adds about $32M to their 24h volume, and it inflates their biggest-trade list.
   - Their daily volume chart reads $47.5M for the latest day, close to our $48.5M rolling 24h from the hourly snapshot. So their history series looks right and their live sums do not.
   - Their lifetime figure ($49.5B) is well above our volume since launch ($36.2B). Some of the gap may be this bug and some the candle-volume anomaly we found in April–July. Not checked.
