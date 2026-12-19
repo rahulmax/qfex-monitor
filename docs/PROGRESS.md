@@ -534,3 +534,15 @@ All three P2 findings in `review.md` (HEAD `be33f4e`) fixed in `src/lib/live/mar
 ## 2026-12-07 · Count badges on tabs and chips
 
 - The count after a tab's or chip's label (Markets and Live chips, the market picker's class tabs and "On trade.xyz", Events filters) sits in a small pill: `count-badge` in `globals.css`, 6% white with a hairline edge, tabular figures, brighter when its control is selected, dimmer when disabled. Used by `Segmented`, `Chips` and `Chip`, so every control of this kind gets it.
+
+## 2026-12-19 · Snapshot built by GitHub Actions, not in page functions
+
+The Vercel team was paused on 2026-12-18 for going over Hobby's 4 hours of Active CPU in 30 days; this project used 1 h 41 m of it. Observability put almost all of that in page renders: the hourly snapshot rebuild (20-45 s) ran inside whichever render found the cache stale, so `/` averaged 3.5 s of CPU and 20 s wall per render. The API routes were under 2% of it.
+
+- New workflow `.github/workflows/snapshot.yml` runs `pnpm snapshot --upload` at :23 and :53. It builds the snapshot, fills gaps from the newest good one, uploads it to the Blob store as `snapshot/latest.json`, then calls `/api/snapshot/refresh`. A run that finds an upload under 40 minutes old does nothing, so the second slot only matters when GitHub drops the first. `--force` (or the manual run's checkbox) builds anyway. The repo is public, so Actions minutes are free.
+- `getSnapshot()` reads the uploaded snapshot (cached 10 minutes, tag `snapshot`). If it is missing or over 90 minutes old, the site builds its own as before, so figures are never older than they were.
+- `/api/snapshot/refresh` (`CRON_SECRET`) drops the tag and revalidates every page, including the ones prerendered at deploy from the committed file.
+- Blob helpers moved to `src/data/blob.ts`; the events store and `src/data/snapshot-store.ts` both use them.
+- QFEX's public leaderboard no longer sends `start_equity` or `end_equity` (only `pnl` and `return_percent`). They were read as `NaN`, which the page showed as a dash and which failed the snapshot schema, so no snapshot could be written. Equity is now `null` when QFEX leaves it out; `totalEquity` is `null` unless every row has one. The page looks the same.
+- Checked: a local build and upload (all sections ok, 365 KB), a read back from the store, and `next start` locally: after a refresh, `/` re-rendered in 0.7 s with the uploaded `asOf`.
+- Needs the GitHub secret `BLOB_READ_WRITE_TOKEN` (same value as Vercel's). `CRON_SECRET` is already set.

@@ -1,0 +1,51 @@
+# Builds the snapshot every hour and uploads it to the Blob store the site reads, so the 20-45 s build
+# runs here and not in a Vercel function. It runs twice an hour so a run GitHub drops has a second
+# chance; a run that finds a snapshot younger than 40 minutes stops at once. If the uploaded snapshot
+# is over 90 minutes old, the site builds its own as before (src/data/index.ts).
+name: Snapshot
+
+on:
+  schedule:
+    - cron: '23,53 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Build even if the uploaded snapshot is fresh
+        type: boolean
+        default: false
+
+concurrency:
+  group: snapshot
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '22'
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Build and upload the snapshot
+        id: build
+        env:
+          BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
+          FORCE: ${{ inputs.force && '--force' || '' }}
+        run: pnpm snapshot --upload $FORCE
+
+      - name: Refresh the site
+        if: steps.build.outputs.uploaded == 'true'
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer ${CRON_SECRET}" \
+            https://qfex.dev/api/snapshot/refresh

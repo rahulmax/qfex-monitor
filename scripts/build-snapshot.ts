@@ -1,9 +1,11 @@
 // The script runs outside Next, so section caches live in memory for this process.
 process.env.SNAPSHOT_NO_NEXT_CACHE = '1'
 
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
+import { hasStore } from '../src/data/blob'
 import { buildSnapshot, fillFrom, lastDiagnostics } from '../src/data/build'
+import { ageMinutes, readStoredSnapshot, writeStoredSnapshot } from '../src/data/snapshot-store'
 import { sum } from '../src/data/stats'
 import type { Snapshot } from '../src/data/types'
 import { asSnapshot } from './snapshot-schema'
@@ -19,10 +21,20 @@ const usd = (n: number | null | undefined) => (n === null || n === undefined ? '
 const DEPLOY = process.argv.includes('--deploy')
 const DEPLOY_BUDGET_MS = 180_000
 /**
+ * `--upload`: the hourly GitHub Actions run (`.github/workflows/snapshot.yml`). Builds the snapshot and
+ * puts it in the Blob store, where the site reads it. The workflow runs twice an hour so a run GitHub
+ * drops has a second chance; a run that finds a snapshot younger than `FRESH_MIN` does nothing.
+ * `--force` builds anyway. Needs BLOB_READ_WRITE_TOKEN. Fails (exit 1) when the snapshot is incomplete.
+ */
+const UPLOAD = process.argv.includes('--upload')
+const FORCE = process.argv.includes('--force')
+const FRESH_MIN = 40
+/**
  * Vercel's build machines share addresses, so Hyperliquid often answers 429. Failed fetches are not
  * cached and finished ones are, so a retry asks again only for what failed.
  */
 const DEPLOY_RETRY_WAITS_MS = [30_000, 60_000]
+const RETRY = DEPLOY || UPLOAD
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms))
 
 /**
@@ -67,14 +79,24 @@ const main = async () => {
     console.log('[snapshot] not on Vercel, using the committed data/snapshot.json')
     return
   }
+  // The uploaded snapshot is the newest good one, so it is also what this run fills its gaps from.
+  let uploaded: Snapshot | null = null
+  if (UPLOAD) {
+    if (!hasStore()) throw new Error('--upload needs BLOB_READ_WRITE_TOKEN')
+    uploaded = await readStoredSnapshot()
+    if (uploaded && !FORCE && ageMinutes(uploaded) < FRESH_MIN) {
+      console.log(`[snapshot] uploaded snapshot is ${Math.round(ageMinutes(uploaded))} min old, nothing to do`)
+      return
+    }
+  }
   // SNAPSHOT_RUNS=2 builds twice in one process to time a cold and then a warm build.
   const runs = Number(process.env.SNAPSHOT_RUNS) || 1
-  let snap = keepTbill(await buildSnapshot(DEPLOY ? { budgetMs: DEPLOY_BUDGET_MS } : {}))
+  let snap = keepTbill(await buildSnapshot(RETRY ? { budgetMs: DEPLOY_BUDGET_MS } : {}))
   for (let i = 1; i < runs; i += 1) {
     console.log(`run ${i} buildSeconds ${lastDiagnostics.buildSeconds}`)
     snap = await buildSnapshot()
   }
-  for (const ms of DEPLOY ? DEPLOY_RETRY_WAITS_MS : []) {
+  for (const ms of RETRY ? DEPLOY_RETRY_WAITS_MS : []) {
     const gaps = missingFrom(snap)
     if (!gaps.length) break
     console.log(`[snapshot] missing ${gaps.join(', ')}; retrying in ${ms / 1000} s`)
@@ -82,11 +104,12 @@ const main = async () => {
     snap = keepTbill(await buildSnapshot({ budgetMs: DEPLOY_BUDGET_MS }))
   }
   // What this run could not read comes from the file it replaces, dated, so a gap never erases a good fallback.
-  const old = previous()
+  const committedFile = previous()
+  const old = uploaded && (!committedFile || uploaded.asOf > committedFile.asOf) ? uploaded : committedFile
   if (old) {
     const gaps = missingFrom(snap)
     snap = fillFrom(snap, old)
-    if (gaps.length) console.log(`[snapshot] filled from the previous file: ${snap.staleSections.join(', ')}`)
+    if (gaps.length) console.log(`[snapshot] filled from the ${old === uploaded ? 'uploaded snapshot' : 'previous file'}: ${snap.staleSections.join(', ')}`)
   }
   const checked = asSnapshot(snap)
   const missing = missingFrom(checked)
@@ -97,6 +120,12 @@ const main = async () => {
   const json = JSON.stringify(checked)
   mkdirSync(dirname(OUT), { recursive: true })
   writeFileSync(OUT, json)
+  if (UPLOAD) {
+    await writeStoredSnapshot(checked)
+    console.log('[snapshot] uploaded to the Blob store')
+    // Tells the workflow's next step to refresh the site; a run that did nothing skips it.
+    if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, 'uploaded=true\n')
+  }
 
   const o = checked.overview
   const sections = ['share', 'hours', 'weekend', 'execution', 'funding', 'traders', 'calendar', 'flows', 'premium'] as const
@@ -134,7 +163,7 @@ const main = async () => {
 
 main()
   // A cancelled deploy build can leave sockets open; do not let them hold the build step.
-  .then(() => DEPLOY && process.exit(0))
+  .then(() => (DEPLOY || UPLOAD) && process.exit(0))
   .catch((err) => {
     console.error(DEPLOY ? '[snapshot] live build failed, using the committed data/snapshot.json:' : '', err)
     process.exit(DEPLOY ? 0 : 1)
