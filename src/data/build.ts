@@ -699,8 +699,8 @@ const buildTraders = async (): Promise<Traders> => {
     name: r.username,
     pnl: round(r.pnl),
     returnPct: r.returnFraction === null ? null : round(r.returnFraction * 100, 2),
-    startEquity: round(r.startEquity),
-    endEquity: round(r.endEquity),
+    startEquity: r.startEquity === null ? null : round(r.startEquity),
+    endEquity: r.endEquity === null ? null : round(r.endEquity),
   }))
   return {
     duration: lb.duration,
@@ -708,7 +708,7 @@ const buildTraders = async (): Promise<Traders> => {
     to: lb.end,
     rows,
     totalPnl: sum(rows.map((r) => r.pnl)),
-    totalEquity: sum(rows.map((r) => r.endEquity)),
+    totalEquity: rows.every((r) => r.endEquity !== null) ? sum(rows.map((r) => r.endEquity ?? 0)) : null,
     profitable: rows.filter((r) => r.pnl > 0).length,
     returnPctBasis: "The return QFEX's own leaderboard reports for the period. It is not profit divided by starting equity.",
     profitableOnly: true,

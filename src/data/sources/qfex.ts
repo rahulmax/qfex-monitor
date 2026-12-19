@@ -166,8 +166,9 @@ export type RawLeaderboard = {
     username: string | null
     pnl: number
     returnFraction: number | null
-    startEquity: number
-    endEquity: number
+    /** Null since QFEX dropped equity from the public leaderboard (contract 2026-10-30). */
+    startEquity: number | null
+    endEquity: number | null
   }[]
 }
 
@@ -181,8 +182,8 @@ export const fetchLeaderboard = async (duration: string): Promise<RawLeaderboard
       account?: { username?: string | null } | null
       pnl: number
       return_percent: number | null
-      start_equity: number
-      end_equity: number
+      start_equity?: number
+      end_equity?: number
     }[]
   }>(`${BASE}/public/leaderboard?duration=${duration}&sort=absolute`)
   return {
@@ -195,8 +196,8 @@ export const fetchLeaderboard = async (duration: string): Promise<RawLeaderboard
       username: r.account?.username ?? null,
       pnl: Number(r.pnl),
       returnFraction: num(r.return_percent),
-      startEquity: Number(r.start_equity),
-      endEquity: Number(r.end_equity),
+      startEquity: num(r.start_equity),
+      endEquity: num(r.end_equity),
     })),
   }
 }

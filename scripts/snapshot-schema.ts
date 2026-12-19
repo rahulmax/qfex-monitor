@@ -180,10 +180,10 @@ export const snapshotSchema = z.object({
       from: z.string(),
       to: z.string(),
       rows: z.array(
-        z.object({ rank: n, name: z.string().nullable(), pnl: n, returnPct: n.nullable(), startEquity: n, endEquity: n }),
+        z.object({ rank: n, name: z.string().nullable(), pnl: n, returnPct: n.nullable(), startEquity: n.nullable(), endEquity: n.nullable() }),
       ),
       totalPnl: n,
-      totalEquity: n,
+      totalEquity: n.nullable(),
       profitable: n,
       returnPctBasis: z.string(),
       profitableOnly: z.boolean(),

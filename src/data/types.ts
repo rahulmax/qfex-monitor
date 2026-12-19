@@ -354,8 +354,9 @@ export type Trader = {
   name: string | null
   pnl: number
   returnPct: number | null
-  startEquity: number
-  endEquity: number
+  /** Null when QFEX does not report it; its public leaderboard stopped sending equity in late 2026. */
+  startEquity: number | null
+  endEquity: number | null
 }
 
 export type Traders = {
@@ -365,7 +366,8 @@ export type Traders = {
   rows: Trader[]
   /** Sum across the list. */
   totalPnl: number
-  totalEquity: number
+  /** Null when any row's equity is missing, so a partial sum is never shown as the total. */
+  totalEquity: number | null
   profitable: number
   /** `returnPct` is the figure QFEX's own API reports; it is not pnl / start equity. */
   returnPctBasis: string
